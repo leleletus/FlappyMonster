@@ -6,7 +6,7 @@ is the screen shape, the input device and how updates reach the device.
 **Files:** `src/ui/View.lua` (logical resolution, gameplay lock), `libs/lovesize.lua` (scale + letterbox),
 `src/ui/Clip.lua` (clipping that respects the scale), `src/ui/TouchControls.lua` (on-screen controls),
 `input.lua` (keyboard / gamepad / touch → actions), `Makefile` + `resources/` (builds: `make lovefile`, `win64`,
-`switch`, `android`). **Harnesses:** `touch_layout`, `sp_boss MOBILE=1`, `story_flow` (three screen widths).
+`switch`, `switch2` (Switch 2 homebrew with kaiHEN: `resources/switch2/`, see its `dependencies.txt`), `android`). **Harnesses:** `touch_layout`, `sp_boss MOBILE=1`, `story_flow` (three screen widths).
 
 Actions (`input.lua`): `move_left`, `move_right`, `jump`, `crouch`, `light` (levels); `nav_up/down/left/right`,
 `confirm`, `back`, `pause`, `resume` (menus); `flap` (Flappy mode). The game uses the Nintendo layout natively (on an Xbox pad A / B are swapped: a known open item).

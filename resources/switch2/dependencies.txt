@@ -1,0 +1,5 @@
+love.elf para Nintendo Switch 2 (homebrew con kaiHEN): love-nx 11.5-nx1 (https://github.com/retronx-team/love-nx, tag 11.5-nx1)
+recompilado con libounce + OunceVK (https://github.com/ouncebrew/ounce-devkit): OpenGL vía Zink sobre Mesa NVK (Vulkan).
+Cómo se rehace: en la carpeta de love-nx, build_switch2.sh (el mismo build.sh con switch2vars.sh y el toolchain Switch2.cmake),
+dentro de la imagen ounce-devkit:  podman run --rm -v "$PWD:/w:Z" -w /w ounce-devkit ./build_switch2.sh
+y luego: aarch64-none-elf-strip --strip-debug -o resources/switch2/love.elf dist-switch2/love.elf

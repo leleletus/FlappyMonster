@@ -3,12 +3,13 @@
 # Basado en el Makefile de Friday Night Funkin' Rewritten por HTV04
 #
 # Targets disponibles:
-#   make           → todo: lovefile + win64 + switch
+#   make           → todo: lovefile + win64 + switch + switch2 + android
 #   make desktop   → lovefile + win64
-#   make console   → lovefile + switch
+#   make console   → lovefile + switch + switch2
 #   make lovefile  → solo el .love (portátil, corre con cualquier LÖVE)
 #   make win64     → ejecutable Windows 64-bit
 #   make switch    → NRO (Homebrew Launcher)
+#   make switch2   → NRO para Switch 2 (homebrew con kaiHEN; love.elf de resources/switch2/)
 #   make android   → APK debug (usa el submódulo love-android)
 #   make android-reset → limpia los cambios del build dentro de love-android
 #   make clean     → borra todo el directorio build/
@@ -52,13 +53,13 @@ NACPTOOL    := "$(DEVKITPRO)/tools/bin/nacptool"
 ELF2NRO     := "$(DEVKITPRO)/tools/bin/elf2nro"
 
 # ── Targets principales ───────────────────────────────────────────────────────
-all: lovefile win64 switch android
+all: lovefile win64 switch switch2 android
 
 desktop: lovefile win64
 
 mobile: lovefile android
 
-console: lovefile switch 
+console: lovefile switch switch2
 
 #lugar cd /d/mati/FlappyMonster
 
@@ -147,6 +148,26 @@ switch: lovefile
 	@echo "━━━ LISTO (Switch) ━━━"
 	@echo "    Copiá el NRO a la SD: /switch/$(GAME_LOWER)/$(GAME).nro"
 
+# ── Switch 2 (kaiHEN) ─────────────────────────────────────────────────────────
+# Mismo NRO que `switch`, con el love.elf recompilado para Switch 2 (libounce + OunceVK:
+# ver resources/switch2/dependencies.txt). En la SD va igual: /switch/flappymonster/
+switch2: lovefile
+	@echo "━━━ [SWITCH 2] Compilando NRO para Nintendo Switch 2 (kaiHEN) ━━━"
+	@mkdir -p $(BUILD_DIR)/switch2/romfs $(BUILD_DIR)/switch2/nro $(RELEASE_DIR)
+	@cp $(BUILD_DIR)/lovefile/$(GAME_LOWER).love $(BUILD_DIR)/switch2/romfs/game.love
+	@$(NACPTOOL) --create "$(TITLE)" "$(AUTHOR)" \
+		"$$(cat version.txt 2>/dev/null || echo '1.0.0')" \
+		$(BUILD_DIR)/switch2/$(GAME_LOWER).nacp \
+		--titleid=$(TITLE_ID)
+	@$(ELF2NRO) resources/switch2/love.elf \
+		$(BUILD_DIR)/switch2/nro/$(GAME).nro \
+		--icon=resources/switch2/icon.jpg \
+		--nacp=$(BUILD_DIR)/switch2/$(GAME_LOWER).nacp \
+		--romfsdir=$(BUILD_DIR)/switch2/romfs
+	@cd $(BUILD_DIR)/switch2/nro && zip -9 -r -FS ../../release/$(GAME_LOWER)-switch2.zip .
+	@echo "✓ $(RELEASE_DIR)/$(GAME_LOWER)-switch2.zip"
+	@echo "    Copiá el NRO a la SD de la Switch 2: /switch/$(GAME_LOWER)/$(GAME).nro (kaiHEN → hbmenu)"
+
 # ── Android ───────────────────────────────────────────────────────────────────
 # Requiere Android SDK + NDK y un JDK. Definí ANDROID_HOME con la ruta del SDK
 # (por defecto ~/Android/Sdk).
@@ -197,4 +218,4 @@ clean:
 	@rm -rf $(BUILD_DIR)
 	@echo "✓ Listo"
 
-.PHONY: all desktop console mobile lovefile win64 switch android android-reset clean
+.PHONY: all desktop console mobile lovefile win64 switch switch2 android android-reset clean
