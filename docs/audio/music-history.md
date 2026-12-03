@@ -518,6 +518,11 @@ the old level tune in the final boss, Verity's hook).
   intro's F#m–E / D–E). Lead: mean interval 2.99 → 2.57 st, steps 57 → 61 %, leaps ≥ 5 st 18 → 12 %, octave leaps 4 → 0 %.
   Base, bass, form, mix, transitions and the kept motifs (la llamada coda) unchanged; 0 of 79 bars copied from Final Fall.
 
+## Energy Falls (`tools/music/energyfalls.py`, from the user's recovered prototype; 2026-12-02)
+
+The user: turn their recovered prototype (`~/Escritorio/ENERGYFALLS/cancion_recuperada_limpia (1).mid` + audio: 185 BPM, D minor, 48 bars — A "long note + 8th run" over Dm Bb F C, B the same a half step down in C♯m, C a 16th arpeggio in E major lifted to F♯ major) into a new theme with the good things of the current ones (slap bass, chip cast, squares / triangles), keeping a real song structure. Kept from the prototype: the theme's shape (long-note bar + run bar, now in 3+3+2 with passing notes by step), the chorus hook (a 16th scale run that rises and FALLS), the whole-tone lift of the last chorus. Dropped: the half-step-down B and the F♯ ending (no way back to D minor). New: pre-chorus with 3+3+2 band hits and a silent half bar before each drop, slap solo, build on B7 (→ C, like A7 → B♭), and a composed way back (C · B♭ · E♭ Neapolitan, the dark turn · A7) whose last bar equals the intro's. La llamada opens the intro fanfare. Numbers: loop exactly 76 bars, −10 LUFS, lead 17-19 % of the energy, no clashes, no loose or out-of-scale notes; melody 73 % chord tones, 60 % by step (more stepwise than the approved range: the runs), 66 % off the beat. Two variants, A "chip" and B "synth". Not installed, not in `index.json` (where it plays is open). Verified by numbers only; **not listened to**.
+- Also fixed: `famicom.py` used `os` before importing it as `_os` (since the Linux / Mac paths commit), so every generator failed at import.
+
 ## Tuffi (`tools/music/tuffi.py`, an epic theme on the user's melody; 2026-11-08)
 
 The user: a new theme using `tuffi.mid` (their 8-bar melody: an 8th-note arpeggio grouped 3+3+2, F♯ minor, Dmaj7 ·
