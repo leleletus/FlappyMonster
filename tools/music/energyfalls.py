@@ -217,20 +217,52 @@ def pad(sg, R, b, src):
             R.chip(('pad1', 'pad2', 'pad3')[j], b, int(st), x, int(round(d)), I_PAD, q=F.q_n163, gate=0.98, release=6)
 
 
+# LA SEGUNDA MELODÍA (sección C, 0:47 del original): el prototipo repite la misma escalera de Mi mayor (Fa# mayor en la
+# segunda mitad) aunque el colchón cambie de acorde, y la apila en QUINTAS JUSTAS paralelas (Re#-La#, Mi#-Do). El audio
+# recuperado sigue a los acordes: sobre Domaj7 (compás 38) suenan Sol y Re naturales, sobre Remaj7 (46) La natural,
+# sobre Mi (43) Mi natural, y en Fa# no hay Do natural. Así que: cada nota de la escalera se lleva a la escala del acorde
+# que suena (ARP_FIX) y la voz de arriba es la 5ª DE LA ESCALA (no la justa). La línea que canta es la de abajo (la que
+# el audio deja más fuerte): esa va con el instrumento de la melodía.
+SCALE_E = [4, 6, 8, 9, 11, 1, 3]
+SCALE_FS = [6, 8, 10, 11, 1, 3, 5]
+ARP_FIX = {(37, 0): {8: 7, 3: 2, 1: 0},                              # Domaj7/Mi: Sol, Re y Do naturales
+           (42, 0): {5: 4}, (42, 1): {5: 4},                         # Mi(add9): Mi natural
+           (45, 0): {10: 9, 5: 4},                                   # Remaj7: La y Mi naturales
+           (45, 1): {5: 4}}
+
+
+def arp_scale(src, half):
+    base = SCALE_E if src < 40 else SCALE_FS
+    fx = ARP_FIX.get((src, half), {})
+    return [fx.get(p, p) for p in base]
+
+
+def arp_note(n, sc):
+    """la nota de la escalera en la escala del acorde (y su grado)"""
+    base = SCALE_E if sc[0] == 4 else SCALE_FS
+    pc = n % 12
+    if pc not in base: return n, None
+    k = base.index(pc)
+    return n + ((sc[k] - pc + 6) % 12 - 6), k
+
+
 def arp(sg, R, b, src, v):
-    """los arpegios de la sección C: la voz del medio con el instrumento de la melodía, la de abajo y la de arriba en
-    pulsos finos"""
+    """la segunda melodía: la línea de abajo de la escalera con el instrumento de la melodía; su 5ª de la escala (pulso
+    25 %) y su octava (pulso 12,5 %) encima, flojas"""
     by = {}
     for st, n, d, vel in ARP.get(src, []): by.setdefault(st, []).append((n, d))
     for st, ns in by.items():
-        ns.sort()
-        d = max(1, int(round(ns[0][1])))
         st = int(st)
-        mid = ns[len(ns) // 2][0]
-        R.mel(v, b, st, mid, d, short=True)
-        R.notes.setdefault('arp', []).append((sg.q(b, st), sg.q(b, st + d), mid))
-        R.chip('swirl', b, st, ns[0][0], d, I_ARP_LO, gate=0.8, release=1)
-        if len(ns) > 2: R.chip('solo', b, st, ns[-1][0], d, I_ARP_TOP, gate=0.8, release=1)
+        sc = arp_scale(src, 0 if st < 8 else 1)
+        n0, d = min(ns)
+        d = max(1, int(round(d)))
+        n, k = arp_note(n0, sc)
+        R.mel(v, b, st, n, d, short=True)
+        R.notes.setdefault('arp', []).append((sg.q(b, st), sg.q(b, st + d), n))
+        if k is not None:
+            f = sc[(k + 4) % 7]
+            R.chip('swirl', b, st, n + (f - n) % 12, d, I_ARP_LO, gate=0.8, release=1)
+        R.chip('solo', b, st, n + 12, d, I_ARP_TOP, gate=0.8, release=1)
 
 
 E_MAJ = [4, 6, 8, 9, 11, 1, 3]
@@ -244,7 +276,7 @@ def arp_dm(sg, R, b, k, v):
     by = {}
     for st, n, d, vel in ARP.get(src, []): by.setdefault(st, []).append((n, d))
     for st, ns in sorted(by.items()):
-        n, d = sorted(ns)[len(ns) // 2]
+        n, d = min(ns)
         pc = n % 12 if n % 12 in E_MAJ else (n - 1) % 12                   # (el La# de Si mayor: como el La)
         steps = E_MAJ.index(pc) + 7 * ((n - 64) // 12) + root_deg
         x = 62 + 12 * (steps // 7) + (D_MIN[steps % 7] - 2) % 12
@@ -400,6 +432,29 @@ def check_preview(sg, path, left='cacaacapela.wav'):
     J.enc(0.5 * y / np.abs(y).max(), path)
 
 
+def check_arp(path):
+    """la segunda melodía (compases 33-48 del original, 0:41-1:02): izquierda la canción recuperada, derecha la línea
+    de abajo de la escalera ya corregida (un pulso simple)"""
+    import soundfile as sf
+    so, _ = sf.read(os.path.join(ORIG, 'audio [music].wav'))
+    so = so.mean(1) if so.ndim == 2 else so
+    BAR = 4 * 60.0 / BPM
+    t0, Lm = 32 * BAR, int(16 * BAR * SR) + SR
+    ch = Chan(F.frames_for(Lm / SR + 1))
+    for src in range(32, 48):
+        for st, n0, d, vel in ARP.get(src, []):
+            if n0 != min(x[1] for x in ARP[src] if x[0] == st): continue
+            n, _ = arp_note(n0, arp_scale(src, 0 if st < 8 else 1))
+            t = (src - 32) * BAR + st * BAR / 16
+            play(ch, t, t + d * BAR / 16 * 0.85, n, {'vol': [12, 10, 8, 7], 'sus': 7, 'duty': 0.5}, release=1)
+    mel = F.pulse_dac(F.render_pulse(ch))
+    fit = lambda z: np.concatenate([z, np.zeros(Lm)])[:Lm]
+    so, mel = fit(so[int(t0 * SR):]), fit(mel)
+    norm = lambda z: z / (np.sqrt(np.mean(z ** 2)) + 1e-9)
+    y = np.stack([0.6 * norm(so), 0.35 * norm(mel)], 1)
+    J.enc(0.5 * y / np.abs(y).max(), path)
+
+
 def mmss(t):
     return f'{int(t // 60)}:{t % 60:04.1f}'
 
@@ -471,6 +526,7 @@ if __name__ == '__main__':
         if os.path.isdir(ORIG):
             check_preview(sg, os.path.join(PRUEBAS, 'energyfalls_melodia_vs_tu_voz.ogg'))
             check_preview(sg, os.path.join(PRUEBAS, 'energyfalls_melodia_vs_cancion.ogg'), 'audio [music].wav')
+            check_arp(os.path.join(PRUEBAS, 'energyfalls_melodia2_vs_cancion.ogg'))
         with open(os.path.join(PRUEBAS, 'LEEME.txt'), 'w') as f:
             f.write(readme(sg, nums))
         print(f'  previas en {PRUEBAS}')
