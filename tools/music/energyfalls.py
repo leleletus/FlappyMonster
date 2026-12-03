@@ -186,19 +186,22 @@ class Rig(T.Rig):
 
 # ══ EL ARREGLO ══════════════════════════════════════════════════════════════════════════════════════════════════════
 def drums(sg, R, b, src, extra_hats=False):
-    """la batería del prototipo, golpe a golpe"""
+    """la batería del prototipo, golpe a golpe (2026-12-03, la reinstrumentación "más limpia": el bombo sigue siendo el
+    DPCM de la casa; palmada, caja, hats y platillo, del kit GM con cada golpe cortado al entrar el siguiente, como
+    los temas de jefe aprobados — antes eran ruido del 2A03)"""
     hats = set()
     for st, n, d, vel in DRUMS.get(src, []):
         g = vel / 110
         if n == 36: R.kick(b, st, g)
-        elif n == 39: R.clap(b, st, g)
-        elif n == 38: R.snare(b, st, 0.45 + 0.5 * g * (st / 15))
-        elif n == 46: R.ohat(b, st, 0.9 * g); hats.add(st)
-        elif n == 42: R.chat(b, st, g); hats.add(st)
-        elif n == 49: R.crash(b, st)
+        elif n == 39:
+            R.dr('clap', b, st, 39, min(127, vel + 6)); R.hit(R.sn, TN.SNARE_BODY, sg.t(b, st), 0.35 * g)
+        elif n == 38: R.dr('gsn', b, st, 38, int(50 + 60 * g * (st / 15)))
+        elif n == 46: R.dr('ghat', b, st, 46, int(80 * g)); hats.add(st)
+        elif n == 42: R.dr('ghat', b, st, 42, int(90 * g)); hats.add(st)
+        elif n == 49: R.dr('gcrash', b, st, 49, 100)
     if extra_hats:
         for st in range(1, 16, 2):
-            if st not in hats: R.chat(b, st, 0.6)
+            if st not in hats: R.dr('ghat', b, st, 42, 52)
 
 
 def bass(sg, R, b, src):
@@ -209,6 +212,7 @@ def bass(sg, R, b, src):
 
 
 def pad(sg, R, b, src):
+    """(solo donde la canción va ligera: en las partes llenas el colchón son las cuerdas)"""
     """el colchón del prototipo en tres voces N163 (las tres notas más altas de su voicing, sin rozar la melodía)"""
     groups = {}
     for st, n, d, vel in PAD.get(src, []): groups.setdefault((st, d), []).append(n)
@@ -261,10 +265,7 @@ def arp(sg, R, b, src, v):
         n, k = arp_note(n0, sc)
         R.mel(v, b, st, n, d, short=True)
         R.notes.setdefault('arp', []).append((sg.q(b, st), sg.q(b, st + d), n))
-        if k is not None:
-            f = sc[(k + 4) % 7]
-            R.chip('swirl', b, st, n + (f - n) % 12, d, I_ARP_LO, gate=0.8, release=1)
-        R.chip('solo', b, st, n + 12, d, I_ARP_TOP, gate=0.8, release=1)
+        R.chip('cm', b, st, n + 12, d, I_BELL, q=F.q_n163, gate=0.8, release=1)      # (la octava: campana N163)
 
 
 E_MAJ = [4, 6, 8, 9, 11, 1, 3]
@@ -286,7 +287,6 @@ def arp_dm(sg, R, b, k, v):
         while x < 62: x += 12
         st, d = int(st), max(1, int(round(d)))
         R.mel(v, b, st, x, d, short=True)
-        if k >= 5: R.chip('swirl', b, st, x - 12, d, I_ARP_LO, gate=0.8, release=1)
 
 
 def play_melody(sg, R, v):
@@ -295,8 +295,6 @@ def play_melody(sg, R, v):
         R.mel(v, b, st, n, d)
         if (tag in ('A', 'B') and k > 8) or tag == 'A2':
             R.chip('dbl', b, st, n + 12, d, I_THIN, gate=0.95, release=2)            # (la capa de octava de arriba)
-        if tag == 'A2':
-            R.chip('tri2', b, st, n - 12, d, I_TRI, q=F.q_tri, gate=0.95, release=1)  # (y la de abajo, en un triángulo)
 
 
 def rise(sg, R, b):
@@ -307,11 +305,13 @@ def rise(sg, R, b):
 # ══ EL RELLENO (2026-12-03, el usuario: "la canción está prácticamente vacía, casi nada de acompañamiento,
 # instrumentación ni percusión"): capas nuevas sobre los acordes REALES del colchón del prototipo y su pulso; el bajo y
 # la batería del prototipo siguen tal cual debajo. Crecen por secciones (DENS: 1 poco … 4 todo).
-I_STAB = {'vol': [12, 10, 7, 4, 2, 1], 'sus': 0, 'duty': 0.25}
-I_ARP2 = {'vol': [8, 6, 4, 3, 2], 'sus': 2, 'duty': 0.125}
-I_TOM = {'vol': [15, 14, 12, 10, 8, 6, 4, 2], 'sus': 0, 'drop': [0, -1, -2, -3.5, -5, -6.5, -8, -9.5]}
-SHK = (5, 3, 1)
-GM_POLY = 90                                                         # (Pad 3 Polysynth: el colchón del prototipo)
+# LA REINSTRUMENTACIÓN (2026-12-03, el usuario: "más limpia, manteniendo el estilo retro/chiptune con toques modernos como
+# el slap"; como Groove, Tuffi y Vendaval): el chip canta y da color (la sierra, la campana N163, los barridos, el bombo
+# DPCM), lo moderno acompaña limpio — clavinet funk a contratiempo, cuerdas de colchón, golpes de metal sintético,
+# percusión GM cortada. Un solo colchón a la vez y una sola voz de arpegio (antes: tres colchones y pulsos zumbando).
+I_BELL = {'vol': [11, 8, 6, 4, 3, 2, 1], 'sus': 0, 'duty': 0}        # (onda 0 del N163: caja de música)
+CLAV, STRINGS, SYNBRASS = 7, 48, 62
+M.TIGHT_KEYS = M.TIGHT_KEYS + ('clav', 'bstab', 'ghat', 'clap')
 
 
 def dens(tag, k):
@@ -340,25 +340,24 @@ def voiced(pcs, lo, nn):
 
 
 def stabs(sg, R, b, src, lvl):
-    """acordes cortos de pulso a contratiempo (las corcheas débiles), bajo la melodía, sin rozarla"""
+    """el clavinet funk a contratiempo (las corcheas débiles), bajo la melodía, sin rozarla"""
     sts = (2, 6, 10, 14) if lvl < 4 else (2, 3, 6, 10, 11, 14)
     for st in sts:
         pcs = {n % 12 for n in pad_at(src, st)}
         if not pcs: continue
         ns = [n for n in voiced(pcs, 55, 4) if not R.rub(b, st, n, 1, voice=LEADS)][:3]
-        for j, n in enumerate(ns):
-            R.chip(('sk1', 'sk2', 'sk3')[j], b, st, n, 1, I_STAB, gate=0.9, release=1)
-            R.notes.setdefault('stab', []).append((sg.q(b, st), sg.q(b, st + 1), n))
+        for n in ns:
+            R.gm('clav', CLAV, b, st, n, 1, 96 if st % 4 == 2 else 74, gate=0.55)
 
 
 def arp16(sg, R, b, src):
-    """semicorcheas por las notas del acorde (sube y baja), finas y graves, bajo la melodía"""
+    """semicorcheas por las notas del acorde (sube y baja) en la campana del N163, bajo la melodía"""
     for st in range(16):
         pcs = {n % 12 for n in pad_at(src, st)}
         if not pcs: continue
-        tones = voiced(pcs, 55, 4)
+        tones = voiced(pcs, 62, 4)
         n = tones[(0, 1, 2, 3, 2, 1, 2, 3)[st % 8] % len(tones)]
-        if not R.rub(b, st, n, 1, voice=LEADS): R.chip('arp2', b, st, n, 1, I_ARP2, gate=0.7, release=1)
+        if not R.rub(b, st, n, 1, voice=LEADS): R.chip('cm', b, st, n, 1, I_BELL, q=F.q_n163, gate=0.8, release=1)
 
 
 def pops(sg, R, b, src):
@@ -368,19 +367,22 @@ def pops(sg, R, b, src):
 
 
 def hats(sg, R, b, src, lvl):
+    """hats cerrados GM donde el prototipo no tiene; shaker en semicorcheas (3+) y pandereta en 2 y 4 (4)"""
     have = {int(st) for st, n, d, vel in DRUMS.get(src, []) if n in (42, 46)}
     for st in range(16):
         if st in have: continue
-        if st % 4 == 2 and lvl >= 1: R.chat(b, st, 0.75)
-        elif st % 2 == 1 and lvl >= 3: R.chat(b, st, 0.45)
+        if st % 4 == 2: R.dr('ghat', b, st, 42, 72)
+        elif st % 2 == 1 and lvl >= 3: R.dr('ghat', b, st, 42, 44)
     if lvl >= 3:
-        for st in range(16): R.NZ['shk'].hit(sg.t(b, st), 1, [max(1, int(x * (1.0 if st % 2 else 0.6) + 0.5)) for x in SHK], short=1)
+        for st in range(16): R.dr('gshk', b, st, 82, 70 if st % 2 else 46)
+    if lvl >= 4:
+        for st in (4, 12): R.dr('tamb', b, st, 54, 78)
 
 
 def toms(sg, R, b):
-    """redoble de toms de triángulo al final de la frase"""
+    """redoble de toms GM al final de la frase"""
     for i, st in enumerate((12, 13, 14, 15)):
-        R.chip('tom', b, st, (52, 48, 45, 41)[i], 1, I_TOM, q=F.q_tri, gate=1.0, release=1)
+        R.dr('gtom', b, st, (50, 48, 47, 45)[i], 96 + 6 * i)
 
 
 def revcym(sg, R, b):
@@ -389,14 +391,17 @@ def revcym(sg, R, b):
     R.gmt('revcym', 119, t - 1.35, t + 0.05, 60, 84)
 
 
-def fill(sg, R, b, tag, k, L, src):
+def fill(sg, R, b, tag, k, L, src, dsrc=None):
+    """src = el compás del prototipo de donde salen los acordes; dsrc = el de la batería (el respiro las mezcla)"""
+    dsrc = src if dsrc is None else dsrc
     lvl = dens(tag, k)
-    hats(sg, R, b, src, lvl)
+    hats(sg, R, b, dsrc, lvl)
     if lvl >= 2: stabs(sg, R, b, src, lvl); pops(sg, R, b, src)
     if lvl >= 3 and tag != 'C': arp16(sg, R, b, src)
-    if lvl >= 2: M.pad_gm(sg, R, b, GM_POLY, {2: 66, 3: 74, 4: 82}[lvl], key='poly', lo=48)
-    if k % 8 == 0 and tag not in ('D',) and not any(n == 38 for st, n, d, vel in DRUMS.get(src, [])): toms(sg, R, b)
-    if k % 8 == 1 and k > 1: R.crash(b)
+    if lvl >= 3: M.pad_gm(sg, R, b, STRINGS, 72 if lvl == 3 else 82, key='strings', lo=55)
+    if lvl >= 3 and k % 8 == 1: R.chord_gm('bstab', SYNBRASS, b, 0, 3, 104, 55, nn=3, gate=0.7)
+    if k % 8 == 0 and tag != 'D' and not any(n == 38 for st, n, d, vel in DRUMS.get(dsrc, [])): toms(sg, R, b)
+    if k % 8 == 1 and k > 1: R.dr('gcrash', b, 0, 49, 96)
 
 
 def arrange(sg, R, v):
@@ -413,14 +418,14 @@ def arrange(sg, R, v):
                 R.sl(b, 0, n, 30, 104); R.chip('bass', b, 0, n, 30, I_TRI, q=F.q_tri, gate=0.97, release=2)
             pad(sg, R, b, D_PAD[k - 1])
             arp_dm(sg, R, b, k, v)
-            fill(sg, R, b, tag, k, L, D_PAD[k - 1])
-            if k == 1: R.crash(b)
+            fill(sg, R, b, tag, k, L, D_PAD[k - 1], D_DRUMS[k - 1])
+            if k == 1: R.dr('gcrash', b, 0, 49, 96)
             if k == L - 1: rise(sg, R, b)
             continue
         src = SRC[tag][k - 1]
         drums(sg, R, b, src, extra_hats=(tag == 'A2'))
         bass(sg, R, b, src)
-        pad(sg, R, b, src)
+        if dens(tag, k) <= 2: pad(sg, R, b, src)
         if tag == 'C': arp(sg, R, b, src, v)
         fill(sg, R, b, tag, k, L, src)
         if k == 1 and tag in ('A', 'B', 'C', 'A2'):                           # (los barridos que caen, como el prototipo)
@@ -430,12 +435,12 @@ def arrange(sg, R, v):
 
 
 # ══ LA MEZCLA ═══════════════════════════════════════════════════════════════════════════════════════════════════════
-LV = {'lead': 0, 'dbl': -11, 'tri2': -10, 'swirl': -9, 'solo': -12, 'pad': -6, 'fx': -12, 'bass': -1, 'tri': -10,
-      'kick': -3, 'snare': -1, 'hat': -8, 'crash': -7, 'stab': -6, 'arp2': -12, 'poly': -7, 'shk': -14, 'tom': -5,
-      'revcym': -10}
+LV = {'lead': 0, 'dbl': -11, 'pad': -8, 'fx': -12, 'bass': -2, 'tri': -10, 'kick': -3, 'snare': -6, 'crash': -9,
+      'clav': -5, 'strings': -6, 'bstab': -7, 'cm': -11, 'clap': -2, 'gsn': -4, 'ghat': -10, 'gshk': -14, 'tamb': -13,
+      'gtom': -5, 'gcrash': -8, 'revcym': -10}
 LEAD_GROUP = ('lead',)
-DRUM_GROUP = ('kick', 'snare', 'hat', 'crash', 'shk', 'tom', 'revcym')
-ACC_GROUP = ('dbl', 'tri2', 'swirl', 'solo', 'pad', 'fx', 'tri', 'stab', 'arp2', 'poly')
+DRUM_GROUP = ('kick', 'snare', 'crash', 'clap', 'gsn', 'ghat', 'gshk', 'tamb', 'gtom', 'gcrash', 'revcym')
+ACC_GROUP = ('dbl', 'pad', 'fx', 'tri', 'clav', 'strings', 'bstab', 'cm')
 BACKING = 3.5
 
 
@@ -477,9 +482,9 @@ def build(v):
     wet = GN.delay(S['lead'], 3 * s16, 0.32, 3, 4500)[:L] - S['lead'] if v != 'B2' else np.zeros(L)   # (B2: sin eco)
     x = sum(S[k] * g[k] for k in S) + 0.35 * wet * g['lead']
     sd = lambda k, w: S[k] * g[k] * w if k in S else 0.0
-    side = 0.45 * wet * g['lead'] + sd('swirl', 0.35) - sd('solo', 0.35) + sd('pad', 0.25) + sd('hat', 0.25) \
-        - sd('dbl', 0.2) + sd('fx', 0.4) + sd('stab', 0.3) - sd('arp2', 0.35) - sd('poly', 0.25) + sd('shk', 0.35) \
-        - sd('tom', 0.2)
+    side = 0.45 * wet * g['lead'] + sd('pad', 0.25) - sd('dbl', 0.2) + sd('fx', 0.4) + sd('clav', 0.3) \
+        - sd('strings', 0.25) + sd('cm', 0.35) + sd('ghat', 0.3) - sd('gshk', 0.35) + sd('tamb', 0.3) - sd('gtom', 0.25) \
+        + sd('bstab', 0.15)
     st = np.stack([GN.fold(x + side, n, at), GN.fold(x - side, n, at)], 1)
     st = F.master(st, lufs=LUFS, ceiling=CEILING)
     S = {k: GN.fold(s, n, at) for k, s in S.items()}
