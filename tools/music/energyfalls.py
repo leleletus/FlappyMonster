@@ -6,11 +6,12 @@
 #   · tools/music/mid/energyfalls_prototipo.mid = la reconstrucción del usuario (185 BPM, Re menor, 48 compases): de
 #     ella salen TAL CUAL la forma, el bajo (sus notas y su ritmo), la batería (cada golpe), los acordes del colchón
 #     (sus voicings), los arpegios de la sección C y los barridos de pitch bend. Solo cambia el instrumento.
-#   · la MELODÍA (compases 1-32) es la del "acapela" del usuario (cacaacapela.wav, cantada encima de la canción): de la
-#     voz salen el RITMO y el CONTORNO; las notas, de la tonalidad y los acordes de la canción (la voz no está afinada:
-#     pyin + afinación local + un ajuste por contorno — signo y tamaño de cada salto — a la escala y al acorde de cada
-#     compás, con el audio recuperado separado por demucs como pista). La v1 (dos compases de nota larga) estaba mal: la
-#     voz canta compases que alternan 2+3+3+3+3+2 (golpes 0 2 5 8 11 14) y ocho corcheas seguidas.
+#   · la MELODÍA (compases 1-32): el RITMO del "acapela" del usuario (cacaacapela.wav: compases que alternan
+#     2+3+3+3+3+2 — golpes 0 2 5 8 11 14 — y ocho corcheas) y las NOTAS del audio recuperado: la pista "other" de
+#     demucs, blanqueada (menos la mediana de 2 compases por semitono: fuera el colchón) y plegada a clases de nota (la
+#     melodía suena en tres octavas), leída en la 2ª semicorchea de cada nota (el sintetizador ataca lento). La voz no
+#     está afinada (comprime los saltos): ajustar sus notas a la escala daba un 60 % de notas que no son las del audio;
+#     así, 85 % (96 % entre las dos más fuertes; el resto es el colchón que se cuela). B = A medio tono abajo.
 #
 # LA FORMA (185 BPM; compás = 1,297 s): intro 4 + bucle 72 compases (5,2 s + 93,4 s)
 #   INTRO 4  el groove del prototipo (compases 5-8: Fa Fa Do Do) sin melodía; un barrido que sube a la A.
@@ -67,19 +68,23 @@ def r2(*n):
     return ' '.join(f'{2 * i}:{x}/2' for i, x in enumerate(n))
 
 
-A = [r1('F5', 'G5', 'F5', 'D5', 'F5', 'G5'), r2('A5', 'Bb5', 'A5', 'G5', 'A5', 'Bb5', 'C6', 'D6'),          # Rem
-     r1('D5', 'F5', 'F5', 'D5', 'F5', 'G5'), r2('A5', 'Bb5', 'A5', 'G5', 'C6', 'Bb5', 'A5', 'G5'),          # Sib
-     r1('A5', 'E6', 'D6', 'F5', 'F5', 'G5'), r2('A5', 'Bb5', 'G5', 'G5', 'C6', 'Bb5', 'G5', 'F5'),          # Famaj7
-     r1('E5', 'Bb5', 'C6', 'E5', 'E5', 'F5'), r2('G5', 'A5', 'F5', 'E5', 'A5', 'G5', 'F5', 'E5')]           # Do
-A = A + [r1('F5', 'E5', 'F5', 'D5', 'F5', 'G5')] + A[1:]
-B = [r1('E5', 'F#5', 'E5', 'C#5', 'E5', 'F#5'), r2('G#5', 'A5', 'G#5', 'F#5', 'G#5', 'A5', 'B5', 'C#6'),     # Do#m
-     r1('C#5', 'E5', 'E5', 'C#5', 'E5', 'F#5'), r2('G#5', 'A5', 'G#5', 'F#5', 'B5', 'A5', 'G#5', 'F#5'),    # La
-     r1('G#5', 'D#6', 'C#6', 'E5', 'E5', 'F#5'), r2('G#5', 'A5', 'F#5', 'F#5', 'B5', 'A5', 'F#5', 'E5'),    # Mi
-     r1('D#5', 'A5', 'B5', 'D#5', 'D#5', 'E5'), r2('F#5', 'G5', 'F#5', 'E5', 'A5', 'G5', 'F#5', 'E5'),      # Si · Fa#ø/Do
-     r1('E5', 'D#5', 'E5', 'C#5', 'E5', 'F#5'), r2('G#5', 'A5', 'G#5', 'F#5', 'G#5', 'A5', 'B5', 'C#6'),    # Do#m
-     r1('C#5', 'E5', 'E5', 'C#5', 'E5', 'F#5'), r2('G#5', 'A5', 'G#5', 'F#5', 'B5', 'A5', 'G#5', 'F#5'),    # La
-     r1('E5', 'B5', 'C6', 'E5', 'E5', 'F#5'), r2('G5', 'A5', 'G5', 'F#5', 'B5', 'A5', 'F#5', 'E5'),         # Domaj7
-     r1('E5', 'A5', 'B5', 'E5', 'E5', 'E5'), r2('F#5', 'G5', 'F#5', 'E5', 'A5', 'G5', 'F#5', 'E5')]         # Re
+# compases "largos" (pares): UNA nota repetida en 2+3+3+3+3+2 (el audio la sostiene; la voz la re-ataca) y la nota de
+# paso al final; los de salto (5-6, 7-8) suben a la 5ª / la 8ª del acorde. Impares: ocho corcheas, leídas del audio
+# recuperado (la segunda semicorchea de cada corchea, tras el ataque lento del sintetizador) y que la voz confirma.
+# B es A medio tono abajo nota por nota (el audio de B es el más limpio, y coincide con el MIDI del prototipo).
+A = [r1('F5', 'F5', 'F5', 'F5', 'F5', 'G5'), r2('A5', 'Bb5', 'A5', 'G5', 'A5', 'Bb5', 'C6', 'D6'),          # Rem
+     r1('F5', 'F5', 'F5', 'F5', 'F5', 'G5'), r2('A5', 'Bb5', 'A5', 'G5', 'C6', 'Bb5', 'A5', 'Bb5'),         # Sib
+     r1('F5', 'C6', 'C6', 'F5', 'F5', 'G5'), r2('A5', 'Bb5', 'A5', 'G5', 'C6', 'Bb5', 'A5', 'G5'),          # Famaj7
+     r1('E5', 'C6', 'C6', 'E5', 'E5', 'F5'), r2('G5', 'A5', 'G5', 'F5', 'Bb5', 'A5', 'G5', 'F5')]           # Do
+A = A * 2
+B = [r1('E5', 'E5', 'E5', 'E5', 'E5', 'F#5'), r2('G#5', 'A5', 'G#5', 'F#5', 'G#5', 'A5', 'B5', 'C#6'),       # Do#m
+     r1('E5', 'E5', 'E5', 'E5', 'E5', 'F#5'), r2('G#5', 'A5', 'G#5', 'F#5', 'B5', 'A5', 'E5', 'A5'),        # La (el Mi grave: el audio y el MIDI)
+     r1('E5', 'B5', 'B5', 'E5', 'E5', 'F#5'), r2('G#5', 'A5', 'G#5', 'F#5', 'B5', 'A5', 'G#5', 'F#5'),     # Mi
+     r1('D#5', 'B5', 'B5', 'D#5', 'D#5', 'E5'), r2('F#5', 'G#5', 'F#5', 'E5', 'A5', 'G#5', 'F#5', 'E5'),    # Si · Fa#ø/Do
+     r1('E5', 'E5', 'E5', 'E5', 'E5', 'F#5'), r2('G#5', 'A5', 'G#5', 'F#5', 'G#5', 'A5', 'B5', 'C#6'),     # Do#m
+     r1('E5', 'E5', 'E5', 'E5', 'E5', 'F#5'), r2('G#5', 'A5', 'G#5', 'F#5', 'B5', 'A5', 'E5', 'A5'),        # La (el Mi grave: el audio y el MIDI)
+     r1('E5', 'B5', 'B5', 'E5', 'E5', 'F#5'), r2('G5', 'A5', 'G5', 'F#5', 'B5', 'A5', 'G5', 'F#5'),         # Domaj7
+     r1('D5', 'B5', 'B5', 'D5', 'D5', 'E5'), r2('F#5', 'G5', 'F#5', 'E5', 'A5', 'G5', 'F#5', 'E5')]         # Re
 
 # ══ LA ARMONÍA (la del colchón del prototipo, para las comprobaciones) ═════════════════════════════════════════════
 H_IN = "Fmaj7 F C C"
@@ -371,11 +376,11 @@ def report(v, sg, R, S, g, y, n, at):
 
 
 # ══ LA COMPROBACIÓN DE LA MELODÍA: tu voz a un lado, la melodía transcrita al otro, sobre la canción recuperada ══════
-def check_preview(sg, path):
+def check_preview(sg, path, left='cacaacapela.wav'):
     """los compases 1-32 a 185 BPM como el prototipo: izquierda = el acapela, derecha = la melodía (un pulso simple),
     y la canción recuperada flojita en el centro"""
     import soundfile as sf
-    va, _ = sf.read(os.path.join(ORIG, 'cacaacapela.wav'))
+    va, _ = sf.read(os.path.join(ORIG, left))
     so, _ = sf.read(os.path.join(ORIG, 'audio [music].wav'))
     va = va.mean(1) if va.ndim == 2 else va
     so = so.mean(1) if so.ndim == 2 else so
@@ -390,7 +395,8 @@ def check_preview(sg, path):
     fit = lambda z: np.concatenate([z, np.zeros(Lm)])[:Lm]
     va, so, mel = fit(va), fit(so), fit(mel)
     norm = lambda z: z / (np.sqrt(np.mean(z ** 2)) + 1e-9)
-    y = np.stack([0.6 * norm(va) + 0.15 * norm(so), 0.35 * norm(mel) + 0.15 * norm(so)], 1)
+    bg = 0.15 if left == 'cacaacapela.wav' else 0.0
+    y = np.stack([0.6 * norm(va) + bg * norm(so), 0.35 * norm(mel) + bg * norm(so)], 1)
     J.enc(0.5 * y / np.abs(y).max(), path)
 
 
@@ -415,9 +421,9 @@ def readme(sg, nums):
          'arpegios de C y los barridos de pitch bend (pulsos que caen / suben). La MELODÍA (A y B) sale de tu acapela:',
          'el ritmo y el contorno de tu voz, las notas ajustadas a la tonalidad y a los acordes de la canción.',
          '',
-         'COMPRUEBA PRIMERO LA MELODÍA: energyfalls_melodia_vs_tu_voz.ogg = compases 1-32 a 185 BPM; izquierda tu voz,',
-         'derecha la melodía transcrita (un pulso simple), la canción recuperada flojita en medio. Si una nota no es,',
-         'dime el compás (o el segundo) y cómo debería ir.',
+         'COMPRUEBA PRIMERO LA MELODÍA: energyfalls_melodia_vs_cancion.ogg = compases 1-32 a 185 BPM; izquierda la',
+         'canción recuperada, derecha la melodía transcrita (un pulso simple). (_vs_tu_voz: lo mismo con tu acapela.)',
+         'Si una nota no es, dime el compás (o el segundo) y cómo debería ir.',
          '',
          'LAS TRES VARIANTES (todo igual menos el instrumento de la melodía y del arpegio):',
          '  A cuadrada  dos pulsos del 2A03 (50 % + 25 % algo desafinado), vibrato',
@@ -462,7 +468,9 @@ if __name__ == '__main__':
     if not os.environ.get('REPORT') and not os.environ.get('INSTALL'):
         for f in os.listdir(PRUEBAS):
             if '_chip' in f or '_synth' in f or f.endswith('_costura.ogg'): os.remove(os.path.join(PRUEBAS, f))   # (la v1)
-        if os.path.isdir(ORIG): check_preview(sg, os.path.join(PRUEBAS, 'energyfalls_melodia_vs_tu_voz.ogg'))
+        if os.path.isdir(ORIG):
+            check_preview(sg, os.path.join(PRUEBAS, 'energyfalls_melodia_vs_tu_voz.ogg'))
+            check_preview(sg, os.path.join(PRUEBAS, 'energyfalls_melodia_vs_cancion.ogg'), 'audio [music].wav')
         with open(os.path.join(PRUEBAS, 'LEEME.txt'), 'w') as f:
             f.write(readme(sg, nums))
         print(f'  previas en {PRUEBAS}')
