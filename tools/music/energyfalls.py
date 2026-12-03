@@ -39,7 +39,7 @@ import mido
 
 sys.path.insert(0, os.path.dirname(__file__))
 import famicom as F
-from famicom import SR, Chan, play, wavetable
+from famicom import SR, Chan, Noise, play, wavetable
 import tentacle_nes as TN
 import gloomy_nes as GN
 import jungla_nes as J
@@ -149,7 +149,9 @@ class Rig(T.Rig):
     def __init__(self, sg):
         super().__init__(sg)
         NF = len(self.Cn['lead'].f)
-        for k in ('lead2', 'tri2', 'pad3', 'fx'): self.Cn[k] = Chan(NF)
+        for k in ('lead2', 'tri2', 'pad3', 'fx', 'sk1', 'sk2', 'sk3', 'arp2', 'tom'): self.Cn[k] = Chan(NF)
+        self.NZ['shk'] = Noise(NF); self.NZ['shk'].exact = True
+        self.NZ['hat'].exact = True
 
     def mel(self, v, b, st, n, d, short=False):
         """una nota con el instrumento de la melodía de la variante (short: el arpegio, sin vibrato)"""
@@ -211,7 +213,7 @@ def pad(sg, R, b, src):
     groups = {}
     for st, n, d, vel in PAD.get(src, []): groups.setdefault((st, d), []).append(n)
     for (st, d), ns in groups.items():
-        ns = sorted(x for x in ns if 52 <= x <= 79)[-3:]
+        ns = sorted(x for x in ns if 50 <= x <= 72)[-3:]            # (el cuerpo: 150-500 Hz)
         free = [x for x in ns if not R.rub(b, int(st), x, int(d), voice=LEADS)]
         for j, x in enumerate(free):
             R.chip(('pad1', 'pad2', 'pad3')[j], b, int(st), x, int(round(d)), I_PAD, q=F.q_n163, gate=0.98, release=6)
@@ -302,8 +304,105 @@ def rise(sg, R, b):
     R.sweep(b, 0, 60, 24, int(2 * sg.BAR * F.FPS), 11)
 
 
+# ══ EL RELLENO (2026-12-03, el usuario: "la canción está prácticamente vacía, casi nada de acompañamiento,
+# instrumentación ni percusión"): capas nuevas sobre los acordes REALES del colchón del prototipo y su pulso; el bajo y
+# la batería del prototipo siguen tal cual debajo. Crecen por secciones (DENS: 1 poco … 4 todo).
+I_STAB = {'vol': [12, 10, 7, 4, 2, 1], 'sus': 0, 'duty': 0.25}
+I_ARP2 = {'vol': [8, 6, 4, 3, 2], 'sus': 2, 'duty': 0.125}
+I_TOM = {'vol': [15, 14, 12, 10, 8, 6, 4, 2], 'sus': 0, 'drop': [0, -1, -2, -3.5, -5, -6.5, -8, -9.5]}
+SHK = (5, 3, 1)
+GM_POLY = 90                                                         # (Pad 3 Polysynth: el colchón del prototipo)
+
+
+def dens(tag, k):
+    if tag == 'intro': return 1 if k <= 2 else 2
+    if tag == 'A': return 2 if k <= 8 else 3
+    if tag == 'B': return 1 if k >= 13 else 3                            # (13-16: el respiro de bombos del prototipo)
+    if tag == 'C': return 3
+    if tag == 'D': return 1 if k <= 4 else 2
+    return 4                                                             # A'
+
+
+def pad_at(src, st):
+    """las notas del colchón del prototipo que suenan en (compás, semicorchea)"""
+    best = []
+    for s0, n, d, vel in PAD.get(src, []):
+        if s0 <= st < s0 + d + 0.5: best.append(n)
+    return sorted(set(best))
+
+
+def voiced(pcs, lo, nn):
+    out, x = [], lo
+    while len(out) < nn and x < lo + 24:
+        if x % 12 in pcs: out.append(x)
+        x += 1
+    return out
+
+
+def stabs(sg, R, b, src, lvl):
+    """acordes cortos de pulso a contratiempo (las corcheas débiles), bajo la melodía, sin rozarla"""
+    sts = (2, 6, 10, 14) if lvl < 4 else (2, 3, 6, 10, 11, 14)
+    for st in sts:
+        pcs = {n % 12 for n in pad_at(src, st)}
+        if not pcs: continue
+        ns = [n for n in voiced(pcs, 55, 4) if not R.rub(b, st, n, 1, voice=LEADS)][:3]
+        for j, n in enumerate(ns):
+            R.chip(('sk1', 'sk2', 'sk3')[j], b, st, n, 1, I_STAB, gate=0.9, release=1)
+            R.notes.setdefault('stab', []).append((sg.q(b, st), sg.q(b, st + 1), n))
+
+
+def arp16(sg, R, b, src):
+    """semicorcheas por las notas del acorde (sube y baja), finas y graves, bajo la melodía"""
+    for st in range(16):
+        pcs = {n % 12 for n in pad_at(src, st)}
+        if not pcs: continue
+        tones = voiced(pcs, 55, 4)
+        n = tones[(0, 1, 2, 3, 2, 1, 2, 3)[st % 8] % len(tones)]
+        if not R.rub(b, st, n, 1, voice=LEADS): R.chip('arp2', b, st, n, 1, I_ARP2, gate=0.7, release=1)
+
+
+def pops(sg, R, b, src):
+    """el slap: la misma nota del bajo del prototipo, y su octava en el contratiempo (pop flojo)"""
+    for st, n, d, vel in BASS.get(src, []):
+        if d >= 3: R.sl(b, st + 2, n + 12, 1, 78)
+
+
+def hats(sg, R, b, src, lvl):
+    have = {int(st) for st, n, d, vel in DRUMS.get(src, []) if n in (42, 46)}
+    for st in range(16):
+        if st in have: continue
+        if st % 4 == 2 and lvl >= 1: R.chat(b, st, 0.75)
+        elif st % 2 == 1 and lvl >= 3: R.chat(b, st, 0.45)
+    if lvl >= 3:
+        for st in range(16): R.NZ['shk'].hit(sg.t(b, st), 1, [max(1, int(x * (1.0 if st % 2 else 0.6) + 0.5)) for x in SHK], short=1)
+
+
+def toms(sg, R, b):
+    """redoble de toms de triángulo al final de la frase"""
+    for i, st in enumerate((12, 13, 14, 15)):
+        R.chip('tom', b, st, (52, 48, 45, 41)[i], 1, I_TOM, q=F.q_tri, gate=1.0, release=1)
+
+
+def revcym(sg, R, b):
+    """platillo al revés que llega al tiempo 1 del compás b"""
+    t = sg.t(b, 0)
+    R.gmt('revcym', 119, t - 1.35, t + 0.05, 60, 84)
+
+
+def fill(sg, R, b, tag, k, L, src):
+    lvl = dens(tag, k)
+    hats(sg, R, b, src, lvl)
+    if lvl >= 2: stabs(sg, R, b, src, lvl); pops(sg, R, b, src)
+    if lvl >= 3 and tag != 'C': arp16(sg, R, b, src)
+    if lvl >= 2: M.pad_gm(sg, R, b, GM_POLY, {2: 66, 3: 74, 4: 82}[lvl], key='poly', lo=48)
+    if k % 8 == 0 and tag not in ('D',) and not any(n == 38 for st, n, d, vel in DRUMS.get(src, [])): toms(sg, R, b)
+    if k % 8 == 1 and k > 1: R.crash(b)
+
+
 def arrange(sg, R, v):
     play_melody(sg, R, v)
+    for b0 in sg.starts[1:]:
+        if b0 > 1: revcym(sg, R, b0)
     for b in range(1, sg.NB + 1):
         tag, k, L = sg.tag[b - 1], sg.pos[b - 1], sg.slen[b - 1]
         if tag == 'D':
@@ -314,6 +413,7 @@ def arrange(sg, R, v):
                 R.sl(b, 0, n, 30, 104); R.chip('bass', b, 0, n, 30, I_TRI, q=F.q_tri, gate=0.97, release=2)
             pad(sg, R, b, D_PAD[k - 1])
             arp_dm(sg, R, b, k, v)
+            fill(sg, R, b, tag, k, L, D_PAD[k - 1])
             if k == 1: R.crash(b)
             if k == L - 1: rise(sg, R, b)
             continue
@@ -322,6 +422,7 @@ def arrange(sg, R, v):
         bass(sg, R, b, src)
         pad(sg, R, b, src)
         if tag == 'C': arp(sg, R, b, src, v)
+        fill(sg, R, b, tag, k, L, src)
         if k == 1 and tag in ('A', 'B', 'C', 'A2'):                           # (los barridos que caen, como el prototipo)
             for i, n in enumerate({'A': (81, 82, 82), 'A2': (81, 82, 82), 'B': (80, 81, 81), 'C': (83,)}[tag]):
                 R.sweep(b, 4 * i, n, -12, 18, 10)
@@ -329,11 +430,12 @@ def arrange(sg, R, v):
 
 
 # ══ LA MEZCLA ═══════════════════════════════════════════════════════════════════════════════════════════════════════
-LV = {'lead': 0, 'dbl': -11, 'tri2': -10, 'swirl': -9, 'solo': -12, 'pad': -10, 'fx': -12, 'bass': -1, 'tri': -6,
-      'kick': -2, 'snare': -1, 'hat': -9, 'crash': -7}
+LV = {'lead': 0, 'dbl': -11, 'tri2': -10, 'swirl': -9, 'solo': -12, 'pad': -6, 'fx': -12, 'bass': -1, 'tri': -10,
+      'kick': -3, 'snare': -1, 'hat': -8, 'crash': -7, 'stab': -6, 'arp2': -12, 'poly': -7, 'shk': -14, 'tom': -5,
+      'revcym': -10}
 LEAD_GROUP = ('lead',)
-DRUM_GROUP = ('kick', 'snare', 'hat', 'crash')
-ACC_GROUP = ('dbl', 'tri2', 'swirl', 'solo', 'pad', 'fx', 'tri')
+DRUM_GROUP = ('kick', 'snare', 'hat', 'crash', 'shk', 'tom', 'revcym')
+ACC_GROUP = ('dbl', 'tri2', 'swirl', 'solo', 'pad', 'fx', 'tri', 'stab', 'arp2', 'poly')
 BACKING = 3.5
 
 
@@ -362,6 +464,10 @@ def build(v):
         if has(k): S[k] = cut(F.pulse_dac(F.render_pulse(R.Cn[k])))
     if has('tri2'): S['tri2'] = cut(F.tnd_dac(F.render_tri(R.Cn['tri2']) / 8227.0))
     if has('pad3'): S['pad'] = S.get('pad', 0) + cut(F.render_wave(R.Cn['pad3'], M.WAVES) * 0.0075)
+    S['stab'] = sum(cut(F.pulse_dac(F.render_pulse(R.Cn[k]))) for k in ('sk1', 'sk2', 'sk3'))
+    if has('arp2'): S['arp2'] = cut(F.pulse_dac(F.render_pulse(R.Cn['arp2'])))
+    if has('tom'): S['tom'] = cut(F.tnd_dac(F.render_tri(R.Cn['tom']) / 8227.0))
+    S['shk'] = cut(F.tnd_dac(R.NZ['shk'].render() / 22638.0 * 12))
     from scipy.signal import butter, sosfilt
     hp = butter(2, 30, btype='high', fs=SR, output='sos')
     S = {k: sosfilt(hp, x) for k, x in S.items() if np.abs(x).max() > 0}
@@ -372,7 +478,8 @@ def build(v):
     x = sum(S[k] * g[k] for k in S) + 0.35 * wet * g['lead']
     sd = lambda k, w: S[k] * g[k] * w if k in S else 0.0
     side = 0.45 * wet * g['lead'] + sd('swirl', 0.35) - sd('solo', 0.35) + sd('pad', 0.25) + sd('hat', 0.25) \
-        - sd('dbl', 0.2) + sd('fx', 0.4)
+        - sd('dbl', 0.2) + sd('fx', 0.4) + sd('stab', 0.3) - sd('arp2', 0.35) - sd('poly', 0.25) + sd('shk', 0.35) \
+        - sd('tom', 0.2)
     st = np.stack([GN.fold(x + side, n, at), GN.fold(x - side, n, at)], 1)
     st = F.master(st, lufs=LUFS, ceiling=CEILING)
     S = {k: GN.fold(s, n, at) for k, s in S.items()}
