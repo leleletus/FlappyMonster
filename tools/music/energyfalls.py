@@ -23,12 +23,15 @@
 #
 # TRES VARIANTES (todo igual menos el instrumento de la melodía y del arpegio central):
 #   A "cuadrada"  dos pulsos del 2A03 (50 % y 25 %, el segundo desafinado unos centésimos: más ancho), vibrato.
-#   B "sierra"    la sierra del VRC6 (la del prototipo era un Lead Saw).
+#   B "sierra"    la sierra del VRC6 (la del prototipo era un Lead Saw), una octava abajo, con eco.
+#   B2 "sierra_real" (la elegida por el usuario, 2026-12-02: B, pero con la melodía tal cual) la sierra en la octava REAL
+#                 de la melodía (Fa5-Mi6, como el acapela y el prototipo) y SIN eco: el eco a 3 semicorcheas repetía cada
+#                 nota encima de la siguiente y emborronaba el 2+3+3.
 #   C "n163"      una onda N163 brillante (muchos armónicos, como un supersaw de chip), vibrato.
-#   Las tres con eco (3 semicorcheas) abierto en estéreo.
+#   A, B y C con eco (3 semicorcheas) abierto en estéreo.
 #
 #   ~/.venvs/fm-music/bin/python tools/music/energyfalls.py [A B C] → previas en FlappyMonster_pruebas/musica/energyfalls/
-#   REPORT=1 → solo números · INSTALL=1 ENERGYFALLS=A|B|C → assets/music/bosses/energyfalls_intro|_loop.ogg (sin elegir)
+#   REPORT=1 → solo números · INSTALL=1 ENERGYFALLS=A|B|B2|C → assets/music/bosses/energyfalls_intro|_loop.ogg (sin elegir)
 import os, sys
 import numpy as np
 import mido
@@ -49,7 +52,7 @@ ORIG = os.path.expanduser('~/FlappyMonster_originals/music/energyfalls')
 PRUEBAS = os.path.expanduser('~/FlappyMonster_pruebas/musica/energyfalls')
 TRACK = 'energyfalls'
 BPM, LUFS, CEILING = 185, -10.0, 0.70
-VNAME = {'A': 'cuadrada', 'B': 'sierra', 'C': 'n163'}
+VNAME = {'A': 'cuadrada', 'B': 'sierra', 'B2': 'sierra_real', 'C': 'n163'}
 SCALE = {2, 4, 5, 7, 9, 10, 0}
 
 
@@ -150,8 +153,8 @@ class Rig(T.Rig):
         if v == 'A':
             self.chip('lead', b, st, n, d, nv(I_SQ), gate=g, release=rel)
             self.chip('lead2', b, st, n + 0.08, d, nv(I_SQ2), gate=g, release=rel)
-        elif v == 'B':
-            self.chip('sawlead', b, st, n - 12, d, nv(I_SAW), q=F.q_saw, gate=g, release=rel)
+        elif v in ('B', 'B2'):                                           # (B2: en la octava real de la melodía)
+            self.chip('sawlead', b, st, n - (12 if v == 'B' else 0), d, nv(I_SAW), q=F.q_saw, gate=g, release=rel)
         else:
             self.chip('cm', b, st, n, d, nv(I_N163), q=F.q_n163, gate=g, release=rel)
 
@@ -314,7 +317,7 @@ def build(v):
     S['bass'] = np.concatenate([y[M.GM_LAT:], np.zeros(M.GM_LAT)])
     if v == 'A':
         S['lead'] = S['lead'] + 0.55 * cut(F.pulse_dac(F.render_pulse(R.Cn['lead2'])))
-    elif v == 'B':
+    elif v in ('B', 'B2'):
         S['lead'] = cut(F.render_saw(R.Cn['sawlead']) * 0.0035)
     else:
         S['lead'] = S.pop('cm')
@@ -328,7 +331,7 @@ def build(v):
     g = GN.level(S, {k: LV.get(k, -10) + (0 if k in LEAD_GROUP else BACKING) for k in S}, 'lead')
     # el eco de la melodía (3 semicorcheas), abierto: las repeticiones van a los lados
     s16 = 60.0 / BPM / 4
-    wet = GN.delay(S['lead'], 3 * s16, 0.32, 3, 4500)[:L] - S['lead']
+    wet = GN.delay(S['lead'], 3 * s16, 0.32, 3, 4500)[:L] - S['lead'] if v != 'B2' else np.zeros(L)   # (B2: sin eco)
     x = sum(S[k] * g[k] for k in S) + 0.35 * wet * g['lead']
     sd = lambda k, w: S[k] * g[k] * w if k in S else 0.0
     side = 0.45 * wet * g['lead'] + sd('swirl', 0.35) - sd('solo', 0.35) + sd('pad', 0.25) + sd('hat', 0.25) \
@@ -418,9 +421,10 @@ def readme(sg, nums):
          '',
          'LAS TRES VARIANTES (todo igual menos el instrumento de la melodía y del arpegio):',
          '  A cuadrada  dos pulsos del 2A03 (50 % + 25 % algo desafinado), vibrato',
-         '  B sierra    la sierra del VRC6 (tu prototipo era un Lead Saw)',
+         '  B sierra    la sierra del VRC6 (tu prototipo era un Lead Saw), una octava abajo y con eco',
+         '  B2 sierra_real  la misma sierra en la octava REAL de tu melodía y SIN eco (las notas de la comparación, tal cual)',
          '  C n163      una onda N163 brillante, casi un supersaw de chip',
-         '  (las tres con eco de 3 semicorcheas abierto en estéreo)',
+         '  (A, B y C con eco de 3 semicorcheas abierto en estéreo)',
          '',
          'ARCHIVOS: energyfalls_<v>_preview.ogg / .mp3 (intro + el bucle dos veces), _intro.ogg, _loop.ogg, .mid.',
          '',
