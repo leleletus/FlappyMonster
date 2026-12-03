@@ -1,401 +1,299 @@
 #!/usr/bin/env python3
-# tools/music/energyfalls.py — "ENERGY FALLS": tema nuevo a partir del prototipo recuperado del usuario
-# (~/Escritorio/ENERGYFALLS/cancion_recuperada_limpia (1).mid: 185 BPM, Re menor, 48 compases — A en Re menor con
-# "nota larga + carrerilla de corcheas" sobre Rem Sib Fa Do, B igual medio tono abajo, C un arpegio de semicorcheas en
-# Mi mayor que sube un tono a Fa# mayor). PREVIAS para que el usuario elija; no toca assets/ ni el index.json.
-# Se comprueba con números: NO SE HA ESCUCHADO.
+# tools/music/energyfalls.py — "ENERGY FALLS" (v2): la canción recuperada del usuario, arreglada para el juego.
+# PREVIAS para que el usuario elija; no toca assets/ ni el index.json. Se comprueba con números: NO SE HA ESCUCHADO.
 #
-# LO QUE SE QUEDA DEL PROTOTIPO (regla 10 de la guía: su ritmo y su perfil, el resto propio):
-#   · el TEMA: un compás de nota larga y un compás de carrerilla que gira y salta arriba; aquí en 3+3+2 (el ritmo de la
-#     banda) y con las notas de paso entrando y saliendo por grado.
-#   · el GANCHO del estribillo: la escala que sube en semicorcheas y CAE (la "cascada": energy falls).
-#   · la SUBIDA de tono del último estribillo (+2: Re menor → Mi menor), con su vuelta compuesta (T).
-# LO DE LA CASA: pulso 2A03 con barrido de duty, sierra VRC6, triángulo de sub-bajo, colchón N163, remolino de pulso,
-#   SLAP de los jefes con patrones de funk (groove_island.py), DPCM y ruido; la llamada (La-Re-Fa-La) en la fanfarria de
-#   la intro; un giro oscuro (el napolitano Mi♭ → La7 en la vuelta); silencio antes de cada estribillo.
+# LAS FUENTES (originales fuera del repo: ~/FlappyMonster_originals/music/energyfalls/):
+#   · tools/music/mid/energyfalls_prototipo.mid = la reconstrucción del usuario (185 BPM, Re menor, 48 compases): de
+#     ella salen TAL CUAL la forma, el bajo (sus notas y su ritmo), la batería (cada golpe), los acordes del colchón
+#     (sus voicings), los arpegios de la sección C y los barridos de pitch bend. Solo cambia el instrumento.
+#   · la MELODÍA (compases 1-32) es la del "acapela" del usuario (cacaacapela.wav, cantada encima de la canción): de la
+#     voz salen el RITMO y el CONTORNO; las notas, de la tonalidad y los acordes de la canción (la voz no está afinada:
+#     pyin + afinación local + un ajuste por contorno — signo y tamaño de cada salto — a la escala y al acorde de cada
+#     compás, con el audio recuperado separado por demucs como pista). La v1 (dos compases de nota larga) estaba mal: la
+#     voz canta compases que alternan 2+3+3+3+3+2 (golpes 0 2 5 8 11 14) y ocho corcheas seguidas.
 #
-# LA FORMA (Re menor, 180 BPM; compás = 1,333 s = 58 800 muestras): intro 8 (10,7 s) + bucle 76 (101,3 s)
-#   INTRO 8  el gancho del estribillo de adelanto en un pulso fino con eco (1-4), LA LLAMADA en la sierra (5-7), golpes
-#            0 3 6 y medio compás vacío (8; igual que el final del bucle: la costura es la misma entrada).
-#   A 16     LA ESTROFA: el tema (pregunta Rem Sib Fa Do · respuesta Rem Sib Solm La7); slap funk, acordes a contratiempo.
-#   P 8      EL PRE-ESTRIBILLO: notas largas que suben en 3+3+2, la banda pica en 3+3+2; redoble; La7 y silencio.
-#   C 16     EL ESTRIBILLO (el drop): el gancho, bombo a negras, remolino, colchón, triángulo de sub.
-#   S 8      SOLO DE SLAP: la banda pica y deja hablar al bajo.
-#   D 8      LA SUBIDA: la sierra con el tema en notas largas, la batería crece; Si7 y silencio.
-#   C' 16    EL ESTRIBILLO EN MI MENOR (+2), con todo.
-#   T 4      LA VUELTA: Do · Sib · Mi♭ (el giro oscuro) · La7 — la melodía cae por los acordes y acaba como la intro.
+# LA FORMA (185 BPM; compás = 1,297 s): intro 4 + bucle 72 compases (5,2 s + 93,4 s)
+#   INTRO 4  el groove del prototipo (compases 5-8: Fa Fa Do Do) sin melodía; un barrido que sube a la A.
+#   A 16     el tema en Re menor (Rem Sib Fa Do ×2) — compases 1-16 del prototipo.
+#   B 16     el tema medio tono abajo (Do#m La Mi Si · Do#m La Do Re) — compases 17-32 (los 29-32: el respiro de bombos).
+#   C 16     los ARPEGIOS en Mi mayor y luego Fa# mayor — compases 33-48; acaba en Do# → Fa como el prototipo vuelve a Re.
+#   D 8      RESPIRO (nuevo): los arpegios de C llevados a Re menor sobre Rem Sib Fa Do, la batería de los compases
+#            29-32, el bajo en notas largas; redoble y barrido que sube.
+#   A' 16    el tema con todo: la melodía con sus capas de octava (como la pista 2 del prototipo), hats en semicorcheas.
 #
-# DOS VARIANTES (misma composición y banda; otra voz):
-#   A "chip"     (de la casa) estrofa en el pulso del 2A03, estribillo pulso + sierra VRC6 a la octava.
-#   B "synth"    (como sonaba el prototipo) la melodía en el Lead 2 Sawtooth GM (y Square en la estrofa) con el pulso
-#                del chip debajo; colchón Polysynth GM en los estribillos.
+# TRES VARIANTES (todo igual menos el instrumento de la melodía y del arpegio central):
+#   A "cuadrada"  dos pulsos del 2A03 (50 % y 25 %, el segundo desafinado unos centésimos: más ancho), vibrato.
+#   B "sierra"    la sierra del VRC6 (la del prototipo era un Lead Saw).
+#   C "n163"      una onda N163 brillante (muchos armónicos, como un supersaw de chip), vibrato.
+#   Las tres con eco (3 semicorcheas) abierto en estéreo.
 #
-#   ~/.venvs/fm-music/bin/python tools/music/energyfalls.py [A B] → previas en FlappyMonster_pruebas/musica/energyfalls/
-#   REPORT=1 → solo números · INSTALL=1 ENERGYFALLS=A|B → assets/music/bosses/energyfalls_intro|_loop.ogg (sin elegir aún)
+#   ~/.venvs/fm-music/bin/python tools/music/energyfalls.py [A B C] → previas en FlappyMonster_pruebas/musica/energyfalls/
+#   REPORT=1 → solo números · INSTALL=1 ENERGYFALLS=A|B|C → assets/music/bosses/energyfalls_intro|_loop.ogg (sin elegir)
 import os, sys
 import numpy as np
+import mido
 
 sys.path.insert(0, os.path.dirname(__file__))
 import famicom as F
-from famicom import SR, Chan
+from famicom import SR, Chan, play, wavetable
+import tentacle_nes as TN
 import gloomy_nes as GN
 import jungla_nes as J
-import worlds_nes as W
 import montana_nes as M
-import groove_island as GI
-import tuffi as T                                                    # (su Rig: slap, sierras, remolino; y CH4 para los acordes con 7ª)
+import tuffi as T                                                    # (su Rig: slap, sierra, pulsos; y CH4: acordes con 7ª)
 import gm as GM
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+PROTO = os.path.join(HERE, 'mid', 'energyfalls_prototipo.mid')
+ORIG = os.path.expanduser('~/FlappyMonster_originals/music/energyfalls')
 PRUEBAS = os.path.expanduser('~/FlappyMonster_pruebas/musica/energyfalls')
 TRACK = 'energyfalls'
-BPM, LUFS, CEILING = 180, -10.0, 0.70
-VNAME = {'A': 'chip', 'B': 'synth'}
-SCALE_DM = {2, 4, 5, 7, 9, 10, 0}                                    # Re menor natural (Do# solo en La7, Mi♭ solo en su acorde)
-SCALE_EM = {(p + 2) % 12 for p in SCALE_DM}                          # (el estribillo subido)
-SHARP = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
+BPM, LUFS, CEILING = 185, -10.0, 0.70
+VNAME = {'A': 'cuadrada', 'B': 'sierra', 'C': 'n163'}
+SCALE = {2, 4, 5, 7, 9, 10, 0}
 
 
-def tr(txt, k):
-    """la misma frase k semitonos arriba"""
-    out = []
-    for tok in txt.split():
-        (_, st, n, d), = W.P(1, tok)
-        n += k
-        out.append(f'{st}:{SHARP[n % 12]}{n // 12 - 1}/{d}')
-    return ' '.join(out)
+# ══ LA MELODÍA (del acapela) ═══════════════════════════════════════════════════════════════════════════════════════
+def r1(a, b, c, d, e, f):
+    """compás 2+3+3+3+3+2 (golpes 0 2 5 8 11 14)"""
+    return f"0:{a}/2 2:{b}/3 5:{c}/3 8:{d}/3 11:{e}/3 14:{f}/2"
 
 
-# ══ LA ARMONÍA ═════════════════════════════════════════════════════════════════════════════════════════════════════
-H_IN = "Bb C Dm Dm Dm Dm Bb|C A7"
-H_A = "Dm Dm Bb Bb F F C C Dm Dm Bb Bb Gm Gm A7 A7"
-H_P = "Bb C Am Dm Bb C Gm A7"
-H_C = "Bb C Dm Dm Bb C A7 A7 Bb C Dm Dm Gm A7 Dm Dm"
-H_S = "Dm Dm Bb C Dm Dm Gm A7"
-H_D = "Dm Dm Bb Bb C C B7 B7"                                        # (Do → Si7: el bajo baja medio tono; Si7 → Do como La7 → Sib)
-H_C2 = "C D Em Em C D B7 B7 C D Em Em Am B7 Em Em"                  # el estribillo en Mi menor
-H_T = "C Bb Eb A7"                                                   # el GIRO OSCURO: Mi♭ (napolitano de Re) → La7
+def r2(*n):
+    """ocho corcheas"""
+    return ' '.join(f'{2 * i}:{x}/2' for i, x in enumerate(n))
 
-# ══ LA MELODÍA ═════════════════════════════════════════════════════════════════════════════════════════════════════
-# el tema: compás largo (nota larga y una cola 3+3+2) + compás de carrerilla (gira, salta y deja una nota de paso)
-A1 = "0:F5/10 10:E5/1 11:F5/3 14:G5/2"
-A2 = "0:A5/2 2:Bb5/1 3:A5/3 6:G5/2 8:A5/3 11:D6/3 14:C6/2"
-A3 = "0:Bb5/10 10:A5/1 11:Bb5/3 14:C6/2"
-A4 = "0:D6/2 2:C6/1 3:D6/3 6:C6/2 8:D6/3 11:F6/3 14:D6/2"
-VERSE = [A1, A2, A3, A4,
-         "0:C6/6 6:A5/2 8:F5/6 14:G5/2",                             # Fa: baja por el acorde (el La-Sol-Fa del prototipo)
-         "0:A5/2 2:Bb5/1 3:A5/3 6:F5/2 8:A5/3 11:C6/3 14:D6/2",
-         "0:E6/10 10:D6/1 11:C6/3 14:D6/2",                          # Do: el Mi largo del prototipo
-         "0:E6/2 2:F6/1 3:E6/3 6:D6/2 8:C6/3 11:G5/3 14:E5/2",
-         A1, A2, A3, A4,
-         "0:D6/6 6:Bb5/2 8:G5/6 14:A5/2",                            # Solm
-         "0:Bb5/2 2:C6/1 3:Bb5/3 6:G5/2 8:Bb5/3 11:D6/3 14:D6/2",
-         "0:C#6/6 6:E6/2 8:A5/6 14:G5/2",                            # La7
-         "0:A5/3 3:C#6/3 6:E6/2 8:G6/4 12:E6/2 14:C#6/2"]
 
-PRE = ["0:D6/3 3:F6/3 6:D6/10",                                      # notas largas que suben, en 3+3+2
-       "0:E6/3 3:G6/3 6:E6/10",
-       "0:C6/3 3:E6/3 6:A6/10",
-       "0:A6/3 3:F6/3 6:D6/8 14:E6/2",
-       "0:F6/3 3:D6/3 6:F6/10",
-       "0:G6/3 3:E6/3 6:G6/8 14:A6/2",
-       "0:Bb6/6 6:A6/2 8:G6/4 12:D6/4",
-       "0:C#6/3 3:E6/3 6:A6/2"]                                      # (y medio compás vacío: el respiro antes del drop)
+A = [r1('F5', 'G5', 'F5', 'D5', 'F5', 'G5'), r2('A5', 'Bb5', 'A5', 'G5', 'A5', 'Bb5', 'C6', 'D6'),          # Rem
+     r1('D5', 'F5', 'F5', 'D5', 'F5', 'G5'), r2('A5', 'Bb5', 'A5', 'G5', 'C6', 'Bb5', 'A5', 'G5'),          # Sib
+     r1('A5', 'E6', 'D6', 'F5', 'F5', 'G5'), r2('A5', 'Bb5', 'G5', 'G5', 'C6', 'Bb5', 'G5', 'F5'),          # Famaj7
+     r1('E5', 'Bb5', 'C6', 'E5', 'E5', 'F5'), r2('G5', 'A5', 'F5', 'E5', 'A5', 'G5', 'F5', 'E5')]           # Do
+A = A + [r1('F5', 'E5', 'F5', 'D5', 'F5', 'G5')] + A[1:]
+B = [r1('E5', 'F#5', 'E5', 'C#5', 'E5', 'F#5'), r2('G#5', 'A5', 'G#5', 'F#5', 'G#5', 'A5', 'B5', 'C#6'),     # Do#m
+     r1('C#5', 'E5', 'E5', 'C#5', 'E5', 'F#5'), r2('G#5', 'A5', 'G#5', 'F#5', 'B5', 'A5', 'G#5', 'F#5'),    # La
+     r1('G#5', 'D#6', 'C#6', 'E5', 'E5', 'F#5'), r2('G#5', 'A5', 'F#5', 'F#5', 'B5', 'A5', 'F#5', 'E5'),    # Mi
+     r1('D#5', 'A5', 'B5', 'D#5', 'D#5', 'E5'), r2('F#5', 'G5', 'F#5', 'E5', 'A5', 'G5', 'F#5', 'E5'),      # Si · Fa#ø/Do
+     r1('E5', 'D#5', 'E5', 'C#5', 'E5', 'F#5'), r2('G#5', 'A5', 'G#5', 'F#5', 'G#5', 'A5', 'B5', 'C#6'),    # Do#m
+     r1('C#5', 'E5', 'E5', 'C#5', 'E5', 'F#5'), r2('G#5', 'A5', 'G#5', 'F#5', 'B5', 'A5', 'G#5', 'F#5'),    # La
+     r1('E5', 'B5', 'C6', 'E5', 'E5', 'F#5'), r2('G5', 'A5', 'G5', 'F#5', 'B5', 'A5', 'F#5', 'E5'),         # Domaj7
+     r1('E5', 'A5', 'B5', 'E5', 'E5', 'E5'), r2('F#5', 'G5', 'F#5', 'E5', 'A5', 'G5', 'F#5', 'E5')]         # Re
 
-# el GANCHO: la escala sube en semicorcheas y cae
-CA = "0:Bb5/1 1:C6/1 2:D6/1 3:E6/1 4:F6/1 5:G6/1 6:F6/2 8:D6/3 11:F6/3 14:Bb5/2"
-CB = "0:C6/1 1:D6/1 2:E6/1 3:F6/1 4:G6/1 5:A6/1 6:G6/2 8:E6/3 11:G6/3 14:A6/2"
-CC = "0:A6/6 6:F6/2 8:D6/3 11:F6/3 14:E6/2"
-CD = "0:D6/2 2:E6/1 3:F6/3 6:E6/2 8:D6/2 10:C6/1 11:D6/3 14:C6/2"
-CHORUS = [CA, CB, CC, CD, CA, CB,
-          "0:A6/1 1:G6/1 2:F6/1 3:E6/1 4:C#6/2 6:E6/2 8:A6/3 11:G6/3 14:E6/2",     # La7: la cascada hacia abajo
-          "0:C#6/6 6:E6/2 8:A5/6 14:A5/2",
-          CA, CB, CC, CD,
-          "0:Bb5/1 1:C6/1 2:D6/1 3:E6/1 4:F6/1 5:G6/1 6:A6/2 8:Bb6/3 11:G6/3 14:D6/2",   # Solm
-          "0:C#6/1 1:D6/1 2:E6/1 3:F6/1 4:G6/1 5:A6/1 6:Bb6/2 8:A6/3 11:E6/3 14:C#6/2",  # La7 (el Sib: b9 de vecino)
-          "0:D6/10 10:E6/1 11:F6/3 14:E6/2",
-          "0:D6/2 2:E6/1 3:F6/3 6:D6/2 8:A5/3 11:D6/3"]
-CHORUS2 = [tr(x, 2) for x in CHORUS]
-
-FANFARE = ["", "", "", "",                                           # (1-4: el gancho de adelanto, ver TEASER)
-           "0:A4/3 3:D5/3 6:F5/2 8:A5/8",                            # LA LLAMADA (La-Re-Fa-La) sobre Rem, en 3+3+2
-           "0:A5/3 3:F5/3 6:A5/2 8:D6/6 14:C6/2",
-           "0:Bb5/3 3:D6/3 6:F6/2 8:E6/3 11:C6/3 14:G5/2",          # Sib | Do
-           "0:A5/3 3:C#6/3 6:E6/2"]                                  # los golpes 0 3 6 y medio compás vacío
-TEASER = [CA, CB, CC, "0:D6/2 2:E6/1 3:F6/3 6:E6/2 8:D6/3 11:A5/3"]
-
-BUILD = ["0:F5/3 3:A5/3 6:D6/10",
-         "0:A5/3 3:F5/3 6:D5/10",
-         "0:D5/3 3:F5/3 6:Bb5/10",
-         "0:Bb5/3 3:F5/3 6:D6/10",
-         "0:E6/3 3:G6/3 6:E6/2 8:C6/8",
-         "0:G5/3 3:C6/3 6:E6/2 8:G6/8",
-         "0:F#6/3 3:D#6/3 6:B5/2 8:A6/8",
-         "0:F#6/3 3:D#6/3 6:B5/2"]                                   # (Si7, golpes y silencio: entra el estribillo subido)
-
-TURN = ["0:G6/6 6:E6/2 8:C6/8",                                      # la melodía cae por los acordes
-        "0:F6/6 6:D6/2 8:Bb5/8",
-        "0:G6/4 4:Eb6/4 8:Bb5/4 12:G5/4",                            # Mi♭: el giro oscuro
-        FANFARE[7]]                                                  # = el último compás de la intro (la costura)
+# ══ LA ARMONÍA (la del colchón del prototipo, para las comprobaciones) ═════════════════════════════════════════════
+H_IN = "Fmaj7 F C C"
+H_A = "Dm Dm Bb Bb Fmaj7 F C C Dm Dm Bb Bb Fmaj7 F C C"
+H_B = "C#m C#m A A E E B F#m7 C#m C#m A A Cmaj7 C D D"               # (el 24: Fa# La Do Mi sobre Do, como Fa#ø)
+H_C = "E E E|A E A C A|C#m A|E F# F# E F# B D|C# B B|C#"
+H_D = "Dm Dm Bb Bb F F C C"
+# compás de la canción → compás del prototipo (0 = el primero) para el bajo, la batería, el colchón y el arpegio
+SRC = {'intro': [4, 5, 6, 7], 'A': list(range(16)), 'B': list(range(16, 32)), 'C': list(range(32, 48)),
+       'A2': list(range(16))}
+D_DRUMS = [28, 29, 28, 29, 28, 29, 30, 31]
+D_PAD = list(range(8))
 
 
 def sections(v):
-    return [('intro', H_IN, [t or f for t, f in zip(TEASER + [''] * 4, FANFARE)], 16, ''),
-            ('A', H_A, VERSE, 16, ''), ('P', H_P, PRE, 16, ''), ('C', H_C, CHORUS, 16, ''),
-            ('S', H_S, [''] * 8, 16, ''), ('D', H_D, BUILD, 16, ''), ('C2', H_C2, CHORUS2, 16, ''),
-            ('T', H_T, TURN, 16, '')]
+    return [('intro', H_IN, [''] * 4, 16, ''), ('A', H_A, A, 16, ''), ('B', H_B, B, 16, ''),
+            ('C', H_C, [''] * 16, 16, ''), ('D', H_D, [''] * 8, 16, ''), ('A2', H_A, A, 16, '')]
 
 
-J.TRACKS[TRACK] = dict(secs=sections, bpm=BPM, scale=SCALE_DM, tonic=(2, J.MIN), lufs=LUFS, variants=tuple(VNAME),
+J.TRACKS[TRACK] = dict(secs=sections, bpm=BPM, scale=SCALE, tonic=(2, J.MIN), lufs=LUFS, variants=tuple(VNAME),
                        title='Energy Falls', vname=VNAME)
 
 
-def section_scale(sg, b):
-    tag, k = sg.tag[b - 1], sg.pos[b - 1]
-    return SCALE_EM if tag == 'C2' or (tag == 'D' and k >= 7) else SCALE_DM
+# ══ EL PROTOTIPO ════════════════════════════════════════════════════════════════════════════════════════════════════
+def load_proto():
+    """{pista: {compás: [(semicorchea, nota, duración en semicorcheas, velocidad)]}}"""
+    m = mido.MidiFile(PROTO)
+    tpb16 = m.ticks_per_beat / 4
+    out = {}
+    for ti, tr in enumerate(m.tracks):
+        now, on, ev = 0, {}, {}
+        for x in tr:
+            now += x.time
+            if x.type == 'note_on' and x.velocity > 0: on[(x.channel, x.note)] = (now, x.velocity)
+            elif x.type in ('note_off', 'note_on') and (x.channel, x.note) in on:
+                s, vel = on.pop((x.channel, x.note))
+                q = s / tpb16
+                ev.setdefault(int(q // 16), []).append((q % 16, x.note, (now - s) / tpb16, vel))
+        out[ti] = ev
+    return out
 
+
+P = load_proto()
+BASS, PAD, ARP, DRUMS = P[5], P[4], P[3], P[7]
 
 # ══ EL REPARTO ══════════════════════════════════════════════════════════════════════════════════════════════════════
-GM_SQUARE, GM_SAW, GM_POLY, GM_BRASS, REV_CYM = 80, 81, 90, 62, 119
-I_LEAD = J.I_PULSE                                                   # pulso 12,5 → 50 % con vibrato en las largas
-I_SAW = T.I_SAW_LEAD
-I_TEASE = {'vol': [12, 10, 8, 7, 6], 'sus': 6, 'duty': 0.125}
-I_SKANK = {'vol': [11, 8, 5, 3, 1], 'sus': 0, 'duty': 0.25}
-I_STAB = {'vol': [14, 12, 9, 6, 3, 1], 'sus': 0, 'duty': 0.5}
+M.WAVES.append(wavetable([1.0, 0.75, 0.6, 0.5, 0.42, 0.36, 0.3, 0.26, 0.22, 0.19, 0.16, 0.14]))   # brillante (casi sierra)
+W_BRIGHT = len(M.WAVES) - 1
+I_SQ = {'vol': [15, 14, 13, 13, 12, 12], 'sus': 12, 'vib': (16, 0.16, 5.6), 'duty': 0.5}
+I_SQ2 = {'vol': [11, 10, 10, 9, 9, 9], 'sus': 9, 'vib': (16, 0.16, 5.6), 'duty': 0.25}
+I_SAW = {'vol': [15, 14, 14, 13, 13, 12], 'sus': 12, 'vib': (16, 0.16, 5.6)}
+I_N163 = {'vol': [13, 15, 14, 13, 13, 12], 'sus': 12, 'vib': (16, 0.18, 5.6), 'duty': W_BRIGHT}
+I_THIN = {'vol': [8, 7, 6, 6, 5, 5], 'sus': 5, 'duty': 0.125}
+I_ARP_LO = {'vol': [10, 8, 6, 5, 4], 'sus': 4, 'duty': 0.25}
+I_ARP_TOP = {'vol': [8, 6, 4, 3, 2], 'sus': 2, 'duty': 0.125}
+I_PAD = {'vol': [2, 3, 4, 5, 5, 5], 'sus': 5, 'vib': (24, 0.1, 4.5), 'duty': 1}
 I_TRI = J.I_TRI
-LEADS = T.LEADS
-SUB_LO = 38
+LEADS = ('lead', 'lead2', 'sawlead', 'cm', 'dbl', 'tri2')
 
 
 class Rig(T.Rig):
-    """el Rig de Tuffi (slap, sierra, remolino, solo) + dos canales de acordes a contratiempo"""
     def __init__(self, sg):
         super().__init__(sg)
         NF = len(self.Cn['lead'].f)
-        for k in ('sk1', 'sk2'): self.Cn[k] = Chan(NF)
+        for k in ('lead2', 'tri2', 'pad3', 'fx'): self.Cn[k] = Chan(NF)
 
-    def slap_bar(self, b, pat, vel=1.0):
-        """un compás de slap con un patrón de groove_island (dos acordes: medio patrón cada uno)"""
-        sg = self.sg
-        (r1, q1), (r2, q2) = sg.chords[b - 1]
-        nxt = (sg.chords[b][0] if b < sg.NB else sg.chords[sg.INTRO][0])[0]
-        if (r1, q1) != (r2, q2):
-            notes = GI.bass_bar(r1, q1, GI.HALF, r2) + [(st + 8, n, d, v) for st, n, d, v in GI.bass_bar(r2, q2, GI.HALF, nxt)]
+    def mel(self, v, b, st, n, d, short=False):
+        """una nota con el instrumento de la melodía de la variante (short: el arpegio, sin vibrato)"""
+        g, rel = (0.8, 1) if short else (0.97, 2)
+        nv = lambda i: dict(i, vib=(0, 0, 0)) if short else i
+        if v == 'A':
+            self.chip('lead', b, st, n, d, nv(I_SQ), gate=g, release=rel)
+            self.chip('lead2', b, st, n + 0.08, d, nv(I_SQ2), gate=g, release=rel)
+        elif v == 'B':
+            self.chip('sawlead', b, st, n - 12, d, nv(I_SAW), q=F.q_saw, gate=g, release=rel)
         else:
-            notes = GI.bass_bar(r1, q1, GI.PAT[pat], nxt)
-        for st, n, d, v in notes:
-            self.sl(b, st, n, d, int(min(127, v * vel)))
+            self.chip('cm', b, st, n, d, nv(I_N163), q=F.q_n163, gate=g, release=rel)
 
-    def skank(self, b, sts, inst=I_SKANK, d=1, lo=62):
-        """el acorde (3ª y 5ª, o 5ª y 8ª si choca) en los contratiempos, sin rozar la melodía"""
-        for st in sts:
-            r, q = self.sg.chord(b, st)
-            cand = [n for n in M.place(None, (r, q), lo)[1:5] if not self.rub(b, st, n, d, voice=LEADS)][:2]
-            for j, n in enumerate(cand):
-                self.chip(('sk1', 'sk2')[j], b, st, n, d, inst, gate=0.9, release=1)
+    def sweep(self, b, st, n, semis, frames, vol=12):
+        """un barrido de pitch (los pitch bend del prototipo): un pulso que cae (o sube) `semis` en `frames` cuadros"""
+        inst = {'vol': [int(x) for x in np.linspace(vol, 2, frames).round()], 'sus': 0, 'duty': 0.25,
+                'drop': list(np.linspace(0, semis, frames))}
+        play(self.Cn['fx'], self.sg.t(b, st), self.sg.t(b, st) + frames / F.FPS, n, inst, release=1)
 
-    def sub(self, b, sts=(0, 4, 8, 12), d=4):
-        """el triángulo: la raíz por debajo del slap"""
-        for st in sts:
-            r = self.sg.chord(b, st)[0]
-            self.chip('bass', b, st, SUB_LO + (r - SUB_LO) % 12, d, I_TRI, q=F.q_tri, gate=0.92, release=1)
-            self.notes.setdefault('tri', []).append((self.sg.q(b, st), self.sg.q(b, st + d), SUB_LO + (r - SUB_LO) % 12))
+    def clap(self, b, st, g=1.0):
+        """la palmada del prototipo: ruido con dos ataques + el cuerpo DPCM flojo"""
+        t = self.sg.t(b, st)
+        self.NZ['snare'].hit(t, 3, [max(1, int(x * g + 0.5)) for x in (13, 6, 12, 9, 6, 4, 2, 1)])
+        self.hit(self.sn, TN.SNARE_BODY, t, 0.5 * g)
 
     def ohat(self, b, st, g=1.0):
-        self.NZ['hat'].hit(self.sg.t(b, st), 0, [max(1, int(v * g + 0.5)) for v in (7, 6, 5, 4, 3, 3, 2, 2, 1, 1)])
+        self.NZ['hat'].hit(self.sg.t(b, st), 0, [max(1, int(x * g + 0.5)) for x in (8, 7, 6, 5, 4, 3, 3, 2, 2, 1, 1)])
 
     def chat(self, b, st, g=1.0):
-        self.NZ['hat'].hit(self.sg.t(b, st), 0, [max(1, int(v * g + 0.5)) for v in J.HAT])
-
-    def revcym(self, b, vel=92):
-        """platillo al revés que llega a su punta al acabar el compás b"""
-        t = self.sg.t(b, 16)
-        self.gmt('revcym', REV_CYM, t - 1.35, t + 0.1, 60, vel)
+        self.NZ['hat'].hit(self.sg.t(b, st), 0, [max(1, int(x * g + 0.5)) for x in (6, 3, 1)])
 
 
-# ══ LA MELODÍA, según la variante ═══════════════════════════════════════════════════════════════════════════════════
+# ══ EL ARREGLO ══════════════════════════════════════════════════════════════════════════════════════════════════════
+def drums(sg, R, b, src, extra_hats=False):
+    """la batería del prototipo, golpe a golpe"""
+    hats = set()
+    for st, n, d, vel in DRUMS.get(src, []):
+        g = vel / 110
+        if n == 36: R.kick(b, st, g)
+        elif n == 39: R.clap(b, st, g)
+        elif n == 38: R.snare(b, st, 0.45 + 0.5 * g * (st / 15))
+        elif n == 46: R.ohat(b, st, 0.9 * g); hats.add(st)
+        elif n == 42: R.chat(b, st, g); hats.add(st)
+        elif n == 49: R.crash(b, st)
+    if extra_hats:
+        for st in range(1, 16, 2):
+            if st not in hats: R.chat(b, st, 0.6)
+
+
+def bass(sg, R, b, src):
+    """el bajo del prototipo (sus notas y su ritmo): el slap de los jefes y un triángulo debajo, como el 808"""
+    for st, n, d, vel in BASS.get(src, []):
+        R.sl(b, st, n, d, min(127, vel + 8))
+        R.chip('bass', b, st, n, d, I_TRI, q=F.q_tri, gate=0.95, release=1)
+
+
+def pad(sg, R, b, src):
+    """el colchón del prototipo en tres voces N163 (las tres notas más altas de su voicing, sin rozar la melodía)"""
+    groups = {}
+    for st, n, d, vel in PAD.get(src, []): groups.setdefault((st, d), []).append(n)
+    for (st, d), ns in groups.items():
+        ns = sorted(x for x in ns if 52 <= x <= 79)[-3:]
+        free = [x for x in ns if not R.rub(b, int(st), x, int(d), voice=LEADS)]
+        for j, x in enumerate(free):
+            R.chip(('pad1', 'pad2', 'pad3')[j], b, int(st), x, int(round(d)), I_PAD, q=F.q_n163, gate=0.98, release=6)
+
+
+def arp(sg, R, b, src, v):
+    """los arpegios de la sección C: la voz del medio con el instrumento de la melodía, la de abajo y la de arriba en
+    pulsos finos"""
+    by = {}
+    for st, n, d, vel in ARP.get(src, []): by.setdefault(st, []).append((n, d))
+    for st, ns in by.items():
+        ns.sort()
+        d = max(1, int(round(ns[0][1])))
+        st = int(st)
+        mid = ns[len(ns) // 2][0]
+        R.mel(v, b, st, mid, d, short=True)
+        R.notes.setdefault('arp', []).append((sg.q(b, st), sg.q(b, st + d), mid))
+        R.chip('swirl', b, st, ns[0][0], d, I_ARP_LO, gate=0.8, release=1)
+        if len(ns) > 2: R.chip('solo', b, st, ns[-1][0], d, I_ARP_TOP, gate=0.8, release=1)
+
+
+E_MAJ = [4, 6, 8, 9, 11, 1, 3]
+D_MIN = [2, 4, 5, 7, 9, 10, 0]
+
+
+def arp_dm(sg, R, b, k, v):
+    """el respiro: el arpegio de los compases 33-34 llevado por grados a Re menor, desde la raíz de cada acorde"""
+    src = 32 + (k - 1) % 2
+    root_deg = {2: 0, 10: 5, 5: 2, 0: 6}[sg.chord(b, 0)[0]]
+    by = {}
+    for st, n, d, vel in ARP.get(src, []): by.setdefault(st, []).append((n, d))
+    for st, ns in sorted(by.items()):
+        n, d = sorted(ns)[len(ns) // 2]
+        pc = n % 12 if n % 12 in E_MAJ else (n - 1) % 12                   # (el La# de Si mayor: como el La)
+        steps = E_MAJ.index(pc) + 7 * ((n - 64) // 12) + root_deg
+        x = 62 + 12 * (steps // 7) + (D_MIN[steps % 7] - 2) % 12
+        while x > 86: x -= 12
+        while x < 62: x += 12
+        st, d = int(st), max(1, int(round(d)))
+        R.mel(v, b, st, x, d, short=True)
+        if k >= 5: R.chip('swirl', b, st, x - 12, d, I_ARP_LO, gate=0.8, release=1)
+
+
 def play_melody(sg, R, v):
     for b, st, n, d in sg.mel:
         tag, k = sg.tag[b - 1], sg.pos[b - 1]
-        if tag == 'intro' and k <= 4:                                    # el gancho de adelanto, fino y con eco
-            R.chip('solo', b, st, n, d, I_TEASE, release=1, gate=0.8)
-            continue
-        saw = tag in ('intro', 'P', 'D', 'T', 'C', 'C2')
-        pulse = tag in ('A', 'P', 'C', 'C2', 'T') or (tag == 'D' and k >= 5)
-        if v == 'A':
-            if pulse: R.chip('lead', b, st, n, d, I_LEAD, release=2)
-            if saw: R.chip('sawlead', b, st, n - 12, d, I_SAW, q=F.q_saw, release=3)
-        else:
-            prog = GM_SQUARE if tag == 'A' else GM_SAW
-            R.gm('lead', prog, b, st, n, d, 108 if tag in ('C', 'C2') else 100, gate=0.92)
-            R.chip('lead', b, st, n, d, I_LEAD, release=2)                # (el chip debajo: render_stems lo pone a 0,45)
-        if (tag == 'A' and k > 8) or tag == 'C2' or (tag == 'C' and k > 8):
-            R.chip('dbl', b, st, n + 12, d, J.I_DBL, release=2)
+        R.mel(v, b, st, n, d)
+        if (tag in ('A', 'B') and k > 8) or tag == 'A2':
+            R.chip('dbl', b, st, n + 12, d, I_THIN, gate=0.95, release=2)            # (la capa de octava de arriba)
+        if tag == 'A2':
+            R.chip('tri2', b, st, n - 12, d, I_TRI, q=F.q_tri, gate=0.95, release=1)  # (y la de abajo, en un triángulo)
 
 
-# ══ LA BATERÍA ══════════════════════════════════════════════════════════════════════════════════════════════════════
-def dr_verse(sg, R, b, k):
-    """la estrofa: bombo 0 6 10, caja 4 12, hats en corcheas con los contratiempos abiertos"""
-    for st in (0, 6, 10): R.kick(b, st, 1.0 if st == 0 else 0.8)
-    for st in (4, 12): R.snare(b, st, 0.9)
-    if k % 2 == 0: R.snare(b, 15, 0.35)
-    for st in range(0, 16, 2):
-        R.ohat(b, st, 0.7) if st % 4 == 2 else R.chat(b, st, 0.8)
-
-
-def dr_four(sg, R, b, k, big=False):
-    """el estribillo: bombo a negras, caja 4 12, semicorcheas de ruido y abiertos a contratiempo (como el prototipo)"""
-    for st in (0, 4, 8, 12): R.kick(b, st, 1.0)
-    if big or k % 2 == 0: R.kick(b, 14, 0.7)
-    for st in (4, 12): R.snare(b, st, 1.0)
-    for st in range(16):
-        if st % 4 == 2: R.ohat(b, st, 0.85)
-        elif st % 2 == 1: R.chat(b, st, 0.5 if not big else 0.7)
-
-
-def dr_hits(sg, R, b, sts=(0, 6, 12), snare_on=True):
-    for st in sts:
-        R.kick(b, st, 1.0)
-        if snare_on: R.snare(b, st, 0.8)
-
-
-def stop_bar(sg, R, b):
-    """golpes 0 3 6 (la banda entera) y medio compás vacío con el platillo al revés: la intro y el final del bucle, el
-    final del pre-estribillo y de la subida"""
-    r = sg.chord(b, 0)[0]
-    lo = 41 + (r - 5) % 12
-    for i, st in enumerate((0, 3, 6)):
-        R.sl(b, st, lo + (0, 12, 7)[i], 2, 110 + 4 * i)
-        R.kick(b, st); R.snare(b, st, 0.7 + 0.1 * i)
-        R.chip('bass', b, st, SUB_LO + (r - SUB_LO) % 12, 2, I_TRI, q=F.q_tri, gate=0.9, release=1)
-        R.skank(b, (st,), I_STAB, d=2, lo=60)
-    R.crash(b, 0)
-    R.revcym(b)
-
-
-def roll(sg, R, b, st0=8, g0=0.35):
-    for st in range(st0, 16): R.snare(b, st, g0 + (1 - g0) * (st - st0) / max(1, 15 - st0))
-
-
-# ══ LAS SECCIONES ═══════════════════════════════════════════════════════════════════════════════════════════════════
-def bar_intro(sg, R, b, k, L, v):
-    if k == L: return stop_bar(sg, R, b)
-    if k <= 2:                                                           # el gancho solo, con un bombo
-        R.kick(b, 0, 0.8)
-        if k == 2: R.kick(b, 8, 0.6)
-        return
-    if k <= 4:                                                           # entra el slap y el triángulo
-        R.slap_bar(b, 'space', 0.9)
-        R.kick(b, 0); R.kick(b, 8, 0.8); R.snare(b, 8, 0.7)
-        for st in range(0, 16, 2): R.chat(b, st, 0.6)
-        if k == 4: roll(sg, R, b, 12, 0.4)
-        return
-    if k == 5: R.crash(b)                                                # la llamada, con la banda
-    R.slap_bar(b, 'groove')
-    R.sub(b, (0, 8), 8)
-    dr_verse(sg, R, b, k)
-    M.pad_chip(sg, R, b)
-    if k == L - 1: roll(sg, R, b, 8, 0.4)
-
-
-def bar_verse(sg, R, b, k, L, v):
-    R.slap_bar(b, ('space', 'groove', 'space', 'push')[(k - 1) % 4])
-    dr_verse(sg, R, b, k)
-    R.skank(b, (2, 6, 10, 14))
-    if k > 8: M.pad_chip(sg, R, b)
-    if k == 1: R.crash(b)
-    if k == 9: R.crash(b); R.sub(b, (0,), 8)
-    if k == L: roll(sg, R, b, 12, 0.5)
-
-
-def bar_pre(sg, R, b, k, L, v):
-    if k == L: return stop_bar(sg, R, b)
-    lo = 41 + (sg.chord(b, 0)[0] - 5) % 12
-    for st, dg, d, vel in ((0, 0, 3, 118), (3, 0, 1, 50), (6, 12, 3, 120), (9, 0, 1, 50), (12, 7, 2, 116), (14, 12, 2, 104)):
-        R.sl(b, st, lo + dg, d, vel)
-    dr_hits(sg, R, b, (0, 6, 12), snare_on=False)
-    R.snare(b, 4, 0.9); R.snare(b, 12, 0.9)
-    for st in range(0, 16, 2): R.chat(b, st, 0.7)
-    R.skank(b, (0, 6, 12), I_STAB, d=2, lo=60)
-    M.pad_chip(sg, R, b)
-    if v == 'B':
-        for st in (0, 6, 12): R.chord_gm('stab', GM_BRASS, b, st, 2, 96, 55, nn=3, gate=0.6)
-    if k == 1: R.crash(b)
-    if k == L - 1: roll(sg, R, b, 0, 0.3)
-    elif k >= 5: roll(sg, R, b, 14, 0.5)
-
-
-def bar_chorus(sg, R, b, k, L, v, big=False):
-    R.slap_bar(b, ('push', 'groove', 'hammer', 'groove')[(k - 1) % 4] if not big else ('hammer', 'push')[(k - 1) % 2])
-    R.sub(b)
-    dr_four(sg, R, b, k, big)
-    T.swirl16(sg, R, b)
-    M.pad_chip(sg, R, b)
-    R.skank(b, (2, 6, 10, 14), lo=60)
-    if v == 'B': M.pad_gm(sg, R, b, GM_POLY, 72 if not big else 80, key='poly', lo=55)
-    if k in (1, 9): R.crash(b)
-    if big and k in (5, 13): R.crash(b)
-    if k == L and not big: roll(sg, R, b, 12, 0.5)
-    if k == L and big: roll(sg, R, b, 8, 0.4)
-
-
-def bar_solo(sg, R, b, k, L, v):
-    """el slap habla; la banda pica con él"""
-    R.slap_bar(b, ('lick', 'hammer', 'lick', 'stop', 'lick', 'hammer', 'stop', 'stop')[k - 1], 1.05)
-    for st in (0, 6, 8): R.kick(b, st, 0.9 if st else 1.0)
-    for st in (4, 12): R.snare(b, st, 0.85)
-    for st in (7, 15): R.snare(b, st, 0.25)
-    for st in range(0, 16, 2): R.chat(b, st, 0.7)
-    R.skank(b, (0, 10) if k % 2 else (6,), I_STAB, d=2, lo=60)
-    if k == 1: R.crash(b)
-    if k == L: roll(sg, R, b, 8, 0.4)
-
-
-def bar_build(sg, R, b, k, L, v):
-    if k == L: return stop_bar(sg, R, b)
-    R.slap_bar(b, 'groove' if k <= 4 else 'hammer')
-    M.pad_chip(sg, R, b)
-    if k <= 2:
-        R.kick(b, 0); R.kick(b, 10, 0.7); R.snare(b, 8, 0.9)
-        for st in (0, 4, 8, 12): R.chat(b, st, 0.7)
-    elif k <= 4:
-        for st in (0, 4, 8, 12): R.kick(b, st, 0.9)
-        for st in (4, 12): R.snare(b, st, 0.9)
-        for st in range(0, 16, 2): R.chat(b, st, 0.7)
-    else:
-        for st in (0, 4, 8, 12): R.kick(b, st)
-        for st in range(0, 16, 2 if k <= 6 else 1): R.snare(b, st, 0.35 + 0.1 * (k - 5) + 0.02 * st)
-        T.swirl16(sg, R, b)
-    if k in (1, 5): R.crash(b)
-
-
-def bar_turn(sg, R, b, k, L, v):
-    if k == L: return stop_bar(sg, R, b)
-    R.slap_bar(b, ('sing', 'sing', 'sing2')[k - 1])
-    R.sub(b, (0, 8), 8)
-    for st in (0, 4, 8, 12): R.kick(b, st, 0.9)
-    for st in (4, 12): R.snare(b, st)
-    for st in range(0, 16, 2): R.ohat(b, st, 0.6) if st % 4 == 2 else R.chat(b, st, 0.7)
-    M.pad_chip(sg, R, b)
-    if v == 'B': M.pad_gm(sg, R, b, GM_POLY, 72, key='poly', lo=55)
-    if k == 1: R.crash(b)
-    if k == 3: R.crash(b); R.orch(b, 0, 100)                             # (Mi♭: el golpe)
-    if k == L - 1: roll(sg, R, b, 8, 0.4)
+def rise(sg, R, b):
+    """el barrido que sube dos octavas en dos compases (el del final del prototipo)"""
+    R.sweep(b, 0, 60, 24, int(2 * sg.BAR * F.FPS), 11)
 
 
 def arrange(sg, R, v):
     play_melody(sg, R, v)
     for b in range(1, sg.NB + 1):
         tag, k, L = sg.tag[b - 1], sg.pos[b - 1], sg.slen[b - 1]
-        {'intro': bar_intro, 'A': bar_verse, 'P': bar_pre, 'S': bar_solo, 'D': bar_build, 'T': bar_turn,
-         'C': bar_chorus, 'C2': lambda *a: bar_chorus(*a, big=True)}[tag](sg, R, b, k, L, v)
+        if tag == 'D':
+            drums(sg, R, b, D_DRUMS[k - 1])
+            r = sg.chord(b, 0)[0]
+            if k % 2 == 1:                                                   # (el bajo, en notas largas)
+                n = 34 + (r - 34) % 12
+                R.sl(b, 0, n, 30, 104); R.chip('bass', b, 0, n, 30, I_TRI, q=F.q_tri, gate=0.97, release=2)
+            pad(sg, R, b, D_PAD[k - 1])
+            arp_dm(sg, R, b, k, v)
+            if k == 1: R.crash(b)
+            if k == L - 1: rise(sg, R, b)
+            continue
+        src = SRC[tag][k - 1]
+        drums(sg, R, b, src, extra_hats=(tag == 'A2'))
+        bass(sg, R, b, src)
+        pad(sg, R, b, src)
+        if tag == 'C': arp(sg, R, b, src, v)
+        if k == 1 and tag in ('A', 'B', 'C', 'A2'):                           # (los barridos que caen, como el prototipo)
+            for i, n in enumerate({'A': (81, 82, 82), 'A2': (81, 82, 82), 'B': (80, 81, 81), 'C': (83,)}[tag]):
+                R.sweep(b, 4 * i, n, -12, 18, 10)
+        if tag in ('intro', 'C') and k == L - 1: rise(sg, R, b)
 
 
 # ══ LA MEZCLA ═══════════════════════════════════════════════════════════════════════════════════════════════════════
-LV = {'lead': 0, 'saw': -5, 'solo': -2, 'dbl': -11, 'skank': -9, 'swirl': -10, 'pad': -10, 'poly': -11, 'stab': -9,
-      'bass': -1, 'tri': -6, 'kick': -2, 'snare': 0, 'hat': -9, 'crash': -6, 'revcym': -8, 'hit': -6}
-LEAD_GROUP = ('lead', 'saw', 'solo')
-DRUM_GROUP = ('kick', 'snare', 'hat', 'crash', 'revcym')
-ACC_GROUP = ('dbl', 'skank', 'swirl', 'pad', 'poly', 'stab', 'hit', 'tri')
+LV = {'lead': 0, 'dbl': -11, 'tri2': -10, 'swirl': -9, 'solo': -12, 'pad': -10, 'fx': -12, 'bass': -1, 'tri': -6,
+      'kick': -2, 'snare': -1, 'hat': -9, 'crash': -7}
+LEAD_GROUP = ('lead',)
+DRUM_GROUP = ('kick', 'snare', 'hat', 'crash')
+ACC_GROUP = ('dbl', 'tri2', 'swirl', 'solo', 'pad', 'fx', 'tri')
 BACKING = 3.5
 
 
@@ -410,74 +308,55 @@ def build(v):
     def cut(x):
         x = x[:L] - np.mean(x[:n])
         return np.concatenate([x, np.zeros(L - len(x))]) if len(x) < L else x
+    has = lambda k: np.abs(R.Cn[k].v).max() > 0
     if 'bass' in S: S['tri'] = S.pop('bass')
     y = GM.cached(R.slap, L)
     S['bass'] = np.concatenate([y[M.GM_LAT:], np.zeros(M.GM_LAT)])
-    if np.abs(R.Cn['sawlead'].v).max() > 0: S['saw'] = cut(F.render_saw(R.Cn['sawlead']) * 0.0035)
-    for k in ('swirl', 'solo'):
-        if np.abs(R.Cn[k].v).max() > 0: S[k] = cut(F.pulse_dac(F.render_pulse(R.Cn[k])))
-    S['skank'] = cut(F.pulse_dac(F.render_pulse(R.Cn['sk1']))) + cut(F.pulse_dac(F.render_pulse(R.Cn['sk2'])))
-    if 'solo' in S:                                                    # (el eco de la casa: 3 semicorcheas)
-        S['solo'] = GN.delay(S['solo'], 3 * 60.0 / BPM / 4, 0.35, 3, 4000)[:L]
+    if v == 'A':
+        S['lead'] = S['lead'] + 0.55 * cut(F.pulse_dac(F.render_pulse(R.Cn['lead2'])))
+    elif v == 'B':
+        S['lead'] = cut(F.render_saw(R.Cn['sawlead']) * 0.0035)
+    else:
+        S['lead'] = S.pop('cm')
+    for k in ('swirl', 'solo', 'fx'):
+        if has(k): S[k] = cut(F.pulse_dac(F.render_pulse(R.Cn[k])))
+    if has('tri2'): S['tri2'] = cut(F.tnd_dac(F.render_tri(R.Cn['tri2']) / 8227.0))
+    if has('pad3'): S['pad'] = S.get('pad', 0) + cut(F.render_wave(R.Cn['pad3'], M.WAVES) * 0.0075)
     from scipy.signal import butter, sosfilt
     hp = butter(2, 30, btype='high', fs=SR, output='sos')
     S = {k: sosfilt(hp, x) for k, x in S.items() if np.abs(x).max() > 0}
     g = GN.level(S, {k: LV.get(k, -10) + (0 if k in LEAD_GROUP else BACKING) for k in S}, 'lead')
-    x = sum(S[k] * g[k] for k in S)
+    # el eco de la melodía (3 semicorcheas), abierto: las repeticiones van a los lados
+    s16 = 60.0 / BPM / 4
+    wet = GN.delay(S['lead'], 3 * s16, 0.32, 3, 4500)[:L] - S['lead']
+    x = sum(S[k] * g[k] for k in S) + 0.35 * wet * g['lead']
     sd = lambda k, w: S[k] * g[k] * w if k in S else 0.0
-    side = sd('skank', 0.3) - sd('swirl', 0.35) + sd('pad', 0.2) - sd('poly', 0.2) + sd('hat', 0.25) \
-        - sd('dbl', 0.15) + sd('saw', 0.08) - sd('solo', 0.25) + sd('stab', 0.2)
-    Lx, Rx = x + side, x - side
-    st = np.stack([GN.fold(Lx, n, at), GN.fold(Rx, n, at)], 1)
+    side = 0.45 * wet * g['lead'] + sd('swirl', 0.35) - sd('solo', 0.35) + sd('pad', 0.25) + sd('hat', 0.25) \
+        - sd('dbl', 0.2) + sd('fx', 0.4)
+    st = np.stack([GN.fold(x + side, n, at), GN.fold(x - side, n, at)], 1)
     st = F.master(st, lufs=LUFS, ceiling=CEILING)
     S = {k: GN.fold(s, n, at) for k, s in S.items()}
     return sg, R, S, g, st, n, at
 
 
 # ══ INFORME (números: NO se ha escuchado) ═══════════════════════════════════════════════════════════════════════════
-def melody_check(sg):
-    """las comprobaciones de la guía (largas fuera del acorde, sueltas, fuera de escala) con la escala de cada sección"""
-    lb, lo, out = [], [], []
-    for scale, pick in ((SCALE_DM, lambda b: section_scale(sg, b) is SCALE_DM), (SCALE_EM, lambda b: section_scale(sg, b) is SCALE_EM)):
-        mel = [m for m in sg.mel if pick(m[0])]
-        if not mel: continue
-        sg.scale = scale
-        a, b_, c, _ = J.check(sg, mel)
-        lb += a; lo += b_; out += c
-    sg.scale = SCALE_DM
-    return lb, lo, out
-
-
 def report(v, sg, R, S, g, y, n, at):
-    lb, lo, out = melody_check(sg)
-    for name, tags in (('todo', None), ('estrofa', ('A',)), ('estribillo', ('C',)), ('pre + subida', ('P', 'D'))):
-        mn = T.melody_numbers(sg, tags)
-        print(f'── {TRACK} {v} {name}: {mn["notes"]} notas {mn["lo"]}-{mn["hi"]} · del acorde {100 * mn["ct"]:.0f} % · por grado {100 * mn["step"]:.0f} % · '
-              f'repetidas {100 * mn["rep"]:.0f} % · largas {100 * mn["long"]:.0f} % · a contratiempo {100 * mn["off"]:.0f} %')
-    print(f'    largas fuera del acorde: {lb or "ninguna"}')
-    print(f'    sueltas: {lo or "ninguna"}')
-    print(f'    fuera de escala: {out or "ninguna"}')
+    mn = T.melody_numbers(sg)
+    print(f'── {TRACK} {v} melodía: {mn["notes"]} notas {mn["lo"]}-{mn["hi"]} · del acorde {100 * mn["ct"]:.0f} % · por grado {100 * mn["step"]:.0f} % · '
+          f'repetidas {100 * mn["rep"]:.0f} % · a contratiempo {100 * mn["off"]:.0f} %')
     tot = sum(np.mean((S[k][:n] * g[k]) ** 2) for k in S)
     grp = lambda ks: 100 * sum(np.mean((S[k][:n] * g[k]) ** 2) for k in ks if k in S) / tot
-    bar = sg.BAR * SR
     lufs = F.loudness(y)
-    print(f'  {sg.NB} compases: intro {sg.INTRO} = {at} muestras ({at / SR:.2f} s) + bucle {sg.NB - sg.INTRO} = {n - at} muestras ({(n - at) / SR:.2f} s) · {lufs:.1f} LUFS, pico {np.abs(y).max():.2f}')
+    print(f'  intro {at / SR:.2f} s + bucle {(n - at) / SR:.2f} s ({(n - at) / (sg.BAR * SR):.4f} compases) · {lufs:.1f} LUFS, pico {np.abs(y).max():.2f}')
     print(f'  energía: melodía {grp(LEAD_GROUP):.0f} %, batería {grp(DRUM_GROUP):.0f} %, bajo {grp(("bass",)):.0f} %, acompañamiento {grp(ACC_GROUP):.0f} %')
     print('  ' + ' '.join(f'{k} {100 * np.mean((S[k][:n] * g[k]) ** 2) / tot:.1f}' for k in sorted(S, key=lambda k: -np.mean((S[k][:n] * g[k]) ** 2))))
-    from scipy.signal import butter, sosfilt
-    bp = butter(2, [1000, 5000], btype='band', fs=SR, output='sos')
-    rms = lambda z: np.sqrt(np.mean(sosfilt(bp, z[at:n]) ** 2))
-    lead = sum(S[k] * g[k] for k in LEAD_GROUP if k in S)
-    print('    en 1-5 kHz, frente a la melodía: ' + ' '.join(f'{k} {100 * rms(S[k] * g[k]) / rms(lead):.0f} %' for k in S if k not in LEAD_GROUP and rms(S[k] * g[k]) / rms(lead) > 0.2))
     tot_cl = 0
     for k, notes in R.notes.items():
-        if k in LEADS or not notes: continue
+        if k in LEADS or k == 'arp' or not notes: continue
         cl = [c for c in J.clashes(sg, sg.mel, notes) if not all(T._pc(x) in sg.tones(c[0], c[1]) for x in c[2:])]
         tot_cl += len(cl)
         if cl: print(f'    choques melodía / {k} (≥ corchea): {len(cl)} {cl[:6]}')
-    print(f'    choques totales melodía / resto: {tot_cl}')
-    ln, bars, jr, dbs, ji, dbi = M.seam_numbers(y, at, bar, [(b0 - 1) * sg.BAR * SR for b0 in sg.starts[2:]])
-    print(f'  BUCLE: {ln} muestras = {bars:.4f} compases; costura: salto {jr:.2f}× el de otro tiempo 1 de sección, {dbs:+.1f} dB; intro → bucle {ji:.2f}×, {dbi:+.1f} dB')
+    print(f'    choques melodía / resto: {tot_cl}')
     span = lambda b0, L_: (int((b0 - 1) * sg.BAR * SR), int((b0 - 1 + L_) * sg.BAR * SR))
     def db(a, b_):
         z = sum(S[k][a:b_] * g[k] for k in S)
@@ -485,54 +364,72 @@ def report(v, sg, R, S, g, y, n, at):
     r_ = db(*span(sg.starts[1], 16))
     secs = ' '.join(f'{sg.tag[b0 - 1]} {db(*span(b0, sg.slen[b0 - 1])) - r_:+.1f}' for b0 in sg.starts)
     print('  sonoridad por sección vs A (dB): ' + secs)
-    w = int(0.025 * SR)
-    env = lambda z: np.sqrt(np.convolve(z.mean(1) ** 2, np.ones(w) / w, mode='valid')[::w])
-    a_, b_ = env(y[at - int(bar):at]), env(y[n - int(bar):n])
-    same = np.corrcoef(a_, b_)[0, 1]
-    print(f'  el último compás de la intro y el del bucle (envolvente de 25 ms): correlación {same:.3f}, {20 * np.log10(b_.mean() / a_.mean()):+.2f} dB')
-    return dict(lufs=lufs, loop=n - at, intro=at, bars=bars, jr=jr, nlb=len(lb), nlo=len(lo), nout=len(out), ncl=tot_cl,
-                mn=T.melody_numbers(sg), lead=grp(LEAD_GROUP), peak=np.abs(y).max(), secs=secs, same=same)
+    return dict(lufs=lufs, loop=n - at, intro=at, ncl=tot_cl, lead=grp(LEAD_GROUP), peak=np.abs(y).max(), secs=secs)
+
+
+# ══ LA COMPROBACIÓN DE LA MELODÍA: tu voz a un lado, la melodía transcrita al otro, sobre la canción recuperada ══════
+def check_preview(sg, path):
+    """los compases 1-32 a 185 BPM como el prototipo: izquierda = el acapela, derecha = la melodía (un pulso simple),
+    y la canción recuperada flojita en el centro"""
+    import soundfile as sf
+    va, _ = sf.read(os.path.join(ORIG, 'cacaacapela.wav'))
+    so, _ = sf.read(os.path.join(ORIG, 'audio [music].wav'))
+    va = va.mean(1) if va.ndim == 2 else va
+    so = so.mean(1) if so.ndim == 2 else so
+    Lm = int(32 * sg.BAR * SR) + SR
+    ch = Chan(F.frames_for(Lm / SR + 1))
+    a0 = sg.starts[1]
+    for b, st, n, d in sg.mel:
+        if a0 <= b < a0 + 32:
+            t0 = (b - a0) * sg.BAR + st * sg.BAR / 16
+            play(ch, t0, t0 + d * sg.BAR / 16 * 0.9, n, {'vol': [12, 11, 10, 10], 'sus': 10, 'duty': 0.5}, release=1)
+    mel = F.pulse_dac(F.render_pulse(ch))
+    fit = lambda z: np.concatenate([z, np.zeros(Lm)])[:Lm]
+    va, so, mel = fit(va), fit(so), fit(mel)
+    norm = lambda z: z / (np.sqrt(np.mean(z ** 2)) + 1e-9)
+    y = np.stack([0.6 * norm(va) + 0.15 * norm(so), 0.35 * norm(mel) + 0.15 * norm(so)], 1)
+    J.enc(0.5 * y / np.abs(y).max(), path)
 
 
 def mmss(t):
     return f'{int(t // 60)}:{t % 60:04.1f}'
 
 
-DESC = {'intro': 'INTRO: el gancho del estribillo de adelanto (pulso fino con eco); LA LLAMADA en la sierra; golpes y silencio',
-        'A': 'A: LA ESTROFA — el tema (nota larga + carrerilla), slap funk, acordes a contratiempo',
-        'P': 'P: PRE-ESTRIBILLO — notas largas que suben en 3+3+2, la banda pica; redoble, golpes y silencio',
-        'C': 'C: ESTRIBILLO (el drop) — el gancho que sube y cae, bombo a negras, remolino, triángulo de sub',
-        'S': 'S: SOLO DE SLAP — la banda pica y el bajo habla',
-        'D': 'D: LA SUBIDA — la sierra en notas largas, la batería crece; Si7, golpes y silencio',
-        'C2': "C': ESTRIBILLO EN MI MENOR (+2 semitonos) con todo",
-        'T': 'T: LA VUELTA — Do · Sib · Mi♭ (el giro oscuro) · La7; acaba como la intro'}
+DESC = {'intro': 'INTRO: el groove del prototipo (Fa Fa Do Do) sin melodía; barrido que sube',
+        'A': 'A: el tema en Re menor (tu melodía), bajo y batería del prototipo',
+        'B': 'B: el tema medio tono abajo (Do#m…), los compases de bombos y el redoble',
+        'C': 'C: los arpegios en Mi y Fa# mayor; vuelve a Re como el prototipo',
+        'D': 'D: RESPIRO (nuevo): los arpegios en Re menor, bajo largo; barrido que sube',
+        'A2': "A': el tema con todo: capas de octava arriba y abajo, hats en semicorcheas"}
 
 
 def readme(sg, nums):
-    t = ['ENERGY FALLS — tema nuevo a partir de tu prototipo recuperado (cancion_recuperada_limpia.mid)',
+    t = ['ENERGY FALLS v2 — tu canción recuperada, arreglada para el juego',
          'tools/music/energyfalls.py. NO SE HA ESCUCHADO: comprobado solo con números. El oído es el tuyo.',
          '',
-         'Re menor, 180 BPM (el prototipo iba a 185). Del prototipo quedan: el tema (nota larga + carrerilla) sobre',
-         'Rem Sib Fa Do, el gancho de semicorcheas del estribillo y la subida de tono del último estribillo. Lo demás es nuevo:',
-         'ritmo 3+3+2, notas de paso por grado, pre-estribillo, solo de slap, la vuelta compuesta al principio.',
-         'Reparto: pulso 2A03 (barrido de duty), sierra VRC6, triángulo de sub, colchón N163, remolino de pulso, acordes a',
-         'contratiempo, SLAP de los jefes (patrones de funk), bombo y caja DPCM, ruido.',
+         'De tu MIDI salen tal cual: la forma, el BAJO (notas y ritmo: el slap y un triángulo debajo, como el 808),',
+         'la BATERÍA (cada golpe: bombo DPCM, palmada, hats y platillos de ruido), los acordes del colchón (N163), los',
+         'arpegios de C y los barridos de pitch bend (pulsos que caen / suben). La MELODÍA (A y B) sale de tu acapela:',
+         'el ritmo y el contorno de tu voz, las notas ajustadas a la tonalidad y a los acordes de la canción.',
          '',
-         'LAS DOS VARIANTES (misma composición y banda; otra voz):',
-         '  A chip   la melodía en el pulso del chip; en pre-estribillo y estribillo, con la sierra VRC6 a la octava.',
-         '  B synth  la melodía en Lead Sawtooth / Square GM (como el prototipo) con el chip debajo; colchón Polysynth.',
+         'COMPRUEBA PRIMERO LA MELODÍA: energyfalls_melodia_vs_tu_voz.ogg = compases 1-32 a 185 BPM; izquierda tu voz,',
+         'derecha la melodía transcrita (un pulso simple), la canción recuperada flojita en medio. Si una nota no es,',
+         'dime el compás (o el segundo) y cómo debería ir.',
          '',
-         'ARCHIVOS: energyfalls_<v>_preview.ogg / .mp3 (intro + el bucle dos veces), _intro.ogg, _loop.ogg, _costura.ogg',
-         '(fin del bucle → principio), .mid.',
+         'LAS TRES VARIANTES (todo igual menos el instrumento de la melodía y del arpegio):',
+         '  A cuadrada  dos pulsos del 2A03 (50 % + 25 % algo desafinado), vibrato',
+         '  B sierra    la sierra del VRC6 (tu prototipo era un Lead Saw)',
+         '  C n163      una onda N163 brillante, casi un supersaw de chip',
+         '  (las tres con eco de 3 semicorcheas abierto en estéreo)',
+         '',
+         'ARCHIVOS: energyfalls_<v>_preview.ogg / .mp3 (intro + el bucle dos veces), _intro.ogg, _loop.ogg, .mid.',
          '',
          'SECCIONES (tiempos de la previa):']
     for b0 in sg.starts:
         t.append(f'  {mmss((b0 - 1) * sg.BAR)}  {DESC[sg.tag[b0 - 1]]}')
     lp = (sg.NB - sg.INTRO) * sg.BAR
-    t.append(f'  {mmss(sg.NB * sg.BAR)}  el bucle empieza otra vez (segunda vuelta: mismas secciones + {mmss(lp)})')
+    t.append(f'  {mmss(sg.NB * sg.BAR)}  el bucle empieza otra vez (+ {mmss(lp)})')
     t += ['', 'NÚMEROS:'] + nums
-    t += ['', 'A JUZGAR DE OÍDO: si la melodía engancha; el estribillo subido (C\') y la vuelta a Re menor (T → A);',
-          'el solo de slap; el volumen del remolino y del bombo a negras; y dónde va en el juego (jefe, nivel, menú…).']
     return '\n'.join(t) + '\n'
 
 
@@ -544,13 +441,12 @@ if __name__ == '__main__':
     for v in which:
         sg, R, S, g, y, n, at = build(v)
         r = report(v, sg, R, S, g, y, n, at)
-        nums.append(f'  {v} {VNAME[v]}: intro {r["intro"] / SR:.2f} s + bucle {r["loop"] / SR:.2f} s ({r["bars"]:.4f} compases), '
-                    f'{r["lufs"]:.1f} LUFS, pico {r["peak"]:.2f}; melodía {r["lead"]:.0f} % de la energía; choques {r["ncl"]}')
-        nums.append(f'      secciones (dB frente a A): {r["secs"]}')
+        nums.append(f'  {v} {VNAME[v]}: intro {r["intro"] / SR:.2f} s + bucle {r["loop"] / SR:.2f} s, {r["lufs"]:.1f} LUFS, '
+                    f'melodía {r["lead"]:.0f} % de la energía; choques {r["ncl"]}; secciones (dB frente a A): {r["secs"]}')
         if os.environ.get('REPORT'): continue
         if os.environ.get('INSTALL'):
             J.export(y, at, os.path.join(F.MUSIC_DIR, 'bosses', TRACK))
-            J.write_mid(os.path.join(os.path.dirname(__file__), 'mid', TRACK + '.mid'), sg, R)
+            J.write_mid(os.path.join(HERE, 'mid', TRACK + '.mid'), sg, R)
             print(f'  instalada {v} {VNAME[v]} en assets/music/bosses/{TRACK}_intro|_loop.ogg')
             continue
         base = os.path.join(PRUEBAS, f'{TRACK}_{v}_{VNAME[v]}')
@@ -558,10 +454,11 @@ if __name__ == '__main__':
         pv = np.concatenate([y, y[at:]])
         J.enc(pv, base + '_preview.ogg')
         T.enc_mp3(pv, base + '_preview.mp3')
-        w = 8 * SR
-        J.enc(np.concatenate([y[n - w:n], y[at:at + w]]), base + '_costura.ogg')
         J.write_mid(base + '.mid', sg, R)
     if not os.environ.get('REPORT') and not os.environ.get('INSTALL'):
+        for f in os.listdir(PRUEBAS):
+            if '_chip' in f or '_synth' in f or f.endswith('_costura.ogg'): os.remove(os.path.join(PRUEBAS, f))   # (la v1)
+        if os.path.isdir(ORIG): check_preview(sg, os.path.join(PRUEBAS, 'energyfalls_melodia_vs_tu_voz.ogg'))
         with open(os.path.join(PRUEBAS, 'LEEME.txt'), 'w') as f:
             f.write(readme(sg, nums))
         print(f'  previas en {PRUEBAS}')
