@@ -120,7 +120,12 @@ there to its animation. Used by the player, online players, Flappy mode and both
   'move_left','move_right'). Ground pound = press crouch in the air. Its impact crushes what is right under the feet and pushes only what is ON
   THE GROUND within 1.5 tiles of the epicentre, enemies and other players alike (`Interactions.poundReaches`; the user,
   2026-11-02: it was 170 x 110 px, airborne ones included, "es enorme"). The Mirror's copied pound and the chaser's dive
-  wave use the same rule. Jump buffer: jump pressed in the air with no jumps left is remembered 0.1 s and fires on landing
+  wave use the same rule. Something walking on the CEILING right under the pounder's floor (`flipped`, or a crawler with
+  the air below) is pushed only when that floor is THIN (< 1 tile between the feet and its head: thin ice, platforms,
+  small blocks); under a full tile it carries on (the user, 2026-12-07: it was being knocked through a full floor). Same
+  day: the Mirror was never pushed by a player's pound — it did not copy `onGround` from its body (`syncFromBody`).
+  Harnesses `mechanics gp_techo` and `gp_catalogo` (EVERY enemy and boss type, standing next to a real pound and hanging
+  under a full tile / thin ice: a type that says it can be knocked but is not reached fails). Jump buffer: jump pressed in the air with no jumps left is remembered 0.1 s and fires on landing
   (`JUMP_BUFFER`, in the own state online; needs a person to judge the feel).
 
 - Crouch: on the ground can't walk but CAN jump (crouch jump; the held direction

@@ -3601,6 +3601,118 @@ function cases.gp_radio()
         tostring(near), tostring(edge), tostring(far), tostring(air), tostring(pNear), tostring(pFar), tostring(pAir)))
 end
 
+-- Lo que anda por el TECHO bajo el suelo de quien hace el ground pound (el usuario, 2026-12-07): bajo una casilla
+-- entera sigue a lo suyo; bajo algo delgado (hielo fino, pasarela) sale despedido. Y el Espejo, de pie cerca, también
+-- (no copiaba `onGround` de su cuerpo: nunca le alcanzaba).
+function cases.gp_techo()
+    local function knocked(shelf)
+        local put = {}
+        for c = 2, 19 do put[#put + 1] = { c, 7, shelf } end
+        local level, es = room(20, 12, put, { { type = 'crabby', col = 11, row = 8,
+            props = { movement = 'walk', attach = 'ceiling', dropOnSight = false, pauses = false, speed = 0, respawn = 0 } } })
+        local g = es[1]
+        settle(level, es)
+        g.moving = false
+        local pa = playerAt(level, 10, 6)
+        local stuck = g.flipped and g.onGround
+        pa.gpLanded, pa.gpZoneDone, pa.onGround = true, false, true
+        Interactions.run(pa, es, {})
+        return stuck and g.state == 'stunned', stuck
+    end
+    local solid, s1 = knocked('solid')
+    local thin, s2 = knocked('thin_ice')
+    local plat, s3 = knocked('platform_drop')
+    -- el Espejo de pie a una casilla
+    local level, es = room(30, 12, {}, { { type = 'mirror', col = 16, row = 11 } })
+    local m = es[1]
+    local pa = playerAt(level, 15, 11)
+    for _ = 1, 30 do m.body:update(1 / 60, level); m:syncFromBody() end
+    m.state, m.inv = 'fight', 0
+    if m.isVulnerable and not m:isVulnerable() then m.introDone = true end
+    pa.gpLanded, pa.gpZoneDone, pa.onGround = true, false, true
+    Interactions.run(pa, es, {})
+    local mir = m.state == 'ko'
+    check('gp_techo', s1 and s2 and s3 and not solid and thin and plat and mir,
+        ('pegado al techo %s/%s/%s · bajo casilla entera %s · bajo hielo fino %s · bajo pasarela %s · Espejo cerca %s (%s)'):format(
+        tostring(s1), tostring(s2), tostring(s3), tostring(solid), tostring(thin), tostring(plat), tostring(mir), tostring(m.state)))
+end
+
+-- TODO el catálogo (el usuario, 2026-12-07: «que nunca vuelva a pasar»): cada enemigo y jefe de pie en el suelo junto a
+-- un ground pound DE VERDAD (Interactions.run, no knockback a mano: `empujables` no veía que el Espejo nunca tenía
+-- `onGround`) sale despedido si el juego dice que se le puede empujar. Y nada que ande por el techo bajo una casilla
+-- entera se entera. Un jefe que nace dormido se fuerza a 'fight' cuando lo tiene; si no queda empujable, se cuenta aparte.
+function cases.gp_catalogo()
+    local ET = require 'src/world/entities/base/EntityTypes'
+    local bad, n, skipped = {}, 0, {}
+    local names = {}
+    for name, d in pairs(ET.byName) do
+        if (d.category == 'Enemigos' or d.boss) and d.hide ~= 'all' then names[#names + 1] = name end
+    end
+    table.sort(names)
+    for _, name in ipairs(names) do
+        local ok, err = pcall(function()
+            local level, es = room(30, 12, {}, { { type = name, col = 15, row = 11 } })
+            level.players = {}
+            local e = es[1]
+            if not e then return end
+            for _ = 1, 60 do if e.alive then e:update(1 / 60, level) end end
+            if e.def and e.def.boss and (e.state == 'dormant' or require('src/world/entities/base/Boss').INTRO[e.state] or not e:canBeKnocked()) then
+                e.state, e.inv = 'fight', 0
+                for _ = 1, 10 do if e.alive then e:update(1 / 60, level) end end
+            end
+            if e.inv then e.inv = 0 end
+            if not (e.alive and e:canBeKnocked()) then skipped[#skipped + 1] = name; return end
+            local ob = e:getOuterBounds()
+            if math.abs(ob.y + ob.h - 11 * T) > 6 then skipped[#skipped + 1] = name .. '(no está en el suelo)'; return end
+            n = n + 1
+            local pa = playerAt(level, 13, 11)
+            pa.x = e.x - 1.2 * T
+            level.players = { pa }
+            local hit = false
+            local kb = e.knockback
+            e.knockback = function(self, ...) hit = true; return kb(self, ...) end
+            pa.gpLanded, pa.gpZoneDone, pa.onGround = true, false, true
+            Interactions.run(pa, es, {})
+            e.knockback = nil
+            if not hit then bad[#bad + 1] = name .. '(no le alcanza)' end
+        end)
+        if not ok then bad[#bad + 1] = name .. '(error: ' .. tostring(err):sub(1, 80) .. ')' end
+    end
+    -- por el techo: todo lo que puede andar colgado (attach = 'ceiling')
+    local ceil, cbad = 0, {}
+    for _, name in ipairs(names) do
+        local d = ET.byName[name]
+        if d.category == 'Enemigos' then
+            for _, shelf in ipairs({ 'solid', 'thin_ice' }) do
+                local put = {}
+                for c = 2, 29 do put[#put + 1] = { c, 7, shelf } end
+                local level, es = room(30, 12, put, { { type = name, col = 15, row = 8,
+                    props = { movement = 'walk', attach = 'ceiling', dropOnSight = false, pauses = false, speed = 0, respawn = 0 } } })
+                level.players = {}
+                local e = es[1]
+                if e then
+                    for _ = 1, 30 do if e.alive then e:update(1 / 60, level) end end
+                    if e.alive and e.flipped and e.onGround and e:canBeKnocked() then
+                        if shelf == 'solid' then ceil = ceil + 1 end
+                        local pa = playerAt(level, 14, 6)
+                        local hit = false
+                        local kb = e.knockback
+                        e.knockback = function(self, ...) hit = true; return kb(self, ...) end
+                        pa.gpLanded, pa.gpZoneDone, pa.onGround = true, false, true
+                        Interactions.run(pa, es, {})
+                        e.knockback = nil
+                        if (shelf == 'solid') == hit then cbad[#cbad + 1] = name .. (hit and '(empujado bajo casilla entera)' or '(no empujado bajo hielo fino)') end
+                    end
+                end
+            end
+        end
+    end
+    for _, b in ipairs(cbad) do bad[#bad + 1] = b end
+    check('gp_catalogo', #bad == 0 and n > 15 and ceil > 0,
+        ('%d tipos en el suelo, %d por el techo; fallan: %s · no empujables (por diseño o dormidos): %s'):format(
+        n, ceil, #bad > 0 and table.concat(bad, ', ') or 'ninguno', #skipped > 0 and table.concat(skipped, ', ') or 'ninguno'))
+end
+
 -- DEJAR CON CUIDADO encima de otra caja (el usuario, 2026-11-02: siempre iba al suelo). Agachado + ARRIBA.
 local function careful(level, pa, es, secs)
     level.solidBodies = Entities.solidBodies(es)
@@ -5189,7 +5301,7 @@ function love.load()
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto',
                          'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'tapa_base', 'manzana', 'meta',
                          'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'lava', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
-                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
+                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
                          'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_come', 'planta_bomba',
                          'accesibilidad' }) do   -- (accesibilidad al final: usa el azar y puffer_concave depende del que dejan los de antes)
         if not os.getenv('ONLY') or (',' .. os.getenv('ONLY') .. ','):find(',' .. n .. ',', 1, true) then cases[n]() end

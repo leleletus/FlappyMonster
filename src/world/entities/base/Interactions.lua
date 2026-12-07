@@ -237,14 +237,23 @@ end
 
 -- A quién empuja el impacto de un ground pound (el usuario, 2026-11-02: "es enorme"): SOLO a lo que está EN EL SUELO y a
 -- 1,5 casillas como mucho del epicentro (los pies de quien cae). Enemigos y jugadores: una regla para todos.
+-- Lo que anda por el TECHO (`flipped`, o un trepador con el aire debajo) solo lo nota si ese techo es el suelo de quien
+-- cae y es DELGADO (hielo fino, plataformas, bloques chicos: menos de una casilla entre sus pies y la cabeza del
+-- enemigo); bajo una casilla entera sigue a lo suyo (el usuario, 2026-12-07).
 Interactions.POUND_TILES = 1.5          -- (en casillas: TILE_PX aún no existe al cargar este archivo en el servidor)
 function Interactions.poundReaches(pa, o)
-    if not (o.onGround or (o.cattached and o.cny == -1)) then return false end        -- (trepador: solo sobre el suelo)
+    local ceiling = (o.flipped and o.onGround) or (o.cattached and o.cny == 1)
+    if not (ceiling or o.onGround or (o.cattached and o.cny == -1)) then return false end   -- (trepador: suelo o techo)
     local a = pa:getOuterBounds()
     local feet = a.y + a.h
     local b = o:getOuterBounds()
     local R = Interactions.POUND_TILES * TILE_PX
-    return math.abs(o.x - pa.x) <= R and math.abs(b.y + b.h - feet) <= R
+    if math.abs(o.x - pa.x) > R then return false end
+    if ceiling then
+        local gap = b.y - feet                          -- (grosor de lo que hay entre los pies y la cabeza del enemigo)
+        return gap >= -2 and gap < TILE_PX - 2
+    end
+    return math.abs(b.y + b.h - feet) <= R
 end
 
 -- Lo que un jefe hace al recibir un golpe suena PARA TODOS, también para quien se lo dio: su cliente no predice los

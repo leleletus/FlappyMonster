@@ -228,6 +228,7 @@ function Mirror:syncFromBody()
     self.x, self.y = b.x, b.y
     self.facing, self.frame, self.puff = b.facing, b.frame, b.puff
     self.crouching = b.crouching
+    self.onGround = b.onGround          -- (el impacto de un ground pound solo empuja a lo que está en el suelo)
 end
 
 -- ── Grabación de los jugadores ────────────────────────────────────────────────
