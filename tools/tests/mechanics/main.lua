@@ -6493,6 +6493,43 @@ local function cintaEnemigosShot()
     print('captura cinta enemigos: ' .. love.filesystem.getSaveDirectory() .. '/mechanics_cinta_enemigos.png')
 end
 
+-- SHOT_OBJETOS=1: <save>/mechanics_objetos.png — el nivel de prueba de los 6 objetos nuevos
+-- (tools/levelgen/arenas/objetos_nuevos.json: se abre en el editor y se juega con «Probar») entero, tras 4 s de
+-- simulación con el jugador quieto al principio (sin errores: todos sus objetos se crean, se mueven y se dibujan)
+local function objetosShot()
+    local json = require 'libs/json'
+    local fh = assert(io.open('tools/levelgen/arenas/objetos_nuevos.json'))
+    local data = json.decode(fh:read('*a')); fh:close()
+    local level = Level.fromData(data)
+    local es = {}
+    for _, pl in ipairs(level.entities) do
+        local e = Entities.create(pl)
+        if e then es[#es + 1] = e else print('  tipo desconocido: ' .. tostring(pl.type)) end
+    end
+    level.liveEntities = es
+    local pa = playerAt(level, 3, 15)
+    clear(); sim(level, { pa }, es, 4)
+    local canvas = love.graphics.newCanvas(level.tileW * T / 2, level.tileH * T / 2)
+    love.graphics.setCanvas(canvas)
+    love.graphics.clear(0.55, 0.75, 0.92, 1)
+    love.graphics.push(); love.graphics.scale(0.5)
+    -- (el nivel se dibuja por trozos del tamaño de la pantalla: solo dibuja lo que se ve)
+    for cy = 0, level.tileH * T - 1, WINDOW_H do
+        for cx = 0, level.tileW * T - 1, WINDOW_W do
+            love.graphics.push(); love.graphics.translate(cx, cy)
+            level:render(cx, cy)
+            love.graphics.pop()
+        end
+    end
+    for _, e in ipairs(es) do e:render(0, 0) end
+    pa:render(0, 0)
+    love.graphics.pop()
+    love.graphics.setCanvas()
+    canvas:newImageData():encode('png', 'mechanics_objetos.png')
+    check('objetos_nivel', #es == #level.entities, ('%d entidades creadas de %d, 4 s simuladas y dibujadas sin errores'):format(#es, #level.entities))
+    print('captura objetos: ' .. love.filesystem.getSaveDirectory() .. '/mechanics_objetos.png')
+end
+
 function love.load()
     for _, n in ipairs({ 'fuente_base', 'fuente_contacto', 'fuente_partes', 'fuente_entorno', 'fuente_textos', 'fuente_red', 'aviso_opcion', 'empuje', 'racha', 'inicio_fases', 'onoff_head', 'onoff_pound', 'beep', 'ritmo', 'ritmo_dirs', 'hidden_up', 'hidden_drop', 'hidden_side', 'hidden_vis',
                          'helmet_jump', 'helmet_ride', 'helmet_gp', 'helmet_side', 'stomp_fast',
@@ -6516,6 +6553,7 @@ function love.load()
     if os.getenv('SHOT_TRUENO') then truenoShot() end
     if os.getenv('SHOT_CINTA') then cintaShot() end
     if os.getenv('SHOT_CINTA_ENEMIGOS') then cintaEnemigosShot() end
+    if os.getenv('SHOT_OBJETOS') then objetosShot() end
     print(fails == 0 and 'TODO OK' or (fails .. ' FALLOS'))
     if not os.getenv('SHOT') then love.event.quit(fails == 0 and 0 or 1); return end
     -- Escena para la captura

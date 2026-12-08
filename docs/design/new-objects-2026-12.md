@@ -182,4 +182,14 @@ gears**. **Horizontal and diagonal** (never vertical). Diagonal depends on how s
   optimise. Asked Claude's proposal about bosses on belts: Claude proposed NO (hand-tuned attacks; like gravity zones)
   — waiting for the user. Asked to SEE the "enemies don't walk down an escalator" issue: arena
   `tools/levelgen/arenas/cinta_enemigos.json` + capture `SHOT_CINTA_ENEMIGOS=1`.
+- Then **the user**: enemies must walk down escalators, on the floor AND on the ceiling (done 0.5.256), and a TEST
+  LEVEL to try the six objects: `tools/levelgen/arenas/objetos_nuevos.json` (open it with
+  `love . --editor tools/levelgen/arenas/objetos_nuevos.json` and play with «Probar», F5): helmet → falling spikes and a
+  lava tile; bubble columns in a sunken pool (one lifts you to a ledge with a star, one pulls you down, a box); timer
+  button → a floor-to-ceiling wall of breakables and stars in the air; low zone with a 5-tile ledge and a Hopper, high
+  zone with steps and a box; two Thunder Crates and a pen of Crabbies and Gummies, a breakable wall; belts (one with a
+  box, one reversed by the ON/OFF activator above it), an escalator up to a landing and one down with Crabbies walking
+  down it and one upside down under the landing and the escalator; the goal. Signs `test.*` (translations). Capture:
+  `SHOT_OBJETOS=1` (and check `objetos_nivel`). No full battery this time (the user: the PC overheats): targeted
+  harnesses only.
 

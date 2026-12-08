@@ -110,6 +110,11 @@ The user's belts (2026-12-08; [design](../design/new-objects-2026-12.md)). File
   only cancels the speed that points INTO a face). At the very end of a belt the player no longer hangs jittering (the
   "lift on top when slightly embedded" rule asks for the same 2 px as standing; the user's report, 0.5.255).
   A boss's player body (the Mirror: `bossBody`) is never carried.
+- **Enemies walk the escalator, on the floor and on the ceiling** (the user, 0.5.256): for walkers (`Entity`
+  `groundAhead`, `freeRoom`, `canGo`, `probe`) a band ahead counts as floor even when it goes down or up at 45° (as
+  far as they look ahead), and a band at a step's height (≥ 20 px, half their width + 10) doesn't block them; upside
+  down they follow its underside. They also see boxes and belts as floor now (before, only tiles). Note: enemies
+  have a default ROUTE of ±3 columns (`patrol`): to let them roam onto a belt, switch "Ruta con límites" off.
 - **Network:** `netBounds()` = the box of all its parts (the server sends it to whoever is near any part, and the
   client's return-to-rest check uses it: a long belt used to be measured from its first tile only).
 - **Reversal:** `activatable` (prop `id`, the editor's Connect tool): reversed while `level:signal(id)` differs from
