@@ -2912,6 +2912,49 @@ function cases.cargar()
             tostring(seen), tostring(carried), tostring(overHead), tostring(unlit), tostring(follows), thrown, tostring(lit), tostring(put)))
 end
 
+-- ── CASCO del jugador (2026-12-07, docs/design/new-objects-2026-12.md § 1) ──────────────────────────────────────
+-- Sala con un casco a los pies del jugador, ya cogido (ARRIBA) si `grab`
+local function helmetRoom(grab, ents)
+    local list = { { type = 'helmet', col = 8, row = 8 } }
+    for _, e in ipairs(ents or {}) do list[#list + 1] = e end
+    local level, es = room(24, 9, {}, list)
+    settle(level, es)
+    local pa = playerAt(level, 7, 8)
+    pa.x = es[1].x - T * 0.9
+    if grab then clear(); stub.state.grab_pressed = true; sim(level, { pa }, es, 0.1); clear() end
+    return level, es, pa
+end
+
+function cases.casco_poner()
+    -- cogido + agachado 0,4 s: puesto y el objeto gastado
+    local level, es, pa = helmetRoom(true)
+    local h = es[1]
+    local carried = h.carriedBy == pa
+    stub.state.crouch = true; sim(level, { pa }, es, 0.4); clear(); sim(level, { pa }, es, 0.1)
+    local worn, gone = pa.helmet == true, h.alive == false
+    -- agachado ANTES de cogerlo: no se lo pone de golpe
+    local level2, es2, pb = helmetRoom(false)
+    stub.state.crouch = true; sim(level2, { pb }, es2, 0.2)
+    stub.state.grab_pressed = true; sim(level2, { pb }, es2, 0.1); stub.state.grab_pressed = false
+    sim(level2, { pb }, es2, 0.4); clear()
+    local noInstant = es2[1].carriedBy == pb and not pb.helmet
+    -- AGACHADO + ARRIBA enseguida: lo deja en el suelo, sin ponérselo
+    local level3, es3, pc = helmetRoom(true)
+    stub.state.crouch = true; sim(level3, { pc }, es3, 0.05)
+    stub.state.grab_pressed = true; sim(level3, { pc }, es3, 0.05); clear()
+    sim(level3, { pc }, es3, 0.5)
+    local putDown = es3[1].carriedBy == nil and es3[1].alive and not pc.helmet
+    -- ya con casco y otro en las manos: agacharse no hace nada, lo sigue llevando
+    local level4, es4, pd = helmetRoom(true)
+    pd.helmet = true
+    stub.state.crouch = true; sim(level4, { pd }, es4, 0.5); clear()
+    local keeps = es4[1].carriedBy == pd and es4[1].alive
+    check('casco_poner', carried and worn and gone and noInstant and putDown and keeps,
+        ('cogido=%s · agachado 0,4 s: puesto=%s, objeto gastado=%s · agachado antes de cogerlo no lo pone=%s · '
+         .. 'agachado + ARRIBA lo deja=%s · con casco, el segundo sigue en las manos=%s'):format(tostring(carried),
+         tostring(worn), tostring(gone), tostring(noInstant), tostring(putDown), tostring(keeps)))
+end
+
 function cases.bomba_reaparece()
     local level, es = room(24, 9, {}, { { type = 'bombobject', col = 8, row = 8, props = { respawn = 1 } } })
     local b = es[1]
@@ -5322,7 +5365,7 @@ function love.load()
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto',
                          'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'tapa_base', 'manzana', 'meta',
                          'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'lava', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
-                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
+                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
                          'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_come', 'planta_bomba',
                          'accesibilidad' }) do   -- (accesibilidad al final: usa el azar y puffer_concave depende del que dejan los de antes)
         if not os.getenv('ONLY') or (',' .. os.getenv('ONLY') .. ','):find(',' .. n .. ',', 1, true) then cases[n]() end

@@ -1,0 +1,88 @@
+# Six new objects (2026-12-07)
+
+The user's ideas for six new level objects. They are independent: designed and built **one at a time**, easiest and
+most useful first. Order agreed with the user: **helmet → bubble columns → timer button → gravity zones → blast block
+→ conveyors**. Status per object in the table; details below, filled in as each one is designed.
+
+| # | Object | Status |
+|---|---|---|
+| 1 | Helmet for the player | **designed, approved 2026-12-07; planning** |
+| 2 | Bubble columns (up / down) | idea |
+| 3 | Timer button | idea |
+| 4 | Gravity zones (low / high) | idea |
+| 5 | Blast block (POW-like, original name and look) | idea |
+| 6 | Conveyor belts (horizontal + diagonal) | idea |
+
+## 1. Helmet (the user's words)
+
+Like the helmets Gummies wear, the player can find a helmet: **carry it, and while carrying it press crouch to put
+it on**. Worn, it **absorbs one hit of ANYTHING**, and **whatever falls on the head bounces off it**.
+
+What exists: the shield power-up already absorbs the next hit of any kind (`breakShield`, `docs/gameplay/powerups.md`);
+carrying is `src/world/systems/Carry.lua` (CROUCH + UP already means "put down", so crouch alone is free to mean
+"put on"); the Gummy helmet's bounce rules live in `gummy.lua`.
+
+### Approved design (the user, 2026-12-07)
+
+- **Source:** ONLY where the level designer places it (an editor item). Gummies never drop theirs: the only way to
+  kill a helmeted Gummy is a ground pound, which breaks the helmet (the user).
+- **Pick up / put on:** carried like a box (`carryable`); while carrying it, **crouch puts it on**; CROUCH + UP still
+  puts it down.
+- **Worn:** absorbs **one hit of anything** (enemies, spikes, lava, drowning), shield rules: forced deaths (camera,
+  time limit) are not stopped. On breaking: the Gummy's break effect (`helmet_break` fx + `helmetBreak` sound) or one
+  like it, plus the usual short invulnerability.
+- **Head bounce:** anything that falls on the head (falling spikes, rain spikes, snowballs, boxes, bombs…) bounces
+  off sideways with a "bonk"; the helmet is NOT used up by that.
+- **Lasts** until it breaks, the player dies or the level ends; never saved (Rule 7).
+- **With a shield power-up:** the shield takes the hit first, then the helmet.
+- **Online:** works online (own state + the item entity) → `Protocol.VERSION` + 1.
+- **Look:** literally the Gummy's sprite (`assets/images/enemies/gummy/casco.png`) unless something visual or
+  technical forces a variant. It sits on the monster's **HEAD, which is lower than the antennae: the antennae stick
+  out ABOVE the helmet** (that is the monster's identity — the user). If the helmet's own art would cover them, the
+  antennae are drawn over it. The monster is 9 px wide at ×6 (54 px); the helmet at the Gummy's ×4 is about as wide.
+
+- **Falling spike blocked** (the user, 2026-12-07): flies off with the enemies' fly-off death motion (spinning), then
+  regrows as usual. **Ceiling Crabbies** (spike / icicle) dropping on the head bounce off sideways and stick in the
+  floor beside the player. Boss attacks break the helmet like any hit (Claude's call).
+- **Putting it on = hold crouch 0.25 s** while carrying (Claude's call, so CROUCH + UP can still put it down).
+
+### Left to the builder
+
+The exact scale / offset per animation frame (crouch, ground pound, swim…), the bounce strength of falling things,
+the editor category and label (Spanish), the "grab" / "put on" tooltip text (translated rows).
+
+### Can only be judged by a person
+
+The look on the monster (a preview goes to `~/FlappyMonster_pruebas/casco/vista_previa.png`), the feel of the bonk.
+
+## 2. Bubble columns (the user's words)
+
+A Minecraft nod. **Up columns** push up, **down (sucking) columns** pull down. Placed in the editor, they **only work
+under water** and affect **every entity**. Builds on the water / flood code (`docs/gameplay/water-and-floods.md`).
+
+## 3. Timer button (the user's words)
+
+Works like a timed switch: hit once, it is **used up and disappears**; for a while the **breakable blocks** (normal
+and packed snow) **turn into stars** (our coins; stars already give points), and when time runs out they turn back
+into blocks. While it runs, a **simple tune plays that speeds up** as time runs out. Likely reuses the tile `toggle`
+mechanism of ON/OFF blocks (`Level:hitTile`, tile events online). To decide: do stars also turn into blocks, what
+happens to stars picked up (Rule 7: points count only when the level is finished).
+
+## 4. Gravity zones (the user's words)
+
+Two kinds, **low** and **high**. They change **only gravity**, not speed, for the player and **every entity** inside:
+low = everything falls slower and jumps higher; high = the opposite. In the editor, **size and kind easy to set**.
+**Sound on entering, another on leaving.** Inside either zone **all game sound slows down** (not only music), with
+**echo / reverb** and a **zone ambience**. Risk: LÖVE's audio effects (reverb) may not exist on Switch / Android;
+fallback = pitch + a baked echo / ambience asset.
+
+## 5. Blast block (the user's words: "a POW block")
+
+**Carryable**; **slammed hard against something or ground-pounded**, it **explodes wildly and kills everything near**,
+using the enemies' **fly-off death** (not the usual one). Needs an **original name and look** (project rule: no
+recreation of another game's objects).
+
+## 6. Conveyor belts (the user's words)
+
+Mechanical belts that move side to side and **carry any entity**. The sprite shows the **plates turning around the
+gears**. **Horizontal and diagonal** (never vertical). Diagonal depends on how slopes work for the player: to check.

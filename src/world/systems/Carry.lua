@@ -12,6 +12,9 @@
 --   onThrow(pa, vx, vy)      al lanzarlo (por defecto: sale con esa velocidad, estado 'thrown' de su física)
 --   onPutDown(pa)            al dejarlo a los pies
 --   onCarriedPound(pa)       ground pound con él en las manos (sin él: no pasa nada, lo sigue llevando)
+--   onWear(pa)               rasgo `wearable` (el Casco): con él en las manos, MANTENER AGACHADO PlayerAdventure.WEAR_HOLD s
+--                            (pa.wearReq; sin pulsar ARRIBA: AGACHADO + ARRIBA sigue siendo dejarlo) se lo pone
+--                            (solo si pa:canWear()); el objeto se gasta
 -- Mientras va en las manos la entidad no hace su paso (Entity:update → Carry.follow), no choca ni interactúa con
 -- nadie y el aire no la mueve. Quien lo lleva: `e.carriedBy` (la simulación) y `e.carrierIdx` (lo que viaja: el
 -- índice del jugador; 0 = nadie). Se suelta al morir quien lo lleva.
@@ -162,6 +165,9 @@ function Carry.step(level, players, entities)
                 held.x, held.y = pa.x, b.y + b.h - (held.outerH or 0) / 2 - 2
                 held.vx, held.vy = 0, 0
                 if held.onCarriedPound then held:onCarriedPound(pa) end
+            elseif held and pa.wearReq and held.wearable and pa:canWear() and not pa.grabReq then
+                release(held, pa)
+                held:onWear(pa)
             elseif held and pa.grabReq and pa.grabCareful then
                 Carry.putDown(pa, held, level)
             elseif held and pa.grabReq then
@@ -171,7 +177,7 @@ function Carry.step(level, players, entities)
                 if e then Carry.pickUp(pa, e) end
             end
         end
-        pa.grabReq, pa.grabCareful = false, false
+        pa.grabReq, pa.grabCareful, pa.wearReq = false, false, false
     end
 end
 

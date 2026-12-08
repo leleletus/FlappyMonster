@@ -130,6 +130,7 @@ function PlayerAdventure:new(x, y)
     o.lives=3; o.spawnX=x; o.spawnY=y
     o.charge=0               -- (carga del ataque especial: niveles Flappy — PlayerFlight.lua —)
     o.effects={}; o.shield=false; o.sizeK=1   -- (POWER-UPS: PlayerPowerups.lua)
+    o.helmet=false; o.wearHoldT=nil         -- (el CASCO: PlayerHelmet.lua)
     o.prevInWater = false   -- para detectar entrada/salida del agua
     -- Ahogamiento
     o.drownTimer  = 0      -- segundos con cabeza bajo agua
@@ -363,6 +364,7 @@ function PlayerAdventure:die(drownDeath, force, src)
         return false
     end
     self.dying=true; self.vx=0; self.vy=0
+    self.helmet=false                                              -- (muere: pierde el CASCO)
     self.lastHit = src                                             -- (de qué murió; sin fuente, se adivina: DeathCause)
     self.deathFlags = { drown = drownDeath == true, force = force == true }   -- (src/player/DeathCause.lua: de qué murió)
     self.gpPhase=nil; self.stunT=0; self.squashT=0; self.iceT=0; self.gulped=false; self.gulpMash=0; self.frostT=0
@@ -415,6 +417,7 @@ function PlayerAdventure:respawn()
     self.gulped=false; self.gulpMash=0; self.gulpBiteT=0
     self.lightOn=false; self.lightBat=1; self.lightCd=0
     self.bursts=nil          -- (las ráfagas del ataque especial en vuelo no siguen tras reaparecer)
+    self.helmet=false; self.wearHoldT=nil                         -- (el CASCO no sigue en otra vida: PlayerHelmet.lua)
     self:grantInvulnerability(SPAWN_INV * Difficulty.k('invuln'))
     Sound.stopTracked('drowning')
     Sound.playMusic('level')
@@ -553,6 +556,7 @@ function PlayerAdventure:_update(dt, level)
     -- lo deja al lado en vez de lanzarlo (el usuario: para no hacer explotar nada)
     if Input.pressed('grab') and not stunned then self.grabReq, self.grabCareful = true, Input.down('crouch') end
     local hCrouch = Input.down('crouch')
+    self:updateWear(dt, hCrouch, self.grabReq)      -- (ponerse lo que se lleva: PlayerHelmet.lua)
     local inX = Input.down('move_left') and -1 or (Input.down('move_right') and 1 or 0)
     self.inMoveX, self.inCrouch = inX, hCrouch
     if pJump   then self.inJumpN   = (self.inJumpN or 0) + 1 end
@@ -790,6 +794,7 @@ require('src/player/PlayerRender')(PlayerAdventure, P)
 require('src/player/PlayerGulp')(PlayerAdventure, P)
 require('src/player/PlayerFlight')(PlayerAdventure, P)
 require('src/player/PlayerPowerups')(PlayerAdventure, P)
+require('src/player/PlayerHelmet')(PlayerAdventure, P)
 dropPlatformTop, ICE_FREE_INV, ICE_MASH, loadSprites = P.dropPlatformTop, P.ICE_FREE_INV, P.ICE_MASH, P.loadSprites
 
 return PlayerAdventure
