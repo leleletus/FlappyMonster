@@ -5842,6 +5842,32 @@ local function gravedadShot()
         ('fondo %.2f %.2f %.2f · baja %.2f %.2f %.2f (azulada=%s) · alta %.2f %.2f %.2f (naranja=%s)'):format(
         br, bg, bb, lr, lg, lb, tostring(lowBlue), hr, hg, hb, tostring(highOrange)))
     print('captura gravedad: ' .. love.filesystem.getSaveDirectory() .. '/mechanics_gravedad.png')
+    -- EL VELO DE LA PANTALLA (src/ui/GravityOverlay.lua; el usuario): con el jugador dentro, los bordes de la pantalla
+    -- se tiñen del color de la zona y por los lados suben (baja) o bajan (alta) chevrones; el centro queda limpio
+    local okO, GO = pcall(require, 'src/ui/GravityOverlay')
+    if not okO then check('gravedad_velo', false, 'falta src/ui/GravityOverlay: ' .. tostring(GO)); return end
+    local res = {}
+    for _, kind in ipairs({ 'low', 'high' }) do
+        local cv = love.graphics.newCanvas(WINDOW_W, WINDOW_H)
+        love.graphics.setCanvas(cv)
+        love.graphics.clear(0.5, 0.5, 0.5, 1)
+        GO.draw(kind, 1, 0.7)
+        love.graphics.setCanvas()
+        local d = cv:newImageData()
+        d:encode('png', 'mechanics_gravedad_velo_' .. kind .. '.png')
+        local er, eg, eb = d:getPixel(2, math.floor(WINDOW_H / 2))           -- (el borde izquierdo)
+        local tr, tg, tb = d:getPixel(math.floor(WINDOW_W / 2), 2)           -- (el borde de arriba)
+        local cr, cg, cb = d:getPixel(math.floor(WINDOW_W / 2), math.floor(WINDOW_H / 2))
+        local clean = math.abs(cr - 0.5) < 0.01 and math.abs(cg - 0.5) < 0.01 and math.abs(cb - 0.5) < 0.01
+        local tint = kind == 'low' and (eb > er + 0.05 and tb > tr + 0.05) or (er > eb + 0.05 and tr > tb + 0.05)
+        res[#res + 1] = ('%s: borde %.2f %.2f %.2f arriba %.2f %.2f %.2f centro limpio=%s'):format(kind, er, eg, eb, tr, tg, tb, tostring(clean))
+        res.ok = (res.ok ~= false) and tint and clean
+    end
+    -- sin zona (cantidad 0) no dibuja nada
+    local cv = love.graphics.newCanvas(64, 64)
+    love.graphics.setCanvas(cv); love.graphics.clear(0.5, 0.5, 0.5, 1); GO.draw('low', 0, 0); love.graphics.setCanvas()
+    local zr = cv:newImageData():getPixel(2, 32)
+    check('gravedad_velo', res.ok and math.abs(zr - 0.5) < 0.01, table.concat(res, ' · ') .. (' · sin zona nada=%s'):format(tostring(math.abs(zr - 0.5) < 0.01)))
 end
 
 function love.load()

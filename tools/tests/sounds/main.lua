@@ -3,6 +3,7 @@
 --     ('literal') está cargado (un nombre mal escrito no sonaría nunca);
 --  2. los sonidos de NAMES (por defecto, los nuevos) se reproducen: la fuente
 --     arranca y suena;
+--  6. zonas de gravedad: dentro todo más lento, con eco y ambiente; fuera y al dejar la partida, vuelve
 --  3. volumen tras la ganancia de Sound.GAIN (tramo más fuerte de 100 ms, como
 --     se midió la mezcla): debe quedar en [-15, -8] dBFS (los de LOUD, grandes
 --     explosiones, hasta -4 dBFS).
@@ -91,6 +92,42 @@ function love.load()
             check(playing and db >= -15 and db <= top,
                 ('%-14s suena=%s  GAIN=%.2f  %.1f dBFS  (%s)'):format(name, tostring(playing), g, db, path))
         end
+    end
+    -- 6. ZONAS DE GRAVEDAD (src/audio/GravityAudio.lua, 2026-12-08): dentro, todo más lento (0,8), eco y su ambiente;
+    --    con el ¡date prisa! la música va a su ritmo × 0,8; con reloj de compás la música no se toca; al salir y al
+    --    dejar la partida, todo vuelve
+    local okGA, GA = pcall(require, 'src/audio/GravityAudio')
+    if not okGA then
+        check(false, 'gravedad: falta src/audio/GravityAudio (' .. tostring(GA) .. ')')
+    else
+        local function steps(level, pa, n) for _ = 1, n do GA.update(level, pa, 1 / 60); Sound.update(1 / 60) end end
+        local function mpitch() local src = Sound.source(Sound.musicPosition() or '') return src and src:getPitch() or -1 end
+        local level = { gravityZones = { { x0 = 0, y0 = 0, x1 = 1000, y1 = 1000, k = 0.5, kind = 'low' } } }
+        local pa = { x = 100, y = 100 }
+        Sound.playMusic('map_pradera')
+        steps(level, pa, 40)
+        local inRate, inEcho, inAmb, inMus = Sound.worldRate(), Sound.echoLevel(), Sound.isPlaying('gravityLowAmb'), mpitch()
+        Sound.setMusicRate(1.25)
+        steps(level, pa, 2)
+        local hurry = mpitch()
+        Sound.setMusicRate(1)
+        pa.x = 5000
+        steps(level, pa, 40)
+        local outRate, outEcho, outAmb, outMus = Sound.worldRate(), Sound.echoLevel(), Sound.isPlaying('gravityLowAmb'), mpitch()
+        -- con reloj de compás (Bloques Beep): la música sigue a su ritmo, los efectos sí se frenan
+        level.beat = {}
+        pa.x = 100
+        steps(level, pa, 40)
+        local beatRate, beatMus = Sound.worldRate(), mpitch()
+        Sound.leaveMatch()
+        local leftRate, leftEcho, leftAmb = Sound.worldRate(), Sound.echoLevel(), Sound.isPlaying('gravityLowAmb')
+        Sound.stopMusic()
+        check(inRate <= 0.81 and inEcho > 0 and inAmb and math.abs(inMus - 0.8) < 0.02 and math.abs(hurry - 1.0) < 0.02
+              and outRate == 1 and outEcho == 0 and not outAmb and math.abs(outMus - 1) < 0.001
+              and beatRate <= 0.81 and math.abs(beatMus - 1) < 0.001 and leftRate == 1 and leftEcho == 0 and not leftAmb,
+            ('gravedad: dentro ritmo %.2f eco %.2f ambiente=%s música %.2f (con prisa ×1,25: %.2f) · fuera %.2f / %.2f / %s / %.2f'
+             .. ' · con compás efectos %.2f música %.2f · al dejar la partida %.2f / %.2f / %s'):format(inRate, inEcho,
+            tostring(inAmb), inMus, hurry, outRate, outEcho, tostring(outAmb), outMus, beatRate, beatMus, leftRate, leftEcho, tostring(leftAmb)))
     end
     -- 4. pistas con INTRO + BUCLE: la intro suena una vez y el bucle entra pegado a su final (love.update)
     local Music = require 'src/audio/Music'

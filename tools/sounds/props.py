@@ -205,8 +205,45 @@ def timer_press():
     notes = [at(sweep(f, f, 0.08, 'sq', 0.25) * env(n_(0.08), 0.002, 0.05) * 0.35, 0.04 + i * 0.09) for i, f in enumerate((523, 659, 784))]
     return mix(clack, *notes)
 
+# ── LAS ZONAS DE GRAVEDAD (2026-12-08) ──
+def gravity_in():
+    """Entrar: un «uuuíp» que sube ondulando, con aire (0,45 s)"""
+    d = 0.45
+    tone = sweep(260, 720, d) * (0.8 + 0.2 * np.sin(2 * np.pi * 9 * t_(d))) * env(n_(d), 0.03, 0.22) * 0.5
+    air = band(noise(d), 600, 3000) * env(n_(d), 0.08, 0.15) * 0.25
+    return mix(tone, air)
+def gravity_out():
+    """Salir: lo mismo al revés, bajando (0,4 s)"""
+    d = 0.4
+    tone = sweep(720, 240, d) * (0.8 + 0.2 * np.sin(2 * np.pi * 9 * t_(d))) * env(n_(d), 0.01, 0.2) * 0.5
+    air = band(noise(d), 500, 2500) * env(n_(d), 0.01, 0.12) * 0.25
+    return mix(tone, air)
+def _looped(x, fade=0.5):
+    """Bucle sin costura: el final se funde con el principio"""
+    k = n_(fade)
+    head, body, tail = x[:k], x[k:-k], x[-k:]
+    w = np.linspace(0, 1, k)
+    return np.concatenate([tail * (1 - w) + head * w, body])
+def gravity_low_amb():
+    """Ambiente de la baja: colchón aéreo de dos senos que respiran + aire suave (bucle de 4 s)"""
+    d = 4.5
+    t = t_(d)
+    pad = (np.sin(2 * np.pi * 220 * t) + 0.6 * np.sin(2 * np.pi * 331 * t) + 0.3 * np.sin(2 * np.pi * 440.5 * t))
+    pad *= 0.55 + 0.45 * np.sin(2 * np.pi * 0.5 * t)
+    air = band(noise(d), 800, 2400) * (0.5 + 0.5 * np.sin(2 * np.pi * 0.25 * t + 1)) * 0.35
+    return _looped(pad * 0.4 + air)
+def gravity_high_amb():
+    """Ambiente de la alta: zumbido grave y pesado que late despacio (bucle de 4 s)"""
+    d = 4.5
+    t = t_(d)
+    drone = np.sin(2 * np.pi * 55 * t) + 0.7 * np.sin(2 * np.pi * 82.5 * t) + 0.25 * np.sign(np.sin(2 * np.pi * 110 * t))
+    drone = low(drone, 400) * (0.6 + 0.4 * np.abs(np.sin(2 * np.pi * 0.75 * t)))
+    rumble = low(noise(d), 160) * 0.5
+    return _looped(drone * 0.5 + rumble)
+
 
 SOUNDS = {
+    'gravity_in': gravity_in, 'gravity_out': gravity_out, 'gravity_low_amb': gravity_low_amb, 'gravity_high_amb': gravity_high_amb,
     'timer_press': timer_press,
     'bubbles_up': bubbles_up, 'bubbles_down': bubbles_down,
     'wind_warn': wind_warn, 'wind_gust': wind_gust,

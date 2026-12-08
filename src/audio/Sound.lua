@@ -43,6 +43,11 @@ end
 local musicK, sfxK = 1, 1
 -- (la VELOCIDAD de la música: 1 normal; al quedar poco tiempo, más rápida — src/audio/Hurry.lua —; LÖVE sube el tono a la vez)
 local musicRate = 1
+-- RITMO DEL MUNDO (las zonas de gravedad, src/audio/GravityAudio.lua): × el tono de TODO lo que suena (efectos, ecos,
+-- bucles) y, salvo que se pida lo contrario (niveles con reloj de compás), de la música, encima de su musicRate
+local worldRate, worldMusic = 1, true
+local function mRate() return musicRate * (worldMusic and worldRate or 1) end
+local matchN = 0             -- (cuántas veces se dejó una partida: GravityAudio se reinicia sin sonar)
 function Sound.setVolumes(mus, sfx)
     if music and musicK > 0 then music:setVolume(music:getVolume() / musicK * mus)
     elseif music then music:setVolume(mus * 0.7) end        -- (estaba a 0: su volumen se perdió; el de casi todas)
@@ -169,10 +174,15 @@ function Sound.source(name) return sources[name], origin[name] end
 -- Switch y Android (los efectos de OpenAL no están en todas partes). La música no tiene eco.
 local ECHO_DELAY, ECHO_DECAY, ECHO_MIN, ECHO_MAX = 0.21, 0.5, 0.07, 3
 local echoK, echoes = 0, {}
-function Sound.setEcho(k)
-    echoK = k or 0
+local levelEcho, zoneEcho = 0, 0
+local function setEchoK()
+    echoK = math.max(levelEcho, zoneEcho)
     if echoK <= 0 then echoes = {} end
 end
+function Sound.setEcho(k) levelEcho = k or 0; setEchoK() end
+-- El eco de una zona de gravedad: se suma al del nivel (el mayor de los dos)
+function Sound.setZoneEcho(k) zoneEcho = k or 0; setEchoK() end
+function Sound.echoLevel() return echoK end
 
 -- VOCES: cada sonido tiene un grupo fijo de copias (como mucho VOICES) que se REUTILIZAN: se usa una que ya calló
 -- y, si suenan todas, la que lleva más rato. Antes cada Sound.play hacía un clon nuevo que solo se liberaba al pasar
@@ -198,7 +208,7 @@ local function playClone(name, pitch, vol)
             v:stop()
         end
     end
-    v:setPitch(pitch)
+    v:setPitch(pitch * worldRate)
     v:setVolume(vol * sfxK)
     v:play()
 end
@@ -227,7 +237,7 @@ end
 function Sound.playTracked(name, pitch, volume)
     local src = sources[name]
     if not src then return end
-    src:setPitch(pitch or 1.0)
+    src:setPitch((pitch or 1.0) * worldRate)
     src:setVolume((volume or 1.0) * sfxK)
     if not src:isPlaying() then src:play() end
     tracked[name] = src
@@ -245,6 +255,7 @@ function Sound.loop(name, on, x, y, gain)
     end
     local k = (x and Sound.falloff) and Sound.falloff(x, y, Sound.RANGE[name]) or 1
     src:setVolume(k * (gain or 1) * sfxK)
+    src:setPitch(worldRate)
     if not src:isPlaying() then src:setLooping(true); src:play() end
     tracked[name] = src
 end
@@ -286,12 +297,12 @@ function Sound.playMusic(name, volume)
     -- Pista con intro que ya está en su bucle: sigue sonando
     local lp = loops[name]
     if lp and music == lp and lp:isPlaying() then
-        lp:setPitch(musicRate); lp:setVolume((volume or 0.7) * musicK)
+        lp:setPitch(mRate()); lp:setVolume((volume or 0.7) * musicK)
         return
     end
     -- Siempre resetear pitch, aunque sea la misma pista
     if music == src and src:isPlaying() then
-        src:setPitch(musicRate)
+        src:setPitch(mRate())
         src:setVolume((volume or 0.7) * musicK)
         return
     end
@@ -299,7 +310,7 @@ function Sound.playMusic(name, volume)
         music:setPitch(1.0)
         music:stop()
     end
-    src:setPitch(musicRate)
+    src:setPitch(mRate())
     src:setVolume((volume or 0.7) * musicK)
     -- Empieza SIEMPRE desde el principio: stop() rebobina (una pista que se
     -- quedó en pausa al salir de la partida seguía desde donde estaba)
@@ -480,7 +491,7 @@ function Sound.followAdaptive(path, pid, pos, nxt)
         local src = adaptSource(map, path, id)
         if not src then return end
         if music and music ~= src then music:stop() end
-        src:setPitch(musicRate); src:setVolume(vol * musicK)
+        src:setPitch(mRate()); src:setVolume(vol * musicK)
         src:seek(math.max(0, at)); src:play()
         music, musicName, adaptCur = src, Sound.ADAPTIVE, id
     end
@@ -516,7 +527,7 @@ end
 -- Lerp del pitch de la música (usado para el slowdown al morir)
 function Sound.setMusicPitch(pitch)
     if music and music:isPlaying() then
-        music:setPitch(math.max(0.1, pitch * musicRate))
+        music:setPitch(math.max(0.1, pitch * mRate()))
     end
 end
 
@@ -524,9 +535,20 @@ end
 -- después hasta que se vuelva a poner a 1
 function Sound.setMusicRate(k)
     musicRate = k or 1
-    if music then music:setPitch(musicRate) end
+    if music then music:setPitch(mRate()) end
 end
 function Sound.musicRate() return musicRate end
+
+-- El ritmo del mundo (1 = normal; las zonas de gravedad lo bajan): `withMusic` = false deja la música a su ritmo
+-- (niveles con reloj de compás: los Bloques Beep siguen a la música)
+function Sound.setWorldRate(r, withMusic)
+    r, withMusic = r or 1, withMusic ~= false
+    if r == worldRate and withMusic == worldMusic then return end
+    worldRate, worldMusic = r, withMusic
+    if music then music:setPitch(mRate()) end
+end
+function Sound.worldRate() return worldRate end
+function Sound.matchCount() return matchN end
 
 -- Pausa: congela la música y los sonidos largos (ahogamiento) donde van,
 -- para continuar EXACTAMENTE desde ahí al despausar.
@@ -561,7 +583,8 @@ end
 -- tono normal y nada sonando (la pantalla siguiente pone la suya)
 function Sound.leaveMatch()
     Sound.stopAllTracked()
-    Sound.setEcho(0)
+    Sound.setEcho(0); Sound.setZoneEcho(0)
+    worldRate, worldMusic, matchN = 1, true, matchN + 1
     levelMusic, baseLevelMusic = nil, nil
     if music then music:setPitch(1.0) end
     Sound.stopMusic()

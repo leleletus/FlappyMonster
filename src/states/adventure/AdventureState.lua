@@ -599,6 +599,8 @@ function AdventureState:update(dt)
     -- ella suena — también en la tarjeta, la cuenta atrás y el hit-stop — y vuelve a 0 si ella vuelve a empezar
     if self.level.beat then self:_beatStep(dt) end
     if not self.demo then TimerSwitch.audio(self.level, self) end       -- (la música del Botón temporizador)
+    -- (dentro de una zona de gravedad todo suena más lento, con eco y su ambiente: src/audio/GravityAudio.lua)
+    if not self.demo then require('src/audio/GravityAudio').update(self.level, self.player, dt) end
     -- HIT-STOP: unos fotogramas congelado tras un golpe fuerte (src/ui/HitStop.lua); la música sigue
     if HitStop.step(dt) and not self.demo then return end
     -- El duelo de ritmo del Cangrejo Groove (lo juega el jugador; el jefe decide el resto)
@@ -1102,6 +1104,7 @@ function AdventureState:_renderScene()
     local md = self.level.musicDirector
     if md and md.drawOverlay then md:drawOverlay() end
     RhythmDuel.drawDim()                  -- (el duelo de ritmo: el fondo se oscurece, bajo el HUD)
+    require('src/ui/GravityOverlay').draw(require('src/audio/GravityAudio').view())   -- (zona de gravedad: el velo, bajo el HUD)
     BossHud.drawCinema(self.level)        -- (entrada de un jefe: franjas de cine, bajo el HUD)
 
     -- (todo el HUD se desvanece durante la entrada de un jefe: BossHud.fadeHud)

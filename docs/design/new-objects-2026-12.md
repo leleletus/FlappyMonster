@@ -119,6 +119,10 @@ fallback = pitch + a baked echo / ambience asset.
   player hears it by their own position.
 - **Online:** zones are level data (built from the placements like point zones): the server and the prediction compute
   the same gravity, no corrections. New entity type → `Protocol.VERSION` + 1.
+- **Screen overlay (the user, 2026-12-08, while it was being built):** with the local player inside, the screen
+  EDGES are tinted the zone's colour (bluish low, reddish orange high) and semi-transparent **chevrons** (the user
+  preferred chevrons to arrows) of that colour run up (low) or down (high) the left and right sides. Fades in and out
+  with the sound ramp.
 - *Builder's call (told to the user):* in levels with a beat clock (beep blocks) the music is NOT slowed — the clock
   and the blocks follow the music's position, so slowing it would break the beat; sound effects still slow.
 

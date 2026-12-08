@@ -6,6 +6,7 @@
 #   <kind>-edge.png        16x4  borde (tramos rectos) que se repite por los cuatro lados (girado en los verticales)
 #   <kind>-motes-Sheet.png partículas, 3 cuadros: baja = motas 4x4 que suben; alta = rayas 4x6 que caen
 #   <kind>-icon.png        16x16 icono del editor (flecha hacia arriba ligera / hacia abajo pesada)
+#   overlay-edge.png / overlay-chevron.png  el velo de la pantalla con el jugador dentro (blancos: se tiñen en el juego)
 # Se dibujan a ×4 (GUMMY_SCALE): una casilla = 16 px de arte. Pixel art, bordes duros (docs/art/style-rules.md).
 #   python3 tools/art/world/make_gravity_zones.py            → vista previa en FlappyMonster_pruebas/gravedad/
 #   python3 tools/art/world/make_gravity_zones.py --apply    → assets/images/mechanisms/gravity/
@@ -117,5 +118,32 @@ def make(kind):
     print('  ', kind, '→', OUT)
 
 
+# EL VELO DE LA PANTALLA (src/ui/GravityOverlay.lua; el usuario, 2026-12-08), BLANCO: el juego lo tiñe del color de la
+# zona. overlay-edge.png 4x16: cuatro franjas duras que se desvanecen (borde → dentro); overlay-chevron.png 8x5: chevrón
+# hacia arriba (girado para la alta; el usuario prefirió chevrones a flechas)
+EDGE_ALPHA = [200, 200, 200, 200, 140, 140, 140, 140, 80, 80, 80, 80, 30, 30, 30, 30]
+CHEVRON = [
+    '...ww...',
+    '..wwww..',
+    '.ww..ww.',
+    'ww....ww',
+    'w......w',
+]
+
+
+def make_overlay():
+    edge = Image.new('RGBA', (4, 16), T)
+    for y, a in enumerate(EDGE_ALPHA):
+        for x in range(4): edge.putpixel((x, y), (255, 255, 255, a))
+    edge.save(os.path.join(OUT, 'overlay-edge.png'))
+    chev = Image.new('RGBA', (8, 5), T)
+    for y, row in enumerate(CHEVRON):
+        for x, ch in enumerate(row):
+            if ch == 'w': chev.putpixel((x, y), (255, 255, 255, 255))
+    chev.save(os.path.join(OUT, 'overlay-chevron.png'))
+    print('   velo →', OUT)
+
+
 if __name__ == '__main__':
     for k in ('low', 'high'): make(k)
+    make_overlay()
