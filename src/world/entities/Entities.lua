@@ -40,7 +40,7 @@ local TYPES = { 'enemies/gummy', 'enemies/crabby', 'traps/spikefall', 'traps/glo
                 'mechanisms/iceberg', 'traps/avalanche', 'mechanisms/cablecar', 'mechanisms/door',
                 'enemies/scorpion', 'bosses/giantscorpion', 'bosses/carnqueen', 'bosses/tifon', 'bosses/netcopter', 'traps/netlauncher', 'items/snowball_ball', 'items/hint',
                 'mechanisms/metronome', 'traps/clapspikes', 'mechanisms/beatspring', 'traps/orbitstars', 'bosses/metrogolem',
-                'enemies/gummy_star', 'enemies/crabby_star', 'items/helmet' }
+                'enemies/gummy_star', 'enemies/crabby_star', 'items/helmet', 'mechanisms/bubbles' }
 
 -- Un archivo puede definir varios tipos (p. ej. el trampolín en sus 4 direcciones)
 for _, name in ipairs(TYPES) do

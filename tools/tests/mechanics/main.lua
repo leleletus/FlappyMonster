@@ -18,6 +18,8 @@
 --   casco_poner  CASCO del jugador: cogido, agachado 0,25 s se lo pone (agachado de antes no; agachado + ARRIBA lo deja)
 --   casco_golpes el casco para un golpe de lo que sea (después del escudo), no una muerte forzada; se pierde al morir
 --   casco_cabeza lo que cae en la cabeza rebota (pincho que cae, Crabbies de techo, bomba, Crabby trampolín)
+--   burbujas_sube / burbujas_baja / burbujas_seco  CORRIENTES DE BURBUJAS: suben y sacan del agua, tiran al fondo sin
+--                dar aire, solo dentro del agua y hasta su superficie
 --   stomp_fast   Gummy normal: caer rapidísimo encima es pisotón, no muerte
 --   puffer_through el pez globo explora su área (atraviesa bloques) sin salir de ella
 --   puffer_concave área cóncava en L: la recorre entera y nunca sale
@@ -3059,6 +3061,95 @@ function cases.casco_cabeza()
         tostring(spike), tostring(control), table.concat(cparts, ' · '), tostring(bomb), tostring(tramp), tostring(side)))
 end
 
+-- ── CORRIENTES DE BURBUJAS (2026-12-07, docs/design/new-objects-2026-12.md § 2) ─────────────────────────────────
+-- Piscina de 12 x 14: agua en las filas 6-13 (superficie en y = 5 casillas), columna en la casilla (6, 13)
+local function bubblePool(kind, props, water)
+    local put = {}
+    if water ~= false then for r = 6, 13 do for c = 2, 11 do put[#put + 1] = { c, r, 'water' } end end end
+    local ents = {}
+    if kind then ents[1] = { type = kind, col = 6, row = 13, props = props or {} } end
+    local level, es = room(12, 14, put, ents)
+    level.pushers = Push.collect(es)
+    return level, es
+end
+local SURF = 5 * T
+
+function cases.burbujas_sube()
+    local level, es = bubblePool('bubbles_up')
+    local pa = playerAt(level, 6, 13)
+    pa.invT = 0
+    clear()
+    local apex = math.huge
+    sim(level, { pa }, es, 4, function() apex = math.min(apex, pa:getOuterBounds().y + pa:getOuterBounds().h) end)
+    local pop = (SURF - apex) / T                          -- (casillas que asoman los pies por encima del agua)
+    -- sin columna, quieto en el fondo: no sube
+    local level0, es0 = bubblePool(nil)
+    local p0 = playerAt(level0, 6, 13)
+    clear(); sim(level0, { p0 }, es0, 2)
+    local stays = p0.y > 11 * T
+    -- una caja pequeña también sube
+    local lvB, esB = room(12, 14, (function() local t = {} for r = 6, 13 do for c = 2, 11 do t[#t + 1] = { c, r, 'water' } end end return t end)(),
+        { { type = 'bubbles_up', col = 6, row = 13 }, { type = 'smallbox', col = 6, row = 12 } })
+    local by0 = esB[2].y
+    local minBy = by0
+    sim(lvB, {}, esB, 3, function() minBy = math.min(minBy, esB[2].y) end)
+    local box = minBy < by0 - 3 * T
+    check('burbujas_sube', pop >= 0.75 and pop <= 4 and stays and box,
+        ('asoma %.2f casillas sobre el agua (0,75..4) · sin columna se queda abajo=%s · la caja sube=%s (%.1f casillas)'):format(
+        pop, tostring(stays), tostring(box), (by0 - minBy) / T))
+end
+
+function cases.burbujas_baja()
+    -- saltando una y otra vez desde el fondo (en el agua se nada con 2 brazadas y se vuelve al fondo)
+    local function swimUp(kind)
+        local level, es = bubblePool(kind)
+        local pa = playerAt(level, 6, 13)
+        pa.invT = 0
+        local y0, top = pa.y, pa.y
+        clear()
+        local n = 0
+        sim(level, { pa }, es, 3, function()
+            n = n + 1; if n % 12 == 0 then stub.state.jump_pressed = true end
+            top = math.min(top, pa.y)
+        end)
+        clear()
+        return pa, (y0 - top) / T
+    end
+    local pa, up = swimUp('bubbles_down')
+    local p0, free = swimUp(nil)
+    local pulled = up <= free * 0.5 and free >= 1.5 and pa.drownTimer > 2.5     -- (y SIN aire: no recarga oxígeno)
+    -- de lado sí se sale
+    local level, es = bubblePool('bubbles_down')
+    local ps = playerAt(level, 6, 13)
+    clear(); stub.state.right = true; sim(level, { ps }, es, 1.5); clear()
+    local side = ps.x > 8 * T
+    check('burbujas_baja', pulled and side,
+        ('nadando hacia arriba en ella sube %.1f casillas, sin ella %.1f (como mucho la mitad) · aire gastado %.1f s · de lado sale=%s'):format(
+        up, free, pa.drownTimer, tostring(side)))
+end
+
+function cases.burbujas_seco()
+    -- sin agua no hace nada; encima del agua tampoco; sigue a la superficie si el agua baja
+    local level, es = bubblePool('bubbles_up', nil, false)
+    local pa = playerAt(level, 6, 13)
+    local y0 = pa.y
+    clear(); sim(level, { pa }, es, 1)
+    local dry = math.abs(pa.y - y0) < 2
+    local lw, ew = bubblePool('bubbles_up')
+    sim(lw, {}, ew, 1 / 60)
+    local wx, wy = Push.at(lw, ew[1].x, SURF - T)
+    local above = wx == 0 and wy == 0
+    local _, inWy = Push.at(lw, ew[1].x, SURF + 2 * T)
+    local top0 = ew[1]:topY()
+    for c = 2, 11 do for r = 6, 8 do lw.tiles[r][c] = 0 end end      -- (el agua baja 3 casillas)
+    sim(lw, {}, ew, 0.2)
+    local top1 = ew[1]:topY()
+    local follows = top0 and top1 and math.abs(top0 - SURF) < 2 and math.abs(top1 - (SURF + 3 * T)) < 2
+    check('burbujas_seco', dry and above and inWy < 0 and follows,
+        ('en seco no mueve=%s · encima del agua nada=%s, dentro empuja=%s · la columna llega a la superficie=%s (%.0f → %.0f)'):format(
+        tostring(dry), tostring(above), tostring(inWy < 0), tostring(follows), top0 or -1, top1 or -1))
+end
+
 function cases.bomba_reaparece()
     local level, es = room(24, 9, {}, { { type = 'bombobject', col = 8, row = 8, props = { respawn = 1 } } })
     local b = es[1]
@@ -5491,6 +5582,23 @@ local function cascoShot()
     print('captura casco: ' .. love.filesystem.getSaveDirectory() .. '/mechanics_casco.png')
 end
 
+-- SHOT_BURBUJAS=1: <save>/mechanics_burbujas.png — una piscina con Burbujas arriba (ancho 1 y 2) y Burbujas abajo
+local function burbujasShot()
+    local put = {}
+    for r = 4, 9 do for c = 2, 13 do put[#put + 1] = { c, r, 'water' } end end
+    local level, es = room(14, 10, put, { { type = 'bubbles_up', col = 3, row = 9 }, { type = 'bubbles_up', col = 6, row = 9, props = { width = 2 } },
+        { type = 'bubbles_down', col = 10, row = 9, props = { width = 2 } } })
+    sim(level, {}, es, 0.1)
+    local canvas = love.graphics.newCanvas(14 * T, 10 * T)
+    love.graphics.setCanvas(canvas)
+    love.graphics.clear(0.55, 0.75, 0.92, 1)
+    level:render(0, 0)
+    for _, e in ipairs(es) do e:render(0, 0) end
+    love.graphics.setCanvas()
+    canvas:newImageData():encode('png', 'mechanics_burbujas.png')
+    print('captura burbujas: ' .. love.filesystem.getSaveDirectory() .. '/mechanics_burbujas.png')
+end
+
 function love.load()
     for _, n in ipairs({ 'fuente_base', 'fuente_contacto', 'fuente_partes', 'fuente_entorno', 'fuente_textos', 'fuente_red', 'aviso_opcion', 'empuje', 'racha', 'inicio_fases', 'onoff_head', 'onoff_pound', 'beep', 'ritmo', 'ritmo_dirs', 'hidden_up', 'hidden_drop', 'hidden_side', 'hidden_vis',
                          'helmet_jump', 'helmet_ride', 'helmet_gp', 'helmet_side', 'stomp_fast',
@@ -5499,7 +5607,7 @@ function love.load()
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto',
                          'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'tapa_base', 'manzana', 'meta',
                          'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'lava', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
-                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
+                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
                          'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_come', 'planta_bomba',
                          'accesibilidad' }) do   -- (accesibilidad al final: usa el azar y puffer_concave depende del que dejan los de antes)
         if not os.getenv('ONLY') or (',' .. os.getenv('ONLY') .. ','):find(',' .. n .. ',', 1, true) then cases[n]() end
@@ -5509,6 +5617,7 @@ function love.load()
     if os.getenv('SHOT_GEYSER') then geyserShot() end
     if os.getenv('SHOT_JUNGLA') then junglaShot() end
     if os.getenv('SHOT_CASCO') then cascoShot() end
+    if os.getenv('SHOT_BURBUJAS') then burbujasShot() end
     print(fails == 0 and 'TODO OK' or (fails .. ' FALLOS'))
     if not os.getenv('SHOT') then love.event.quit(fails == 0 and 0 or 1); return end
     -- Escena para la captura

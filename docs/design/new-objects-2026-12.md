@@ -7,7 +7,7 @@ most useful first. Order agreed with the user: **helmet → bubble columns → t
 | # | Object | Status |
 |---|---|---|
 | 1 | Helmet for the player | **built 0.5.249**, not played yet ([player](../gameplay/player.md#helmet-2026-12-07)) |
-| 2 | Bubble columns (up / down) | idea |
+| 2 | Bubble columns (up / down) | **built 0.5.250**, not played ([water-and-floods](../gameplay/water-and-floods.md#bubble-columns-2026-12-07)) |
 | 3 | Timer button | idea |
 | 4 | Gravity zones (low / high) | idea |
 | 5 | Blast block (POW-like, original name and look) | idea |
@@ -59,6 +59,20 @@ The look on the monster (a preview goes to `~/FlappyMonster_pruebas/casco/vista_
 
 A Minecraft nod. **Up columns** push up, **down (sucking) columns** pull down. Placed in the editor, they **only work
 under water** and affect **every entity**. Builds on the water / flood code (`docs/gameplay/water-and-floods.md`).
+
+### Approved design (the user, 2026-12-07)
+
+- **Two editor objects**, "Burbujas arriba" (`bubbles_up`) and "Burbujas abajo" (`bubbles_down`), placed on the floor of
+  a pool. Editor props: **width** (1-3 tiles) and **strength**.
+- **Height by itself:** from its base up to the water surface (tile water and floods alike); a block cuts it; it follows
+  a flood that rises or drops. Out of water (above the surface, dry pool) it does nothing.
+- **Up:** lifts everything with physics (player, enemies, boxes, bombs…) and at the surface **pops it out** a little
+  (enough to reach a low ledge). **Down:** pulls everything to the bottom; swimming out sideways works, swimming up
+  through it is very hard.
+- **Air: NEITHER column refills oxygen** (the user: the down column stays a real drowning threat).
+- Built on `systems/Push` (a "pusher" that only pushes in water): single player, server and online prediction alike.
+- Look: rising bubbles (up) / darker bubbles swirling down (down), new art files; a soft bubbling sound near each
+  (new sound files). Different from the existing oxygen **vents** (those give air bubbles).
 
 ## 3. Timer button (the user's words)
 

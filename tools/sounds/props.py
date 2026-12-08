@@ -187,7 +187,20 @@ def ice_freeze():
     return mix(ring, *cr)
 
 
+# ── LAS CORRIENTES DE BURBUJAS (2026-12-07) ──
+def bubbles_up():
+    """Arriba: 4 blups que SUBEN de tono, agua suave detrás (0,5 s)"""
+    pops = [at(sweep(380 + 90 * i, 900 + 140 * i, 0.06) * env(n_(0.06), 0.002, 0.03) * 0.5, 0.03 + i * 0.11) for i in range(4)]
+    return mix(low(noise(0.5), 500) * env(n_(0.5), 0.05, 0.25) * 0.5, *pops)
+def bubbles_down():
+    """Abajo: blups graves que BAJAN de tono y un remolino sordo (0,5 s)"""
+    pops = [at(sweep(520 - 60 * i, 180, 0.08) * env(n_(0.08), 0.002, 0.04) * 0.5, 0.02 + i * 0.12) for i in range(4)]
+    swirl = low(noise(0.5), 220) * (0.6 + 0.4 * np.sin(2 * np.pi * 6 * t_(0.5))) * env(n_(0.5), 0.05, 0.3)
+    return mix(swirl, *pops)
+
+
 SOUNDS = {
+    'bubbles_up': bubbles_up, 'bubbles_down': bubbles_down,
     'wind_warn': wind_warn, 'wind_gust': wind_gust,
     'geyser_rumble': geyser_rumble, 'geyser_burst': geyser_burst, 'steam_hiss': steam_hiss, 'ice_freeze': ice_freeze,
     'gust_inhale': gust_inhale, 'gust_blow': gust_blow, 'gust_pop': gust_pop,

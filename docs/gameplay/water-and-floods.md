@@ -26,6 +26,29 @@ vent bubbles (`ventDelay`). Underwater design numbers for level builders are in
   (offset -3.5,-10.5 from b.x,b.y, r 24.5 + 6 px pad) vs the whole outer box.
   F1 draws the circles; breathing point = `getHeadPoint` (top of head).
 
+## Bubble columns (2026-12-07)
+
+The user's idea, a Minecraft nod ([design](../design/new-objects-2026-12.md#2-bubble-columns-the-users-words)).
+`src/world/entities/types/mechanisms/bubbles.lua`: two types, **`bubbles_up`** ("Burbujas arriba") and
+**`bubbles_down`** ("Burbujas abajo"), category Mecanismos, placed on the cell above a pool's floor. Props: `width`
+(1-3 tiles, to the right) and `power`.
+
+- **Only under water:** the column goes from its base up to the water SURFACE by itself (`Level:waterSurfaceAt`: tile
+  water, waterlogged and floods; a block cuts it); measured every step (single player / server; the client every 0.05 s),
+  so it follows a flood that rises or drops. Above the surface or in a dry pool it does nothing.
+- **A `systems/Push` pusher** (`pushAt`) that only answers inside its width, between the surface and its base, where
+  there is liquid: so it moves the player and everything with physics, the same in single player, the server and the
+  client's prediction, with nothing of its own on the network. Up: `-UP_V` (950 × power, sharpness 2.5) — at the surface
+  the player pops out ~1.3 tiles (feet over the water), enough for a low ledge. Down: `+DOWN_V` (1000 × power) — jumping
+  from the bottom reaches a third of the height it reaches without it; walking out sideways works.
+- **Oxygen: neither refills it** (the user). They are not the oxygen **vents** (those release air bubbles).
+- **Look / sound:** `assets/images/mechanisms/bubbles/` (`tools/art/world/make_bubble_columns.py`): a grate base per
+  tile, bubbles rising (light) or sinking and swirling (dark), drawn from time only. Sounds `bubblesUp` / `bubblesDown`
+  (`tools/sounds/props.py`), played from the render while on screen (local to each client), positional.
+- **Tests:** `mechanics burbujas_sube`, `burbujas_baja`, `burbujas_seco`; capture `SHOT_BURBUJAS=1`.
+- **History:** 2026-12-07 designed with the user ("neither refills oxygen"); built 0.5.250, not played; the sounds were
+  not listened to.
+
 ## Floods
 
 Editor: entity "Inundacion" (Trampas); its cell = top-left, prop `corner`
