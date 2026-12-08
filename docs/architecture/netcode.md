@@ -220,6 +220,7 @@ v125: new type `orbitstars` (Orbiting stars) and the clap spikes' `dir` prop (ce
 v126: new boss type `metrogolem` (Metronome Golem) with its netPack `{phase, landX, theta0, wavesOn}`; its pendulum runs on the beat clock.
 v127: the Metronome Golem's netPack adds `landSurf, waveL, waveR`; the beat clock follows the tempo of a boss zone's own track (`bpm` in the music index).
 v128: the Metronome Golem's chimes: state `chime` and its falling notes in the netPack.
+v134: the Thunder Crate: new type `thunder_crate` (state `blast`), `thunderBlast` added to `SHARED_SOUNDS`.
 v133: gravity zones: new type `gravityzone`, level data built from the placements (`level.gravityZones`, [gravity](../gameplay/gravity.md)); nothing travels, but predicted gravity changes inside a zone.
 v132: the timer button: new type `timerswitch`, tiles 69-70 (`timer_star`, `timer_star_snow`), snapshot field `ts` (time left ×100, nil = stopped), tile event kind `star` (a star taken; the points come in a `pickup` event).
 v131: bubble columns: new types `bubbles_up`, `bubbles_down` (a Push pusher in water; nothing of their own travels).

@@ -61,6 +61,25 @@ concrete type.
   `respawn`); the levels that used a standing LIVE bomb for that (`pradera_explosiva`, `cantera_dinamita`,
   `caldera_roja`, two credits sets) now use a respawning bomb object.
 
+## The Thunder Crate (`thunder_crate`, 0.5.253)
+
+The blast block (the user, 2026-12-08; [design](../design/new-objects-2026-12.md)). File
+`src/world/entities/types/items/thundercrate.lua`: a **subclass of the small box**, so it is carried, thrown, pushed,
+weighed and blown like one. Where the small box would BREAK (floor > 650 px/s, wall > 500 px/s, a ground pound on it,
+spikes, lava) — and when THROWN into an enemy or a boss while in the air (> 200 px/s, `inFlight` from `onThrow` until
+it lands) — it **explodes in lightning**: `Explosions.blast(level, x, y, { kill = 4, hurt = 4, push = 5, safe = true,
+bossHit = true }, self)`:
+- enemies within 4 tiles fly off spinning (`dieFling`), in the air too; 4-5 tiles: knocked and stunned;
+- bosses within 4 tiles: ONE hit (`Boss:damage(1, 'blast')` — only in their vulnerable window, with their
+  invulnerability: the Giant Hopper only while `scared`, the Mega Crabby only `stuck`…);
+- players: **nothing**, no damage, no shove (`safe`; the user), every player online;
+- blocks / switches / bombs / other crates: like a bomb (breakables break, ON/OFF flips, bombs light, crates chain).
+Out of the level it does not explode: it just respawns. State `blast` (0.45 s: the arcs, drawn from `deadTimer`,
+`bolt-Sheet.png` 128×128 art at ×4 = the radius), then `respawn` s (default 8; **0 = never**, `alive = false`).
+Carried it shows the charged frame and crackles (`thunderCrackle`, render only). `thunderBlast` is a SHARED sound
+(`Protocol.SHARED_SOUNDS`): the server decides the blast, so the player who caused it must hear it too.
+Art and sounds: `tools/art/world/make_thunder_crate.py`, `tools/sounds/props.py` (not listened to).
+
 ## Moving bodies and body parts
 
 - `bodyParts()` on an entity → extra solid bodies (tables with `getOuterBounds`, `solidFull`, `alive`, optional

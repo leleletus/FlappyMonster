@@ -122,6 +122,7 @@ and the network use; **Label** is the (Spanish) name in the editor. Own props = 
 | `smallbox` | Caja pequeña | `types/items/box.lua` |  | `respawn`: number = 5 |
 | `snowball_ball` | Bola de nieve (cargable) | `types/items/snowball_ball.lua` |  |  |
 | `star` | Estrella | `types/items/star.lua` | pickup |  |
+| `thunder_crate` | Bloque Trueno | `types/items/thundercrate.lua` |  | `respawn`: number = 8 |
 
 ## Directores
 

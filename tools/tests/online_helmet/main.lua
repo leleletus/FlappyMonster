@@ -14,6 +14,8 @@
 --      música timer_switch; a los 3 s vuelven a ser bloques.
 --   G. ZONA DE GRAVEDAD baja (columnas 2-3, a la izquierda: a la derecha está la meta de la carrera): salta dentro — sube como en la baja (≥ 150 px), la
 --      predicción no se corrige (como mucho 2 correcciones), suena gravityIn y todo va más lento (Sound.worldRate < 1).
+--   H. BLOQUE TRUENO: se sube encima y le da un ground pound: revienta (thunderBlast del servidor), el Crabby del túnel de
+--      debajo sale despedido y el jugador no pierde vida.
 --
 --   tools/tests/run.sh online_helmet LEVEL=tools/tests/online_helmet/level.json
 io.stdout:setvbuf("no")
@@ -219,6 +221,28 @@ function love.update(dt)
                 check('gravedad', T.inAt ~= nil and rise >= 150 and dc <= 2 and (heard.gravityIn or 0) >= 1 and (T.slow or 1) < 0.85,
                     ('en la zona=%s · sube %.0f px (≥150) · correcciones %d (≤2) · gravityIn oído=%d · ritmo del sonido %.2f'):format(
                     tostring(T.inAt ~= nil), rise, dc, heard.gravityIn or 0, T.slow or 1))
+                T.phase, T.t6, T.hpH = 'H', t, pa.hp
+            end
+        elseif T.phase == 'H' then
+            local c = ofType('thunder_crate')
+            if c and c.state ~= 'blast' and not T.poundAt then
+                -- hasta el bloque, saltar encima y, cayendo sobre él, ground pound
+                local dx = c.x - pa.x
+                s.right, s.left = dx > 8, dx < -8                -- (también en el aire: hasta quedar encima)
+                if math.abs(dx) <= 70 and pa.onGround and not T.hopAt then s.jump_pressed, s.jump = true, true; T.hopAt = t end
+                if T.hopAt and not pa.onGround and pa.vy > 0 and math.abs(dx) < 20 and pa.y < c.y - 40 then
+                    s.jump, s.right, s.left = false, false, false
+                    s.crouch_pressed = true; T.poundAt = t
+                end
+                if T.hopAt and t - T.hopAt > 1.5 then T.hopAt = nil; s.jump = false end      -- (otra vez)
+            end
+            T.blastSeen = T.blastSeen or (c and c.state == 'blast') or not c
+            if (T.poundAt and t - T.poundAt > 1.5) or t - T.t6 > 14 then
+                s.right, s.left, s.jump = false, false, false
+                local crab = ofType('crabby')
+                check('trueno', T.blastSeen and (heard.thunderBlast or 0) >= 1 and (crab == nil or crab.state == 'dead_fling') and pa.hp == T.hpH and not pa.dying,
+                    ('reventó=%s (thunderBlast oído=%d) · Crabby del túnel %s · vida %d→%d'):format(tostring(T.blastSeen),
+                    heard.thunderBlast or 0, crab and crab.state or 'fuera', T.hpH, pa.hp))
                 finish()
             end
         end
