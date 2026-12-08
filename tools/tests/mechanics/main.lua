@@ -3544,6 +3544,39 @@ function cases.cinta_pared()
     check('cinta_pared', edge <= 10 * T + 0.5 and edge > 10 * T - 4, ('el borde de la caja en %.1f, la pared en %d'):format(edge, 10 * T))
 end
 
+-- Escalera de 4 casillas que sube a la derecha (de la columna 5, fila 11, a la 8, fila 8) y un rellano arriba (fila 8,
+-- columnas 9-12); el suelo en la fila 12
+local function escalera(dir, ents)
+    local put = {}
+    for c = 9, 12 do put[#put + 1] = { c, 8, 'solid' } end
+    local list = { { type = 'conveyor', col = 5, row = 11, props = { kind = 'diag', dir = dir, corner = { col = 8, row = 8 } } } }
+    for _, e in ipairs(ents or {}) do list[#list + 1] = e end
+    local level, es = room(20, 12, put, list)
+    sim(level, {}, es, 0.1)
+    return level, es
+end
+
+-- Subiendo: desde abajo llega al rellano sin tocar nada (tras subirse); bajando: del rellano al suelo; una caja sube
+function cases.cinta_escalera()
+    local level, es = escalera(1)
+    local pa = playerAt(level, 3, 11)
+    clear(); stub.state.right = true; sim(level, { pa }, es, 0.45); clear()
+    sim(level, { pa }, es, 4)
+    local upOk = pa.onGround and pa.y < 7 * T and pa.x > 8 * T
+    local l2, e2 = escalera(-1)
+    local p2 = playerAt(l2, 10, 7)
+    clear(); stub.state.left = true; sim(l2, { p2 }, e2, 0.6); clear()
+    sim(l2, { p2 }, e2, 4)
+    local downOk = p2.onGround and p2.y > 10 * T and p2.x < 5 * T
+    local l3, e3 = escalera(1, { { type = 'smallbox', col = 6, row = 9 } })
+    local box = e3[2]
+    sim(l3, {}, e3, 5)
+    local boxOk = box.y < 7 * T and box.x > 8 * T
+    check('cinta_escalera', upOk and downOk and boxOk,
+        ('subiendo: en el rellano=%s (%.0f, %.0f) · bajando: en el suelo=%s (%.0f, %.0f) · la caja sube=%s (%.0f, %.0f)'):format(
+        tostring(upOk), pa.x, pa.y, tostring(downOk), p2.x, p2.y, tostring(boxOk), box.x, box.y))
+end
+
 -- ── BOTÓN TEMPORIZADOR (2026-12-07, docs/design/new-objects-2026-12.md § 3) ────────────────────────────────────
 local TimerSwitch = require 'src/world/systems/TimerSwitch'
 -- Lo que hacen AdventureState y el servidor en cada paso: la cuenta atrás y coger estrellas
@@ -6145,7 +6178,7 @@ function love.load()
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto',
                          'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'tapa_base', 'manzana', 'meta',
                          'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'lava', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
-                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_invertir', 'cinta_pared', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
+                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
                          'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_come', 'planta_bomba',
                          'accesibilidad' }) do   -- (accesibilidad al final: usa el azar y puffer_concave depende del que dejan los de antes)
         if not os.getenv('ONLY') or (',' .. os.getenv('ONLY') .. ','):find(',' .. n .. ',', 1, true) then cases[n]() end

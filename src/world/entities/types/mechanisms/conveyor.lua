@@ -2,10 +2,11 @@
 -- una cinta mecánica con las placas girando alrededor de los engranajes que LLEVA lo que está de pie encima (jugadores,
 -- enemigos, objetos; los jefes no: Entity:canRideBelt). Se coloca en un extremo y se arrastra el otro (`corner`):
 --   * PLANA (`flat`): una fila de casillas; `dir` 1 = hacia la derecha, -1 = hacia la izquierda.
---   * DIAGONAL (`diag`) a 45°, como una ESCALERA MECÁNICA (el usuario: el juego no tiene rampas): una escalera de
---     peldaños de 16 px (4 por casilla) que sube hacia el lado del otro extremo; `dir` 1 = sube, -1 = baja. Lo que va
---     encima sube peldaño a peldaño (el jugador con la regla de los escalones bajos, StepUp; las entidades, la cinta
---     las sube) o baja dejándose caer de cada uno.
+--   * DIAGONAL (`diag`) a 45°, como una ESCALERA MECÁNICA (el usuario: el juego no tiene rampas): UNA pieza RAMPA
+--     (`topAt(x)`: su cara de arriba en cada x, de un solo sentido) que sube hacia el lado del otro extremo; `dir` 1 =
+--     sube, -1 = baja. Solo existe aquí: PlayerCollision apoya al jugador en su línea, Level:bodyAt la da sólida solo
+--     por debajo de ella (las entidades) y StepUp / Carry no la cuentan. (La primera versión, una escalera de peldaños
+--     de 16 px, atascaba al jugador entre dos peldaños al bajar: es más ancho que uno.)
 -- Lo sólido son PIEZAS (bodyParts: como los platillos de la Balanza) con la velocidad de su superficie `surfaceVx`
 -- (px/s): el jugador la suma a lo que le mueve el cuerpo que pisa (PlayerAdventure, `standBody`) — un jugador, el
 -- servidor y la predicción del cliente, igual —; a las entidades las mueve la cinta en su paso (un jugador y el servidor).
@@ -17,7 +18,6 @@ local Conv = Entity.extend(Entity, { debugColor = { 0.7, 0.7, 0.75 },
     hitbox = { outerW = 1, outerH = 1, innerW = 1, innerH = 1 } })
 
 local T = TILE_PX
-local STEP = 16                 -- px: el peldaño de la escalera (4 por casilla; el escalón bajo del jugador llega a 16)
 local FEET = 3                  -- px de margen: los pies en la cara de arriba de una pieza
 Conv.wantsLevel = true
 function Conv.sizePx() return T, T end
@@ -70,16 +70,20 @@ function Conv:init()
     if sh.kind == 'flat' then
         self.parts[1] = newPart(self, (sh.c0 - 1) * T, (sh.row - 1) * T, (sh.c1 - sh.c0 + 1) * T, T)
     else
-        -- cada casilla: 4 peldaños que suben hacia `ux` (un triángulo macizo); la cara de arriba del último coincide
-        -- con la de abajo... de la casilla siguiente (una escalera continua)
-        for _, t in ipairs(sh.tiles) do
-            local c, r = t[1], t[2]
-            for j = 0, T / STEP - 1 do
-                local x = (sh.ux > 0) and ((c - 1) * T + j * STEP) or (c * T - (j + 1) * STEP)
-                local top = r * T - (j + 1) * STEP
-                self.parts[#self.parts + 1] = newPart(self, x, top, STEP, (j + 1) * STEP)
-            end
+        -- una RAMPA: de la esquina de abajo de la primera casilla (su borde del lado contrario a la subida) a la de
+        -- arriba de la última; maciza por debajo de la línea
+        local n, lo = #sh.tiles, sh.tiles[1]
+        local xLow = (sh.ux > 0) and ((lo[1] - 1) * T) or (lo[1] * T)          -- (donde la línea está más abajo)
+        local yLow = lo[2] * T
+        local x0 = (sh.ux > 0) and xLow or (xLow - n * T)
+        local part = newPart(self, x0, yLow - n * T, n * T, n * T)
+        part.oneway, part.ramp = true, true
+        local ux = sh.ux
+        part.topAt = function(_, x)
+            local d = math.max(0, math.min(n * T, (x - xLow) * ux))
+            return yLow - d
         end
+        self.parts[1] = part
     end
     -- (su sitio para el editor y la red: el centro de la primera casilla)
     local t1 = sh.tiles[1]
@@ -106,6 +110,12 @@ function Conv:surfaceSpeed()
     return v
 end
 
+-- La cara de arriba de la pieza bajo `e`: en la rampa, el punto más alto bajo sus pies (como el jugador)
+local function topUnder(p, x, hw)
+    if not p.topAt then return p.by end
+    return math.min(p:topAt(x - hw + 2), p:topAt(x + hw - 2))
+end
+
 -- ¿Lleva a `e`? (con los pies en la cara de arriba de alguna pieza; ni ella, ni un jefe, ni lo cargado)
 function Conv:rides(e)
     if e == self or not e.alive or e.state == 'carried' or e.carriedBy or e.flying then return false end
@@ -113,7 +123,8 @@ function Conv:rides(e)
     local b = e:getOuterBounds()
     local feet = b.y + b.h
     for _, p in ipairs(self.parts) do
-        if math.abs(feet - p.by) <= FEET and b.x < p.bx + p.bw and b.x + b.w > p.bx then return p end
+        local top = topUnder(p, e.x, b.w / 2)
+        if math.abs(feet - top) <= (p.topAt and FEET + 6 or FEET) and b.x < p.bx + p.bw and b.x + b.w > p.bx then return p end
     end
     return false
 end
@@ -123,13 +134,21 @@ function Conv:carry(level, dt)
     local v = self:surfaceSpeed()
     if v == 0 then return end
     local dx = v * dt
-    local up = self.shapeInfo.kind == 'diag' and (v * self.shapeInfo.ux > 0)
     for _, e in ipairs(level.liveEntities or {}) do
-        if e ~= self and e.def and self:rides(e) then
+        local p = e ~= self and e.def and self:rides(e)
+        if p then
             local vx, f, g = e.vx, e.facing, e.onGround
-            if up then e:moveAndCollide(level, 0, -math.abs(dx) - 0.5) end     -- (antes de chocar con el peldaño)
-            e:moveAndCollide(level, dx, 0)
-            if up then e:moveAndCollide(level, 0, 1) end                       -- (vuelve a apoyarse)
+            if p.topAt then
+                -- en la rampa: primero a la altura de la línea donde va a estar (sin pasar por un techo), luego de lado
+                local hw, hh = e.outerW / 2, e.outerH / 2
+                local ny = topUnder(p, e.x + dx, hw) - hh
+                if ny < e.y then e:moveAndCollide(level, 0, ny - e.y) end
+                e:moveAndCollide(level, dx, 0)
+                local ty = topUnder(p, e.x, hw) - hh
+                if ty > e.y then e.y = ty end                                    -- (bajando: pegado a la línea)
+            else
+                e:moveAndCollide(level, dx, 0)
+            end
             e.vx, e.facing, e.onGround = vx, f, g
         end
     end

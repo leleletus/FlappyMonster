@@ -71,7 +71,7 @@ function StepUp.lift(level, x0, x1, head, foot, dir, maxH, bodies, back, skipA, 
     end
     if bodies then
         for _, o in ipairs(bodies) do
-            if o.solidFull and o.alive ~= false and not o.dying and o ~= skipA and o ~= skipB then
+            if o.solidFull and o.alive ~= false and not o.dying and o ~= skipA and o ~= skipB and not o.topAt then   -- (una rampa no es un escalón)
                 local ob = o:getOuterBounds(OB)
                 if ob.x < b and ob.x + ob.w > a and ob.y < foot - 0.5 and ob.y + ob.h >= foot - 0.5 then
                     if ob.y < limit then

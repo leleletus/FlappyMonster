@@ -532,7 +532,11 @@ function Level:bodyAt(wx, wy, except)
             local b = (o.getOuterBounds ~= EntityOuterBounds or (wx >= o.x - o.outerW / 2 and wx < o.x + o.outerW / 2))
                       and o:getOuterBounds(BODY_B)
             if b and wx >= b.x and wx < b.x + b.w and wy >= b.y and wy < b.y + b.h then
-                return o, { x = b.x, y = b.y, w = b.w, h = b.h }        -- (una copia: quien llama puede guardarla)
+                -- (una RAMPA — `topAt(x)`, la escalera de la Cinta transportadora —: sólida solo por debajo de su línea;
+                -- su "cara de arriba" es la de ese punto)
+                if not o.topAt then return o, { x = b.x, y = b.y, w = b.w, h = b.h } end   -- (una copia: quien llama puede guardarla)
+                local top = o:topAt(wx)
+                if wy >= top then return o, { x = b.x, y = top, w = b.w, h = b.y + b.h - top } end
             end
         end
     end

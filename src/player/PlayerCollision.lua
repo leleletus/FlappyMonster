@@ -335,18 +335,23 @@ function PlayerAdventure:moveAndCollide(level, dx, dy)
         for _, o in ipairs(bodies) do
             if o.solidFull and o ~= self and o.alive ~= false then
                 local ob = o:getOuterBounds(OB_B)
+                -- (una RAMPA — `topAt(x)`: la escalera de la Cinta transportadora, mechanisms/conveyor.lua —: su cara de
+                -- arriba es el punto MÁS ALTO bajo sus pies — como quien pisa un peldaño —; de un solo sentido, sin cara de
+                -- abajo ni de lado)
+                local ramp = o.topAt ~= nil
+                if ramp then ob.y = math.min(o:topAt(x - hw + 2), o:topAt(x + hw - 2)) end
                 if x + hw - 2 > ob.x and x - hw + 2 < ob.x + ob.w then
                     -- (montado en él y sin saltar: aunque suba o baje, sigue encima; un cuerpo que sube
                     -- `stepDy` px se ha metido eso en los pies)
                     local riding = o == self.rideBody and self.vy >= 0 and lift == 0   -- (subiendo un escalón: lo deja)
-                    local up = math.max(0, -(o.stepDy or 0)) + (riding and 8 or 0)
+                    local up = math.max(0, -(o.stepDy or 0)) + (riding and (ramp and 16 or 8) or 0)
                     -- (bajando a través de este cuerpo traspasable: no se apoya en él)
                     local passing = self.dropping and o.oneway and o.dropThrough and math.abs(ob.y - (self.dropTop or -1e9)) < 40
                     if passing then riding = false end
                     -- (apoyado ya en algo MÁS ALTO — una casilla, otro cuerpo —: manda lo más alto; si no, montado en
                     -- la cabina que queda unos px por debajo de su estación, lo volvía a bajar a ella al subir el escalón)
                     local higher = groundTop and groundTop < ob.y - 0.5
-                    if not passing and not higher and (dy > 0 or riding) and footWas <= ob.y + 2 + up and y + hh >= ob.y - (riding and 8 or 0) then
+                    if not passing and not higher and (dy > 0 or riding) and footWas <= ob.y + 2 + up and y + hh >= ob.y - (riding and (ramp and 16 or 8) or 0) then
                         self.bodyHit = { o = o, face = 'top', speed = self.vy }
                         y = ob.y - hh; self.vy = 0; self.onGround = true; self.jumpsLeft = 2
                         self.groundDef = nil

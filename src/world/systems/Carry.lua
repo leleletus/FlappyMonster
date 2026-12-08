@@ -97,7 +97,7 @@ local NEAR_BOX = 28                  -- px: una caja a esta distancia cuenta com
 local function bodyAt(level, e, x, y, w, h)
     local bx, by = x - w / 2, y - h / 2
     for _, o in ipairs(level.solidBodies or {}) do
-        if o ~= e and (o.solidFull or o.oneway) then         -- (una caja, un platillo; no un jefe)
+        if o ~= e and (o.solidFull or o.oneway) and not o.topAt then   -- (una caja, un platillo; no un jefe ni una rampa)
             local b = o:getOuterBounds()
             if bx < b.x + b.w and bx + w > b.x and by < b.y + b.h and by + h > b.y then return o, b end
         end
