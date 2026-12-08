@@ -3797,6 +3797,37 @@ function cases.cinta_cliente_base()
     check('cinta_cliente_base', kept and back, ('bloques como al principio y el servidor dice invertida: sigue invertida=%s · cambia el bloque: vuelve=%s'):format(tostring(kept), tostring(back)))
 end
 
+-- Los enemigos BAJAN las escaleras (el usuario, 2026-12-08): por el suelo — Crabbies arriba de una escalera que baja
+-- (antes se daban la vuelta al llegar a ella: creían que era un borde) — y por el TECHO — un Crabby boca abajo que va
+-- por un techo sigue por la parte de abajo de la banda —
+function cases.cinta_enemigos_bajan()
+    -- suelo: la arena de tools/levelgen/arenas/cinta_enemigos.json, en pequeño
+    local put = {}
+    for c = 2, 7 do put[#put + 1] = { c, 6, 'solid' } end
+    local level, es = room(24, 12, put, {
+        { type = 'conveyor', col = 13, row = 11, props = { kind = 'diag', dir = -1, corner = { col = 8, row = 6 } } },
+        { type = 'crabby', col = 5, row = 5, props = { turnAtEdges = true, movement = 'walk', patrol = false, canHide = false } } })
+    local crab = es[2]
+    crab.facing = 1
+    local y0 = crab.y
+    sim(level, {}, es, 10)
+    local down = (crab.y - y0) / T
+    -- techo: un bloque (fila 7, columnas 10-16) cuyo techo sigue por debajo de la banda (de la 5, fila 11, a la 9, fila 7)
+    local put2 = {}
+    for c = 10, 16 do put2[#put2 + 1] = { c, 7, 'solid' } end
+    local l2, e2 = room(20, 12, put2, {
+        { type = 'conveyor', col = 5, row = 11, props = { kind = 'diag', dir = 1, speed = 32, corner = { col = 9, row = 7 } } },
+        { type = 'crabby', col = 13, row = 8, props = { movement = 'walk', attach = 'ceiling', turnAtEdges = true, patrol = false, startDir = 'left', canHide = false } } })
+    local cc = e2[2]
+    local cy0 = cc.y
+    local minX = cc.x
+    sim(l2, {}, e2, 10, function() minX = math.min(minX, cc.x) end)
+    local ceil = (cc.y - cy0) / T
+    check('cinta_enemigos_bajan', down >= 3 and ceil >= 1 and cc.flipped and cc.alive,
+        ('por el suelo el Crabby baja %.1f casillas (≥ 3) · por el techo baja %.1f (≥ 1), sigue boca abajo=%s, hasta x %.0f'):format(
+        down, ceil, tostring(cc.flipped), minX))
+end
+
 -- ── BOTÓN TEMPORIZADOR (2026-12-07, docs/design/new-objects-2026-12.md § 3) ────────────────────────────────────
 local TimerSwitch = require 'src/world/systems/TimerSwitch'
 -- Lo que hacen AdventureState y el servidor en cada paso: la cuenta atrás y coger estrellas
@@ -6470,7 +6501,7 @@ function love.load()
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto',
                          'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'tapa_base', 'manzana', 'meta',
                          'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'lava', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
-                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'cinta_subirse', 'cinta_despegarse', 'cinta_red', 'cinta_colgado', 'cinta_banda', 'cinta_editor', 'cinta_jefe_cuerpo', 'cinta_cliente', 'cinta_banda_firme', 'cinta_cliente_base', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
+                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'cinta_subirse', 'cinta_despegarse', 'cinta_red', 'cinta_colgado', 'cinta_banda', 'cinta_editor', 'cinta_jefe_cuerpo', 'cinta_cliente', 'cinta_banda_firme', 'cinta_cliente_base', 'cinta_enemigos_bajan', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
                          'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_come', 'planta_bomba',
                          'accesibilidad' }) do   -- (accesibilidad al final: usa el azar y puffer_concave depende del que dejan los de antes)
         if not os.getenv('ONLY') or (',' .. os.getenv('ONLY') .. ','):find(',' .. n .. ',', 1, true) then cases[n]() end

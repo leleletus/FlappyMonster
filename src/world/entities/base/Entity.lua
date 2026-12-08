@@ -747,6 +747,54 @@ end
 local function solidAt(level, wx, wy)
     return level:isEnemySolidAt(wx, wy)   -- según el catálogo de tiles (enemySolid)
 end
+local STEP_BAND = 20      -- px: lo que una entidad sube (o baja, boca abajo) de un paso a la banda de una escalera
+
+-- Una BANDA inclinada (la Cinta transportadora diagonal: `topAt` / `bottomAt`) delante como suelo que sigue: su cara
+-- de arriba (boca abajo, la de abajo) en `lookX` a como mucho `drop` px más allá de los pies (bajando la escalera) o
+-- `STEP_BAND` px más acá (subiéndola) — el usuario, 2026-12-08: los enemigos bajan las escaleras, por el suelo y por el
+-- techo —
+local function bandAhead(level, self, lookX, drop)
+    for _, o in ipairs(level.solidBodies or {}) do
+        if o.bottomAt and o.alive ~= false and o.owner ~= self then
+            local b = o:getOuterBounds()
+            if lookX >= b.x and lookX <= b.x + b.w then
+                -- (a 45° la línea sube o baja tanto como lo que mira por delante: las dos cuentan como suelo — boca abajo,
+                -- bajando la escalera la parte de abajo se le acerca: en su marco es una subida —)
+                local ref = self.flipped and (self.y - self.outerH / 2) or (self.y + self.outerH / 2)
+                local face = self.flipped and o:bottomAt(lookX) or o:topAt(lookX)
+                if math.abs(face - ref) <= drop then return true end
+            end
+        end
+    end
+    return false
+end
+Entity.STEP_BAND = STEP_BAND
+
+-- ¿Le corta el paso algo en (x, py)? Una casilla, o un cuerpo sólido — salvo una banda a la altura de un escalón: se
+-- sube a ella (boca abajo, su parte de abajo) —
+-- (en la banda a 45°, su borde está medio ancho más arriba o abajo que donde se apoya: el escalón crece con él)
+local function bandStep(self) return math.max(STEP_BAND, self.outerW / 2 + 10) end
+local function blocksWalk(level, self, x, py)
+    if level:isEnemySolidAt(x, py) then return true end
+    local o, b = level:bodyAt(x, py, self)
+    if not o then return false end
+    local st = bandStep(self)
+    if o.bottomAt and ((not self.flipped and py - b.y < st) or (self.flipped and b.y + b.h - py < st)) then
+        return false
+    end
+    return true
+end
+-- ¿Hay suelo (boca abajo, techo) en (x, lookY), mirando `dist` px por delante? Casillas, cuerpos sólidos y la banda de
+-- una escalera que baja a 45° (con lo que baja en esa distancia)
+local function floorAt(level, self, x, lookY, dist)
+    if solidAt(level, x, lookY) then return true end
+    if level.solidBodies and level.solidBodies[1] then
+        if level:bodyAt(x, lookY, self) then return true end
+        if bandAhead(level, self, x, dist + self.outerW / 2 + 8) then return true end
+    end
+    return false
+end
+
 
 -- Tile sólido en el punto (con su forma real: las losas no son bloques enteros)
 local function solidDefAt(level, wx, wy)
@@ -803,7 +851,7 @@ function Entity:canGo(level, dir)
     if dir < 0 and self.x - hw <= self.leftBoundPx + 1 then return false end
     local ex = self.x + dir * (hw + 2)
     for _, py in ipairs({ self.y - self.outerH / 2 + 4, self.y, self.y + self.outerH / 2 - 4 }) do
-        if level:entitySolidAt(ex, py, self) then return false end
+        if blocksWalk(level, self, ex, py) then return false end
     end
     if self:dangerAhead(level, dir) then return false end            -- (zona de peligro: no va por su cuenta)
     return true
@@ -865,6 +913,12 @@ local function probe(level, self, px, py, side)
     local o, b = level:bodyAt(px, py, self)
     -- (una plataforma de un solo sentido solo para desde arriba, y solo cerca de su cara)
     if o and o.oneway and (side ~= 'top' or py - b.y > 16) then o = nil end
+    -- (una banda — la escalera —: de lado, a la altura de un escalón no frena — se sube a ella: el choque de arriba la
+    -- pone encima —; boca abajo, lo mismo con su parte de abajo)
+    if o and o.bottomAt and (side == 'left' or side == 'right') then
+        local st = math.max(STEP_BAND, self.outerW / 2 + 10)
+        if (not self.flipped and py - b.y < st) or (self.flipped and b.y + b.h - py < st) then o = nil end
+    end
     if o then
         if side == 'left'  then return b.x, o end
         if side == 'right' then return b.x + b.w, o end
@@ -1181,9 +1235,11 @@ end
 -- pasada la superficie: media casilla más abajo se saldría de una losa fina y
 -- creería estar siempre en un borde
 function Entity:groundAhead(level, dir)
-    local lookX = self.x + dir * (self.outerW / 2 + 2)
+    local look = self.outerW / 2 + 2
     local lookY = self.flipped and (self.y - self.outerH / 2 - 4) or (self.y + self.outerH / 2 + 4)
-    return solidAt(level, lookX, lookY)
+    -- (y lo sólido que no es una casilla: una caja, una cinta; en la escalera, su línea que baja a 45°: apoyado en su
+    -- lado alto, la línea bajo el punto que mira está dos medios anchos más abajo)
+    return floorAt(level, self, self.x + dir * look, lookY, look)
 end
 
 -- Al borde de un HUECO: ¿hay suelo al otro lado, a la misma altura, a menos de `maxGap` px (contados desde su
@@ -1241,8 +1297,8 @@ function Entity:freeRoom(level, dir, max)
         local ex = self.x + dir * (hw + d + 2)
         if dir > 0 and ex >= self.rightBoundPx or dir < 0 and ex <= self.leftBoundPx then break end
         local hit = false
-        for _, py in ipairs(rows) do if level:entitySolidAt(ex, py, self) then hit = true; break end end
-        if hit or (self.props.turnAtEdges and not solidAt(level, ex, lookY)) then break end
+        for _, py in ipairs(rows) do if blocksWalk(level, self, ex, py) then hit = true; break end end
+        if hit or (self.props.turnAtEdges and not floorAt(level, self, ex, lookY, hw + d + 2)) then break end
         d = d + 4
     end
     return d
