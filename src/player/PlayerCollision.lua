@@ -224,7 +224,10 @@ function PlayerAdventure:moveAndCollide(level, dx, dy)
                         x = (dx > 0) and (ob.x - hw) or (ob.x + ob.w + hw)
                         self.bodyHit = { o = o, face = (dx > 0) and 'left' or 'right', speed = math.abs(self.vx) }
                         if pushed == 0 and self.vx * dx > 0 then self.vx = 0 end
-                    elseif was and o.solidFull and (y + hh) - ob.y <= 28 and (y + hh) - ob.y < math.min(x + hw - ob.x, ob.x + ob.w - (x - hw)) then
+                    -- (con más de 2 px de pie encima, como para contar de pie: con menos — al borde de una Cinta
+                    -- transportadora — se quedaba colgado temblando, subido cada paso sin pisarla; el usuario, 0.5.255)
+                    elseif was and o.solidFull and (y + hh) - ob.y <= 28 and (y + hh) - ob.y < math.min(x + hw - ob.x, ob.x + ob.w - (x - hw))
+                           and math.min(x + hw - ob.x, ob.x + ob.w - (x - hw)) > 2 then
                         -- (un sólido completo — una caja — metido solo un poco por los pies: se sube ENCIMA, no se sale
                         -- de lado: así nunca aparece al otro lado ni se teletransporta; el usuario)
                         y = ob.y - hh
