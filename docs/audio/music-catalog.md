@@ -58,6 +58,12 @@ screens play `victory`; the Flappy mode plays `flappy`.
 `assets/music/`: `menus/`, `map/` (map_<world>), `worlds/<pradera|costa|fortaleza|nieve|montanas|cuevas|volcan|jungla|tutorial|via_estelar>/` (`nieve/` = the Frozen Coast's `nieve_*`, `montanas/` = the Frozen Mountains' `montana_*`) (LEVEL music:
 2-3 themed tracks per world, ids `<world>_<n>`), `bosses/` (+ `extras/`), `jingles/`. `index.json` documents it.
 
+- NAMES (`name`, seen in the level editor and the developer sound test; Spanish only, not player-facing text): a
+  THEMED title that fits its zone or boss — "Pradera Soleada", "Galope en la Pradera", "Regata", "Arrecife de Coral", "Rumbo a la Jungla", "Supernova" —
+  never a technical label: no numbers, no parentheses, no "Mundo: …" prefixes, no BPM or the boss it belongs to (that is
+  in the id, the `bpm` field and this page); a track that has a working title below keeps it. Ids never change. (The user, 2026-12-07: the old ones — "Pradera 1 (tema)",
+  "Vía Estelar (jefe, Bloques Beep, 150)", "Rumbo a las islas (Costa)" — were "pútridos"; all 67 renamed.)
+
 - INTRO + LOOP (user's rule, 3.50.1): a track with an intro is TWO files — `<track>_intro.ogg` (plays once on entering)
   and `<track>_loop.ogg` (repeats forever, never back to the intro); index entry `"intro"` + `"loop"`. Generators:
   `GN.fold(y, n, at)` folds the song's tail onto the LOOP start (`at` = intro length), and `GN.export(name, y, intro)`

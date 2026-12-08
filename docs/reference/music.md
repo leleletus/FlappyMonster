@@ -6,73 +6,73 @@ plays the intro once and then repeats the loop. `level` = offered as level music
 
 | Id | Name | Files | Volume | Use |
 |---|---|---|---|---|
-| `pradera_1` | Pradera 1 (tema) | `worlds/pradera/pradera_1_intro.ogg` + `worlds/pradera/pradera_1_loop.ogg` | 0.7 | level |
-| `pradera_2` | Pradera 2 (menor) | `worlds/pradera/pradera_2_intro.ogg` + `worlds/pradera/pradera_2_loop.ogg` | 0.7 | level |
-| `pradera_bonus` | Pradera (bonus) | `worlds/pradera/pradera_bonus_intro.ogg` + `worlds/pradera/pradera_bonus_loop.ogg` | 0.66 | level |
-| `costa_1` | Costa 1 (Calipso) | `worlds/costa/costa_1_intro.ogg` + `worlds/costa/costa_1_loop.ogg` | 0.7 | level |
-| `costa_groove` | Costa Groove (Calipso con slap: Isla del Groove) | `worlds/costa/costa_groove_intro.ogg` + `worlds/costa/costa_groove_loop.ogg` | 0.7 | level |
-| `costa_2` | Costa 2 (Arrecife) | `worlds/costa/costa_2_intro.ogg` + `worlds/costa/costa_2_loop.ogg` | 0.71 | level |
-| `costa_bonus` | Costa (bonus) | `worlds/costa/costa_bonus_intro.ogg` + `worlds/costa/costa_bonus_loop.ogg` | 0.66 | level |
-| `fortaleza_1` | Fortaleza 1 (Marcha de hierro) | `worlds/fortaleza/fortaleza_1_intro.ogg` + `worlds/fortaleza/fortaleza_1_loop.ogg` | 0.7 | level |
-| `fortaleza_2` | Fortaleza 2 (Engranajes) | `worlds/fortaleza/fortaleza_2_intro.ogg` + `worlds/fortaleza/fortaleza_2_loop.ogg` | 0.7 | level |
-| `fortaleza_bonus` | Fortaleza (bonus) | `worlds/fortaleza/fortaleza_bonus_intro.ogg` + `worlds/fortaleza/fortaleza_bonus_loop.ogg` | 0.67 | level |
-| `nieve_1` | Cumbres 1 (Cumbres de cristal) | `worlds/nieve/nieve_1_intro.ogg` + `worlds/nieve/nieve_1_loop.ogg` | 0.71 | level |
-| `nieve_2` | Cumbres 2 (Ventisca) | `worlds/nieve/nieve_2_intro.ogg` + `worlds/nieve/nieve_2_loop.ogg` | 0.71 | level |
-| `nieve_bonus` | Cumbres (bonus) | `worlds/nieve/nieve_bonus_intro.ogg` + `worlds/nieve/nieve_bonus_loop.ogg` | 0.67 | level |
-| `montana_1` | Montañas 1 (La escalada) | `worlds/montanas/montana_1_intro.ogg` + `worlds/montanas/montana_1_loop.ogg` | 0.66 | level |
-| `montana_2` | Montañas 2 (Viento negro) | `worlds/montanas/montana_2_intro.ogg` + `worlds/montanas/montana_2_loop.ogg` | 0.7 | level |
-| `montana_bonus` | Montañas (bonus: Guerra de nieve) | `worlds/montanas/montana_bonus_intro.ogg` + `worlds/montanas/montana_bonus_loop.ogg` | 0.66 | level |
-| `cuevas_1` | Cuevas 1 (Ecos de cristal) | `worlds/cuevas/cuevas_1_intro.ogg` + `worlds/cuevas/cuevas_1_loop.ogg` | 0.67 | level |
-| `cuevas_2` | Cuevas 2 (Laberinto sumergido) | `worlds/cuevas/cuevas_2_intro.ogg` + `worlds/cuevas/cuevas_2_loop.ogg` | 0.71 | level |
-| `cuevas_bonus` | Cuevas (bonus) | `worlds/cuevas/cuevas_bonus_intro.ogg` + `worlds/cuevas/cuevas_bonus_loop.ogg` | 0.67 | level |
-| `cuevas_oscuras` | Cuevas a oscuras | `worlds/cuevas/cuevas_oscuras.ogg` | 0.77 | level |
-| `volcan_1` | Volcán 1 (Sendero de ceniza) | `worlds/volcan/volcan_1_intro.ogg` + `worlds/volcan/volcan_1_loop.ogg` | 0.67 | level |
-| `volcan_2` | Volcán 2 (Lluvia de fuego) | `worlds/volcan/volcan_2_intro.ogg` + `worlds/volcan/volcan_2_loop.ogg` | 0.67 | level |
-| `volcan_bonus` | Volcán (bonus) | `worlds/volcan/volcan_bonus_intro.ogg` + `worlds/volcan/volcan_bonus_loop.ogg` | 0.63 | level |
-| `jungla_1` | Jungla 1 (Corazón de la selva) | `worlds/jungla/jungla_1_intro.ogg` + `worlds/jungla/jungla_1_loop.ogg` | 0.66 | level |
-| `jungla_2` | Jungla 2 (Río de tambores) | `worlds/jungla/jungla_2_intro.ogg` + `worlds/jungla/jungla_2_loop.ogg` | 0.66 | level |
-| `jungla_bonus` | Jungla (bonus: Lianas) | `worlds/jungla/jungla_bonus_intro.ogg` + `worlds/jungla/jungla_bonus_loop.ogg` | 0.66 | level |
-| `tutorial` | Tutorial (Primeros pasos) | `worlds/tutorial/tutorial_intro.ogg` + `worlds/tutorial/tutorial_loop.ogg` | 0.64 | level |
-| `via_estelar` | Vía Estelar (Bloques Beep) | `worlds/via_estelar/via_estelar.ogg` | 0.71 | level |
-| `estelar_pulsar` | Vía Estelar: Púlsar (Bloques Beep, 140) | `worlds/via_estelar/estelar_pulsar.ogg` | 0.67 | level |
-| `estelar_bonus` | Vía Estelar (bonus, Bloques Beep, 126) | `worlds/via_estelar/estelar_bonus.ogg` | 0.67 | level |
-| `estelar_boss` | Vía Estelar (jefe, Bloques Beep, 150) | `worlds/via_estelar/estelar_boss.ogg` | 0.67 | level, boss |
-| `gummy_king_boss` | Su Majestad Gummy (Rey Gummy) | `bosses/gummy_king_boss_intro.ogg` + `bosses/gummy_king_boss_loop.ogg` | 0.67 | boss |
-| `evil_ship_boss` | Persecución (Nave Malvada) | `bosses/evil_ship_boss_intro.ogg` + `bosses/evil_ship_boss_loop.ogg` | 0.66 | boss |
-| `crab_tantrum_normal` | Crab Tantrum (Mega Crabby) | `bosses/crab_tantrum_normal_intro.ogg` + `bosses/crab_tantrum_normal_loop.ogg` | 0.63 | boss |
-| `crab_tantrum_icy` | Crab Tantrum (Mega Crabby helado) | `bosses/crab_tantrum_icy_intro.ogg` + `bosses/crab_tantrum_icy_loop.ogg` | 0.63 | boss |
-| `crab_tantrum_gloomy` | Crab Tantrum (Mega Crabby lúgubre) | `bosses/crab_tantrum_gloomy_intro.ogg` + `bosses/crab_tantrum_gloomy_loop.ogg` | 0.7 | boss |
-| `snowball_boss` | La Gran Bola (Gran Bola de Nieve) | `bosses/snowball_boss_intro.ogg` + `bosses/snowball_boss_loop.ogg` | 0.67 | boss |
-| `mirror_chase` | ¡Corre! (la persecución del Espejo) | `bosses/mirror_chase_intro.ogg` + `bosses/mirror_chase_loop.ogg` | 0.55 | level, boss |
-| `snowball_verity` | ¿La Gran Bola? (Verity, huevo de Pascua) | `bosses/snowball_verity_intro.ogg` + `bosses/snowball_verity_loop.ogg` | 0.67 | boss |
-| `mirror_boss` | El Espejo (jefe final) | `bosses/mirror_boss_intro.ogg` + `bosses/mirror_boss_loop.ogg` | 0.63 | boss |
-| `resaca` | Resaca (Pez Globo Gigante) | `bosses/resaca_intro.ogg` + `bosses/resaca_loop.ogg` | 0.67 | boss |
-| `polilla` | La Polilla (Saltarín Gigante) | `bosses/polilla_intro.ogg` + `bosses/polilla_loop.ogg` | 0.69 | boss |
-| `templo` | El Templo (Escarabajo Rinoceronte Gigante) | `bosses/templo_intro.ogg` + `bosses/templo_loop.ogg` | 0.46 | boss |
-| `obsidiana` | Obsidiana (Escorpión Triple Aguijón) | `bosses/obsidiana_intro.ogg` + `bosses/obsidiana_loop.ogg` | 0.66 | boss |
-| `reina` | Raíces (Reina Carnívora) | `bosses/reina_intro.ogg` + `bosses/reina_loop.ogg` | 0.63 | boss |
-| `tifon` | Vendaval (Tifón) | `bosses/tifon_intro.ogg` + `bosses/tifon_loop.ogg` | 0.67 | boss |
-| `tuffi` | Tuffi (tema épico) | `bosses/tuffi_intro.ogg` + `bosses/tuffi_loop.ogg` | 0.64 | boss |
+| `pradera_1` | Pradera Soleada | `worlds/pradera/pradera_1_intro.ogg` + `worlds/pradera/pradera_1_loop.ogg` | 0.7 | level |
+| `pradera_2` | Galope en la Pradera | `worlds/pradera/pradera_2_intro.ogg` + `worlds/pradera/pradera_2_loop.ogg` | 0.7 | level |
+| `pradera_bonus` | Carrera por la Pradera | `worlds/pradera/pradera_bonus_intro.ogg` + `worlds/pradera/pradera_bonus_loop.ogg` | 0.66 | level |
+| `costa_1` | Calipso de la Costa | `worlds/costa/costa_1_intro.ogg` + `worlds/costa/costa_1_loop.ogg` | 0.7 | level |
+| `costa_groove` | Groove de la Costa | `worlds/costa/costa_groove_intro.ogg` + `worlds/costa/costa_groove_loop.ogg` | 0.7 | level |
+| `costa_2` | Arrecife de Coral | `worlds/costa/costa_2_intro.ogg` + `worlds/costa/costa_2_loop.ogg` | 0.71 | level |
+| `costa_bonus` | Regata | `worlds/costa/costa_bonus_intro.ogg` + `worlds/costa/costa_bonus_loop.ogg` | 0.66 | level |
+| `fortaleza_1` | Marcha de Hierro | `worlds/fortaleza/fortaleza_1_intro.ogg` + `worlds/fortaleza/fortaleza_1_loop.ogg` | 0.7 | level |
+| `fortaleza_2` | Engranajes | `worlds/fortaleza/fortaleza_2_intro.ogg` + `worlds/fortaleza/fortaleza_2_loop.ogg` | 0.7 | level |
+| `fortaleza_bonus` | Tesoro de la Fortaleza | `worlds/fortaleza/fortaleza_bonus_intro.ogg` + `worlds/fortaleza/fortaleza_bonus_loop.ogg` | 0.67 | level |
+| `nieve_1` | Cumbres de Cristal | `worlds/nieve/nieve_1_intro.ogg` + `worlds/nieve/nieve_1_loop.ogg` | 0.71 | level |
+| `nieve_2` | Ventisca | `worlds/nieve/nieve_2_intro.ogg` + `worlds/nieve/nieve_2_loop.ogg` | 0.71 | level |
+| `nieve_bonus` | Fiesta en las Cumbres | `worlds/nieve/nieve_bonus_intro.ogg` + `worlds/nieve/nieve_bonus_loop.ogg` | 0.67 | level |
+| `montana_1` | La Escalada | `worlds/montanas/montana_1_intro.ogg` + `worlds/montanas/montana_1_loop.ogg` | 0.66 | level |
+| `montana_2` | Viento Negro | `worlds/montanas/montana_2_intro.ogg` + `worlds/montanas/montana_2_loop.ogg` | 0.7 | level |
+| `montana_bonus` | Guerra de Nieve | `worlds/montanas/montana_bonus_intro.ogg` + `worlds/montanas/montana_bonus_loop.ogg` | 0.66 | level |
+| `cuevas_1` | Ecos de Cristal | `worlds/cuevas/cuevas_1_intro.ogg` + `worlds/cuevas/cuevas_1_loop.ogg` | 0.67 | level |
+| `cuevas_2` | Laberinto Sumergido | `worlds/cuevas/cuevas_2_intro.ogg` + `worlds/cuevas/cuevas_2_loop.ogg` | 0.71 | level |
+| `cuevas_bonus` | Tesoro de las Cuevas | `worlds/cuevas/cuevas_bonus_intro.ogg` + `worlds/cuevas/cuevas_bonus_loop.ogg` | 0.67 | level |
+| `cuevas_oscuras` | Cuevas a Oscuras | `worlds/cuevas/cuevas_oscuras.ogg` | 0.77 | level |
+| `volcan_1` | Sendero de Ceniza | `worlds/volcan/volcan_1_intro.ogg` + `worlds/volcan/volcan_1_loop.ogg` | 0.67 | level |
+| `volcan_2` | Lluvia de Fuego | `worlds/volcan/volcan_2_intro.ogg` + `worlds/volcan/volcan_2_loop.ogg` | 0.67 | level |
+| `volcan_bonus` | Fiesta en el Volcán | `worlds/volcan/volcan_bonus_intro.ogg` + `worlds/volcan/volcan_bonus_loop.ogg` | 0.63 | level |
+| `jungla_1` | Corazón de la Selva | `worlds/jungla/jungla_1_intro.ogg` + `worlds/jungla/jungla_1_loop.ogg` | 0.66 | level |
+| `jungla_2` | Río de Tambores | `worlds/jungla/jungla_2_intro.ogg` + `worlds/jungla/jungla_2_loop.ogg` | 0.66 | level |
+| `jungla_bonus` | Lianas | `worlds/jungla/jungla_bonus_intro.ogg` + `worlds/jungla/jungla_bonus_loop.ogg` | 0.66 | level |
+| `tutorial` | Primeros Pasos | `worlds/tutorial/tutorial_intro.ogg` + `worlds/tutorial/tutorial_loop.ogg` | 0.64 | level |
+| `via_estelar` | Vía Estelar | `worlds/via_estelar/via_estelar.ogg` | 0.71 | level |
+| `estelar_pulsar` | Púlsar | `worlds/via_estelar/estelar_pulsar.ogg` | 0.67 | level |
+| `estelar_bonus` | Polvo de Estrellas | `worlds/via_estelar/estelar_bonus.ogg` | 0.67 | level |
+| `estelar_boss` | Supernova | `worlds/via_estelar/estelar_boss.ogg` | 0.67 | level, boss |
+| `gummy_king_boss` | Su Majestad Gummy | `bosses/gummy_king_boss_intro.ogg` + `bosses/gummy_king_boss_loop.ogg` | 0.67 | boss |
+| `evil_ship_boss` | Persecución en el Cielo | `bosses/evil_ship_boss_intro.ogg` + `bosses/evil_ship_boss_loop.ogg` | 0.66 | boss |
+| `crab_tantrum_normal` | Crab Tantrum | `bosses/crab_tantrum_normal_intro.ogg` + `bosses/crab_tantrum_normal_loop.ogg` | 0.63 | boss |
+| `crab_tantrum_icy` | Crab Tantrum Helado | `bosses/crab_tantrum_icy_intro.ogg` + `bosses/crab_tantrum_icy_loop.ogg` | 0.63 | boss |
+| `crab_tantrum_gloomy` | Crab Tantrum Lúgubre | `bosses/crab_tantrum_gloomy_intro.ogg` + `bosses/crab_tantrum_gloomy_loop.ogg` | 0.7 | boss |
+| `snowball_boss` | La Gran Bola | `bosses/snowball_boss_intro.ogg` + `bosses/snowball_boss_loop.ogg` | 0.67 | boss |
+| `mirror_chase` | ¡Corre! | `bosses/mirror_chase_intro.ogg` + `bosses/mirror_chase_loop.ogg` | 0.55 | level, boss |
+| `snowball_verity` | ¿La Gran Bola? | `bosses/snowball_verity_intro.ogg` + `bosses/snowball_verity_loop.ogg` | 0.67 | boss |
+| `mirror_boss` | El Espejo | `bosses/mirror_boss_intro.ogg` + `bosses/mirror_boss_loop.ogg` | 0.63 | boss |
+| `resaca` | Resaca | `bosses/resaca_intro.ogg` + `bosses/resaca_loop.ogg` | 0.67 | boss |
+| `polilla` | La Polilla | `bosses/polilla_intro.ogg` + `bosses/polilla_loop.ogg` | 0.69 | boss |
+| `templo` | El Templo | `bosses/templo_intro.ogg` + `bosses/templo_loop.ogg` | 0.46 | boss |
+| `obsidiana` | Obsidiana | `bosses/obsidiana_intro.ogg` + `bosses/obsidiana_loop.ogg` | 0.66 | boss |
+| `reina` | Raíces | `bosses/reina_intro.ogg` + `bosses/reina_loop.ogg` | 0.63 | boss |
+| `tifon` | Vendaval | `bosses/tifon_intro.ogg` + `bosses/tifon_loop.ogg` | 0.67 | boss |
+| `tuffi` | Tuffi | `bosses/tuffi_intro.ogg` + `bosses/tuffi_loop.ogg` | 0.64 | boss |
 | `energyfalls` | Energy Falls | `bosses/energyfalls_intro.ogg` + `bosses/energyfalls_loop.ogg` | 0.63 | boss |
-| `groove` | El Groove (jefe secreto) | `bosses/groove_intro.ogg` + `bosses/groove_loop.ogg` | 0.49 | boss |
-| `crab_mashup` | Mega Mashup de los Cangrejos (evento) | `bosses/crab_mashup_intro.ogg` + `bosses/crab_mashup_loop.ogg` | 0.5 | boss |
-| `menus` | Menús | `menus/menus.ogg` | 0.93 |  |
-| `flappy` | Aleteo (modo Flappy) | `flappy/flappy_intro.ogg` + `flappy/flappy_loop.ogg` | 0.7 | level |
-| `map_pradera` | Rumbo a las islas (Pradera) | `map/map_pradera.ogg` | 0.71 |  |
-| `map_costa` | Rumbo a las islas (Costa) | `map/map_costa.ogg` | 0.71 |  |
-| `map_fortaleza` | Rumbo a las islas (Fortaleza) | `map/map_fortaleza.ogg` | 0.71 |  |
-| `map_nieve` | Rumbo a las islas (Montañas Heladas) | `map/map_nieve.ogg` | 0.75 |  |
-| `map_costa_helada` | Rumbo a las islas (Costa Helada) | `map/map_costa_helada.ogg` | 0.76 |  |
-| `map_cuevas` | Rumbo a las islas (Cuevas) | `map/map_cuevas.ogg` | 0.77 |  |
-| `map_final` | Rumbo a las islas (Volcán) | `map/map_final.ogg` | 0.71 |  |
-| `map_jungla` | Rumbo a las islas (Jungla) | `map/map_jungla.ogg` | 0.71 |  |
-| `map_flappy` | Cielo abierto (mapa Flappy) | `map/map_flappy.ogg` | 0.71 |  |
-| `story_intro` | Historia: intro (cinemática) | `story/story_intro.ogg` | 0.9 | plays once |
-| `story_ending` | Historia: final (cinemática) | `story/story_ending.ogg` | 0.89 | plays once |
-| `story_chase` | Historia: la emboscada (cinemática) | `story/story_chase.ogg` | 0.9 | plays once |
-| `story_lair` | Historia: la guarida (cinemática) | `story/story_lair.ogg` | 0.9 | plays once |
-| `story_credits` | Créditos (popurrí de la banda sonora) | `story/story_credits.ogg` | 0.96 | plays once |
-| `victory` | Victoria (resultados) | `jingles/victory_intro.ogg` + `jingles/victory_loop.ogg` | 0.8 |  |
+| `groove` | El Groove | `bosses/groove_intro.ogg` + `bosses/groove_loop.ogg` | 0.49 | boss |
+| `crab_mashup` | Mashup de Cangrejos | `bosses/crab_mashup_intro.ogg` + `bosses/crab_mashup_loop.ogg` | 0.5 | boss |
+| `menus` | Tema Principal | `menus/menus.ogg` | 0.93 |  |
+| `flappy` | Aleteo | `flappy/flappy_intro.ogg` + `flappy/flappy_loop.ogg` | 0.7 | level |
+| `map_pradera` | Rumbo a la Pradera | `map/map_pradera.ogg` | 0.71 |  |
+| `map_costa` | Rumbo a la Costa | `map/map_costa.ogg` | 0.71 |  |
+| `map_fortaleza` | Rumbo a la Fortaleza | `map/map_fortaleza.ogg` | 0.71 |  |
+| `map_nieve` | Rumbo a las Montañas Heladas | `map/map_nieve.ogg` | 0.75 |  |
+| `map_costa_helada` | Rumbo a la Costa Helada | `map/map_costa_helada.ogg` | 0.76 |  |
+| `map_cuevas` | Rumbo a las Cuevas | `map/map_cuevas.ogg` | 0.77 |  |
+| `map_final` | Rumbo al Volcán | `map/map_final.ogg` | 0.71 |  |
+| `map_jungla` | Rumbo a la Jungla | `map/map_jungla.ogg` | 0.71 |  |
+| `map_flappy` | Cielo Abierto | `map/map_flappy.ogg` | 0.71 |  |
+| `story_intro` | Érase una Vez | `story/story_intro.ogg` | 0.9 | plays once |
+| `story_ending` | El Final del Viaje | `story/story_ending.ogg` | 0.89 | plays once |
+| `story_chase` | La Emboscada | `story/story_chase.ogg` | 0.9 | plays once |
+| `story_lair` | La Guarida | `story/story_lair.ogg` | 0.9 | plays once |
+| `story_credits` | Gracias por Jugar | `story/story_credits.ogg` | 0.96 | plays once |
+| `victory` | Victoria | `jingles/victory_intro.ogg` + `jingles/victory_loop.ogg` | 0.8 |  |
 
 ## Aliases (old ids that still resolve)
 
