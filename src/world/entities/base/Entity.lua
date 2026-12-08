@@ -63,6 +63,7 @@ end
 local Push = require 'src/world/systems/Push'
 local Carry = require 'src/world/systems/Carry'
 local HardLaunch = require 'src/world/systems/HardLaunch'
+local Gravity = require 'src/world/systems/Gravity'
 local FreeFlight
 local function randRange(a, b)
     return a + math.random() * (b - a)
@@ -227,7 +228,7 @@ function Entity:updateCommonStates(dt, level)
         -- Lanzada por un trampolín: vuela hasta aterrizar
         self.deadTimer = self.deadTimer + dt
         local vx = self.vx
-        self.vy = self.vy + ADV_GRAVITY * dt
+        self:applyGravity(level, dt)
         local vy0 = self.vy
         self:moveAndCollide(level, vx * dt, self.vy * dt)
         if self.state ~= 'launched' then return true end     -- (otro trampolín la relanzó)
@@ -256,7 +257,7 @@ function Entity:updateCommonStates(dt, level)
         -- flotan: freezeFloats) y no hace nada; deadTimer = lo que le queda
         self.deadTimer = self.deadTimer - dt
         if not self.freezeFloats then
-            self.vy = self.vy + ADV_GRAVITY * dt
+            self:applyGravity(level, dt)
             self:moveAndCollide(level, 0, self.vy * dt)
             if self:fellOut(level) then self.alive = false; return true end
         end
@@ -273,8 +274,7 @@ function Entity:updateCommonStates(dt, level)
             self:moveAndCollide(level, vx * dt, 0)
             if self.moving then self:animateWalk(dt) end       -- (en el aire sigue pataleando)
         else
-            local gravDir = self.flipped and -1 or 1
-            self.vy = self.vy + ADV_GRAVITY * dt * gravDir
+            self:applyGravity(level, dt, nil, nil, self.flipped and -1 or 1)
             self:moveAndCollide(level, vx * dt, self.vy * dt)
         end
         if self.vx ~= vx then self.vx = 0 end          -- chocó con una pared
@@ -292,7 +292,7 @@ function Entity:updateCommonStates(dt, level)
     elseif st == 'skyfall' then
         -- Cae del cielo (Entity:dropFromSky; las comidas y vidas de los jefes en Extremo): despacio, sin que lo
         -- empuje nada, hasta posarse; luego sigue en su estado de siempre (un volador se queda ahí flotando)
-        self.vy = math.min(self.vy + ADV_GRAVITY * SKYFALL_G * dt, SKYFALL_MAX)
+        self:applyGravity(level, dt, SKYFALL_MAX, SKYFALL_G)
         self:moveAndCollide(level, 0, self.vy * dt)
         if self.onGround then
             self.vy, self.state = 0, self.skyRest or 'idle'
@@ -313,7 +313,7 @@ function Entity:updateCommonStates(dt, level)
         end
         return true
     elseif st == 'drop_fall' then
-        self.vy = self.vy + ADV_GRAVITY * dt
+        self:applyGravity(level, dt)
         self:moveAndCollide(level, 0, self.vy * dt)
         if self.onGround then
             self.dropped = true
@@ -1011,9 +1011,25 @@ function Entity:fall(level, dt, vx)
         if vx and vx ~= 0 then self:moveAndCollide(level, vx * dt, 0) end
         return
     end
-    local gravDir = self.flipped and -1 or 1
-    self.vy = self.vy + ADV_GRAVITY * dt * gravDir
+    self:applyGravity(level, dt, nil, nil, self.flipped and -1 or 1)
     self:moveAndCollide(level, (vx or 0) * dt, self.vy * dt)
+end
+
+-- LA GRAVEDAD de esta entidad (px/s²) donde está: systems/Gravity (las zonas de gravedad la cambian). Los jefes y sus
+-- ataques no (el usuario): ADV_GRAVITY siempre. Las fórmulas de los saltos la leen de aquí
+function Entity:gravity(level)
+    if self.def and self.def.boss then return ADV_GRAVITY end
+    return Gravity.g(level or self.levelRef, self.x, self.y)
+end
+
+-- Aplica un paso de gravedad a vy: × `mult` (opcional), hacia `dir` (1 abajo, por defecto; -1 = hacia el techo, boca
+-- abajo) y, cayendo, sin pasar de `cap` (px/s, opcional; en gravedad baja, como mucho Gravity.LOW_FALL_MAX)
+function Entity:applyGravity(level, dt, cap, mult, dir)
+    local g = self:gravity(level)
+    dir = dir or 1
+    self.vy = (self.vy or 0) + g * dt * (mult or 1) * dir
+    local mx = Gravity.fallMax(cap, g / ADV_GRAVITY)
+    if mx and self.vy * dir > mx then self.vy = mx * dir end
 end
 
 function Entity:startIdle()
@@ -1063,7 +1079,7 @@ function Entity:update(dt, level)
     elseif self.state == 'dead_fling' then
         -- Despedida girando (le rompieron el bloque de debajo): vuela sin chocar
         self.deadTimer = self.deadTimer + dt
-        self.vy = self.vy + ADV_GRAVITY * dt
+        self:applyGravity(level, dt)
         self.x, self.y = self.x + self.vx * dt, self.y + self.vy * dt
         if self.deadTimer >= FLING_T then self:finishDeath() end
         return
@@ -1135,8 +1151,7 @@ function Entity:update(dt, level)
         -- ruta, bordes, pinchos u otra entidad a los dos lados): se queda
         -- quieto EN REPOSO (idle) en vez de girarse cada fotograma o quedarse
         -- con un cuadro de andar; vuelve a andar en cuanto tenga sitio
-        local gravDir = self.flipped and -1 or 1
-        self.vy = self.vy + ADV_GRAVITY * dt * gravDir
+        self:applyGravity(level, dt, nil, nil, self.flipped and -1 or 1)
         if self.moving and self.onGround and self:isBoxedIn(level) then
             -- (no intenta andar: pasa al reposo y se queda en él hasta tener sitio;
             -- el estado 'idle' viaja en las instantáneas, así online se ve igual)

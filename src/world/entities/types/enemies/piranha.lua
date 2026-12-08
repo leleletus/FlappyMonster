@@ -105,7 +105,7 @@ function Piranha:rebound(pa)
     if math.abs(self.vx or 0) > 4 then dir = (self.vx > 0) and -1 or 1
     else dir = (self.x >= pa.x) and 1 or -1 end
     local level = self.levelRef
-    local g, vy = ADV_GRAVITY, -REB_VY
+    local g, vy = self:gravity(level), -REB_VY
     local y0 = self.leapY or (self.y + TILE_PX)
     -- (cuándo vuelve a la altura de la que saltó: y + vy·t + g·t²/2 = y0)
     local dy = math.max(0, y0 - self.y)
@@ -163,7 +163,7 @@ end
 
 -- ── Update ────────────────────────────────────────────────────────────────────
 function Piranha:startLeap(level, pa)
-    local g, T = ADV_GRAVITY, TILE_PX
+    local g, T = self:gravity(level), TILE_PX
     local H = math.max(LEAP_MIN_H * T, math.min(self.y - pa.y + 24, (LEAP_MAX + 0.5) * T))
     self.vy = -math.sqrt(2 * g * H)
     self.apexT = -self.vy / g
@@ -266,7 +266,7 @@ function Piranha:updateCustom(dt, level)
 
     elseif AIR[st] then                                         -- (saltando, o rebotando tras morder)
         local vx = self.vx
-        self.vy = self.vy + ADV_GRAVITY * dt
+        self:applyGravity(level, dt)
         local x0 = self.x
         self:moveAndCollide(level, vx * dt, self.vy * dt)
         self.vx = vx
@@ -298,7 +298,7 @@ function Piranha:onDead(dt)
         self.vy = 0
         if self.y - self.outerH / 2 > s + 2 then self.y = self.y - FLOAT_V * dt end
     else
-        self.vy = math.min((self.vy or 0) + ADV_GRAVITY * dt, 900)
+        self:applyGravity(level, dt, 900)
         self:moveAndCollide(level, 0, self.vy * dt)
     end
 end

@@ -235,7 +235,7 @@ end
 function Ice:updateDrop(dt, level)
     if self.cover ~= 'snow' or self.state ~= 'drop_fall' then return Crabby.updateDrop(self, dt, level) end
     self.deadTimer = self.deadTimer + dt
-    self.vy = math.min(self.vy + ADV_GRAVITY * dt, 1300)
+    self:applyGravity(level, dt, 1300)
     local b0 = self.y + self.sprH / 2
     self.y = self.y + self.vy * dt
     local b1 = self.y + self.sprH / 2

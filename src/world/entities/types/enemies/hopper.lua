@@ -169,7 +169,7 @@ function Hopper:safeDx(level, dx, top)
 end
 
 function Hopper:startHop(level)
-    local T, g = TILE_PX, ADV_GRAVITY
+    local T, g = TILE_PX, self:gravity(level)
     local gx, gy = self:goal(level)
     local pa = gx ~= nil
     local maxD = (self.props.jumpDist or 4.5) * T
@@ -244,7 +244,7 @@ function Hopper:updateCustom(dt, level)
     elseif st == 'hop' then
         self.deadTimer = self.deadTimer + dt
         local vx = self.vx
-        self.vy = self.vy + ADV_GRAVITY * dt
+        self:applyGravity(level, dt)
         local x0 = self.x
         self:moveAndCollide(level, vx * dt, self.vy * dt)
         if self.state ~= 'hop' then return true end                  -- (un trampolín lo lanzó)

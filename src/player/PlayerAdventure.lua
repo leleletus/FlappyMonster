@@ -5,6 +5,7 @@ local DeadEyes = require 'src/player/DeadEyes'
 local Tiles = require 'src/world/tiles/Tiles'
 local Floods = require 'src/world/systems/Floods'
 local Push = require 'src/world/systems/Push'
+local Gravity = require 'src/world/systems/Gravity'
 local HardLaunch = require 'src/world/systems/HardLaunch'
 local PlayerAdventure = Class:new()
 local P = {}        -- locales de archivo que comparten las partes (ver abajo "Partes")
@@ -660,7 +661,8 @@ function PlayerAdventure:_update(dt, level)
     local liq    = self.inWater and self.liquid or nil
     local ground = (self.onGround and self.groundDef) and self.groundDef.mat or nil
     local speedM = liq and liq.speedMult   or 1.0
-    local gravM  = liq and liq.gravityMult or 1.0
+    local gravK  = Gravity.k(level, self.x, self.y)          -- (las zonas de gravedad: systems/Gravity)
+    local gravM  = (liq and liq.gravityMult or 1.0) * gravK
     local fric   = self.onGround and ADV_FRICTION * (ground and ground.friction or 1) or ADV_AIR_FRIC
     local walkM  = ground and ground.speedMult or 1
     local convey = ground and ground.conveyor  or 0
@@ -672,6 +674,8 @@ function PlayerAdventure:_update(dt, level)
         self.vx = self.vx + (moveX*ADV_MOVE_SPD*moveK(self)*speedM*walkM*(self.speedMult or 1) - self.vx)*fric*dt
     end
     self.vy = self.vy + ADV_GRAVITY*gravM*dt
+    local fallMax = Gravity.fallMax(nil, gravK)              -- (en gravedad baja cae flotando)
+    if fallMax and self.vy > fallMax then self.vy = fallMax end
     if liq then self.vy=self.vy+(-self.vy*liq.drag*dt) end
 
     -- (resaca: el agua que baja arrastra hacia un lado — Floods.currentAt; igual en la predicción online)

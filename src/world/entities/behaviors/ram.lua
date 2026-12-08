@@ -66,7 +66,7 @@ return {
             if t >= cfg.windup then
                 -- salta lo justo: bajito si está a su altura (cruza un hueco corto), más si está en una repisa más alta
                 local h = math.max(cfg.hop * T, (e.ramRise or 0) > T * 0.4 and (e.ramRise + T * 0.6) or 0)
-                e.vx, e.vy = dir * cfg.speed, (h > 0) and -math.sqrt(2 * ADV_GRAVITY * h) or 0
+                e.vx, e.vy = dir * cfg.speed, (h > 0) and -math.sqrt(2 * e:gravity(level) * h) or 0
                 e.onGround = false
                 e.ramX0, e.ramSwept = e.x, {}
                 e.ramSpeed, e.ramBrake, e.ramFell = cfg.speed, nil, nil
@@ -82,7 +82,8 @@ return {
                 if d then
                     local x = e.x + dir * (e.outerW / 2 + d + 8)
                     -- (¿suelo a su altura al otro lado, al alcance del salto con que cruza huecos? — mirado DESDE el borde —)
-                    local reach = cfg.speed * 2 * math.sqrt(2 * ADV_GRAVITY * GAP_H * T) / ADV_GRAVITY - e.outerW * 0.5 - 8
+                    local g = e:gravity(level)
+                    local reach = cfg.speed * 2 * math.sqrt(2 * g * GAP_H * T) / g - e.outerW * 0.5 - 8
                     local gap = e:landingFrom(level, dir, x, reach)
                     if not gap and not e:dropBelow(level, x, CLIFF * T) then e.ramBrake = true end
                 end
@@ -102,8 +103,9 @@ return {
             if e.onGround and not e:groundAhead(level, dir) and not e.ramBrake then
                 -- en un BORDE: si al otro lado hay suelo a su altura al alcance de un salto, lo cruza; si no, sigue rodando
                 -- y baja (un escalón o una plataforma de más abajo)
-                local vy = math.sqrt(2 * ADV_GRAVITY * GAP_H * T)
-                local reach = cfg.speed * 2 * vy / ADV_GRAVITY - e.outerW * 0.5 - 8
+                local g = e:gravity(level)
+                local vy = math.sqrt(2 * g * GAP_H * T)
+                local reach = cfg.speed * 2 * vy / g - e.outerW * 0.5 - 8
                 if e:landingAhead(level, dir, reach) then
                     e.vy, e.onGround = -vy, false
                     e.ramJump = true

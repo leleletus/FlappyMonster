@@ -292,7 +292,7 @@ function Gloomy:startLeap(level, tx, ty)
     local dx, dy = tx - self.x, ty - self.y
     self:releaseCrawl()
     self.vx = dx / LEAP_T
-    self.vy = dy / LEAP_T - ADV_GRAVITY * LEAP_T / 2
+    self.vy = dy / LEAP_T - self:gravity(level) * LEAP_T / 2
     self.facing = (dx >= 0) and 1 or -1
     self.onGround = false
     self:setMode('leap')
@@ -322,7 +322,7 @@ function Gloomy:updateCustom(dt, level)
     if st == 'leap' or not self.cattached then
         self.turnT = nil
         self.flipped = false
-        self.vy = math.min(self.vy + ADV_GRAVITY * dt, 1400)
+        self:applyGravity(level, dt, 1400)
         local vx = self.vx
         self:moveAndCollide(level, vx * dt, self.vy * dt)
         local hitWall = st == 'leap' and self.vx ~= vx

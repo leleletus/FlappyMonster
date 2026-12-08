@@ -64,7 +64,8 @@ function SpikeFall:updateCustom(dt, level)
         local warn = (self.warnFor and self.warnFor > 0) and self.warnFor or self.props.fallDelay
         if self.deadTimer >= warn then self.state, self.deadTimer, self.vy = 'falling', 0, 0 end
     elseif st == 'falling' then
-        self.vy = math.min(self.vy + ADV_GRAVITY * 1.2 * (self.props.fallSpeed or 1) * dt, 1400 * (self.props.fallSpeed or 1))
+        local fs = self.props.fallSpeed or 1
+        self:applyGravity(level, dt, 1400 * fs, 1.2 * fs)
         local ny = self.y + self.vy * dt
         local tipY = ny + self.outerH / 2
         local t, face = level:landingCross(self.x, self.y + self.outerH / 2, tipY)
@@ -81,7 +82,7 @@ function SpikeFall:updateCustom(dt, level)
     elseif st == 'bonked' then
         -- Rebotó en un CASCO (onHeadBonk): sale despedido girando como la muerte de los enemigos (sin morir) y luego
         -- desaparece y vuelve a salir del techo como siempre
-        self.vy = self.vy + ADV_GRAVITY * dt
+        self:applyGravity(level, dt)
         self.x, self.y = self.x + self.vx * dt, self.y + self.vy * dt
         if self.deadTimer >= Entity.FLING_T * 0.6 then
             self.x, self.vx, self.vy = self.home.x, 0, 0

@@ -3151,6 +3151,152 @@ function cases.burbujas_seco()
         tostring(dry), tostring(above), tostring(inWy < 0), tostring(follows), top0 or -1, top1 or -1))
 end
 
+-- ── ZONAS DE GRAVEDAD (2026-12-08, docs/design/new-objects-2026-12.md § 4) ────────────────────────────────────
+local GRAV_CRAB_STEPS, GRAV_BOX_STEPS = 39, 38    -- (medidos con el código de antes de centralizar la gravedad)
+-- Pasos (a 60/s) hasta que una entidad soltada en (col, row) toca el suelo
+local function landSteps(kind, gz)
+    local level, es = room(12, 10, {}, { { type = kind, col = 6, row = 4 } })
+    level.gravityZones = gz
+    local e = es[1]
+    e.onGround = false
+    for n = 1, 600 do
+        sim(level, {}, es, 1 / 60)
+        if e.onGround then return n end
+    end
+    return -1
+end
+
+-- Gravedad centralizada (systems/Gravity): sin zonas, todo cae igual que antes (pasos medidos antes del cambio);
+-- dentro de una zona, la multiplica; un jefe no
+function cases.gravedad_base()
+    local ok, Gravity = pcall(require, 'src/world/systems/Gravity')
+    local crab, box = landSteps('crabby'), landSteps('box')
+    if not ok then check('gravedad_base', false, ('falta src/world/systems/Gravity (caída Crabby %d, Caja %d)'):format(crab, box)); return end
+    local level, es = room(12, 10, {}, { { type = 'crabby', col = 6, row = 4 }, { type = 'gianthopper', col = 3, row = 8 } })
+    local none = Gravity.k(level, 300, 300) == 1 and Gravity.g(level, 300, 300) == ADV_GRAVITY
+    level.gravityZones = { { x0 = 0, y0 = 0, x1 = 1e6, y1 = 1e6, k = 0.5, kind = 'low' } }
+    local half = Gravity.k(level, 300, 300) == 0.5 and es[1]:gravity(level) == ADV_GRAVITY * 0.5
+    local boss = es[2]:gravity(level) == ADV_GRAVITY
+    local same = crab == GRAV_CRAB_STEPS and box == GRAV_BOX_STEPS
+    check('gravedad_base', none and half and boss and same,
+        ('sin zonas k=1=%s · en zona 0,5=%s · jefe sin cambio=%s · caída Crabby %d (%d), Caja %d (%d)'):format(
+        tostring(none), tostring(half), tostring(boss), crab, GRAV_CRAB_STEPS, box, GRAV_BOX_STEPS))
+end
+
+-- Una zona de gravedad que cubre la sala entera (o desde la columna `c0`)
+local function gzone(kind, W, H, c0, power)
+    return { type = 'gravityzone', col = c0 or 1, row = 1, props = { kind = kind, power = power, corner = { col = W, row = H } } }
+end
+-- Altura (px) que suben los pies con un salto mantenido (y otro en el punto más alto si `double`)
+local function jumpRise(kind, double)
+    local level = room(12, 24, {}, kind and { gzone(kind, 12, 24) } or {})
+    local pa = playerAt(level, 6, 23)
+    local y0, minY, again = pa.y, pa.y, false
+    clear()
+    stub.state.jump_pressed, stub.state.jump = true, true
+    for _ = 1, 240 do
+        pa:update(1 / 60, level)
+        if double and not again and pa.vy >= 0 then again = true; stub.state.jump_pressed = true end
+        minY = math.min(minY, pa.y)
+    end
+    clear()
+    return y0 - minY, level
+end
+
+-- Saltos: baja ≥ 180 px (≈ 3 casillas), doble ≥ 300; alta entre 64 y 80 px (un bloque, justo) y se sube a él
+function cases.gravedad_salto()
+    local normal, lv = jumpRise(nil)
+    local low, lvLow = jumpRise('low')
+    local high = jumpRise('high')
+    local low2 = jumpRise('low', true)
+    local built = lvLow.gravityZones and #lvLow.gravityZones == 1 and lvLow.gravityZones[1].k == 0.5
+    -- en una zona alta, andando hacia un bloque de 1 casilla y saltando: acaba encima
+    local level = room(14, 16, { { 9, 15, 'solid' }, { 10, 15, 'solid' }, { 11, 15, 'solid' } }, { gzone('high', 14, 16) })
+    local pa = playerAt(level, 6, 15)
+    clear(); stub.state.right = true
+    for f = 1, 150 do
+        if f == 28 then stub.state.jump_pressed, stub.state.jump = true, true end
+        pa:update(1 / 60, level)
+    end
+    clear()
+    for _ = 1, 30 do pa:update(1 / 60, level) end
+    local onTop = pa.onGround and pa.y < 14 * T
+    check('gravedad_salto', built and math.abs(normal - 100) < 12 and low >= 180 and low2 >= 300 and high >= 64 and high <= 80 and onTop,
+        ('zona construida=%s · sube normal %.0f · baja %.0f (≥180), doble %.0f (≥300) · alta %.0f (64..80) · sube al bloque=%s'):format(
+        tostring(built), normal, low, low2, high, tostring(onTop)))
+end
+
+-- Entidades: caen más despacio en la baja (tope 520 px/s) y más deprisa en la alta; el Saltarín en una alta acaba en
+-- el suelo; un jefe no cambia
+function cases.gravedad_entidades()
+    local Gravity = require 'src/world/systems/Gravity'
+    local function zoneList(kind) return Gravity.build({ gzone(kind, 12, 10) }) end
+    local cN, cL, cH = landSteps('crabby'), landSteps('crabby', zoneList('low')), landSteps('crabby', zoneList('high'))
+    local bN, bL, bH = landSteps('box'), landSteps('box', zoneList('low')), landSteps('box', zoneList('high'))
+    -- tope de caída en la baja: una caja que cae 20 casillas
+    local level, es = room(8, 30, {}, { { type = 'box', col = 4, row = 2 }, gzone('low', 8, 30) })
+    local box, maxV = es[1], 0
+    sim(level, {}, es, 4, function() maxV = math.max(maxV, box.vy or 0) end)
+    -- el Saltarín en una zona alta salta hacia el jugador y acaba de pie, dentro de la sala
+    local lh, eh = room(16, 10, { { 9, 8, 'solid' } }, { { type = 'hopper', col = 4, row = 9 }, gzone('high', 16, 10) })
+    local pa = playerAt(lh, 12, 9)
+    pa.invT = 99
+    sim(lh, { pa }, eh, 6)
+    local hop = eh[1]
+    local hopOk = hop.alive and hop.y > T and hop.y < 9 * T and hop.x > T and hop.x < 15 * T
+    for _ = 1, 120 do if hop.onGround then break end; sim(lh, { pa }, eh, 1 / 60) end
+    hopOk = hopOk and hop.onGround
+    -- un jefe dentro de una zona: la de siempre
+    local lb, ebs = room(12, 10, {}, { { type = 'gianthopper', col = 6, row = 8 }, gzone('low', 12, 10) })
+    local boss = ebs[1]:gravity(lb) == ADV_GRAVITY
+    local ok = cL >= cN * 1.3 and cH <= cN * 0.9 and bL >= bN * 1.3 and bH <= bN * 0.9 and maxV <= 520 + 1 and hopOk and boss
+    check('gravedad_entidades', ok,
+        ('caída Crabby %d / baja %d / alta %d · Caja %d / %d / %d · tope en baja %.0f (≤520) · Saltarín en alta de pie=%s · jefe igual=%s'):format(
+        cN, cL, cH, bN, bL, bH, maxV, tostring(hopOk), tostring(boss)))
+end
+
+-- Cruzar el borde de una zona saltando: la caída se curva, sin saltos bruscos de vy
+function cases.gravedad_borde()
+    local level = room(20, 16, {}, { gzone('high', 20, 16, 9) })
+    local pa = playerAt(level, 5, 15)
+    clear(); stub.state.right = true
+    local prev, worst, crossed, n = nil, 0, false, 0
+    for f = 1, 120 do
+        if f == 10 then stub.state.jump_pressed, stub.state.jump = true, true end
+        pa:update(1 / 60, level)
+        if f > 12 and not pa.onGround then
+            if prev then worst = math.max(worst, math.abs(pa.vy - prev)) end
+            prev = pa.vy
+            n = n + 1
+            if pa.x > 8 * T then crossed = true end
+        else
+            prev = nil
+        end
+    end
+    clear()
+    local lim = ADV_GRAVITY * 1.44 / 60 + 1
+    check('gravedad_borde', crossed and n > 10 and worst <= lim,
+        ('cruzó saltando=%s (%d pasos en el aire) · mayor cambio de vy por paso %.1f (≤ %.1f)'):format(tostring(crossed), n, worst, lim))
+end
+
+-- En el agua dentro de una zona baja se hunde más despacio que en el agua de fuera
+function cases.gravedad_agua()
+    local function sink(kind)
+        local put = {}
+        for r = 3, 15 do for c = 2, 11 do put[#put + 1] = { c, r, 'water' } end end
+        local level = room(12, 16, put, kind and { gzone(kind, 12, 16) } or {})
+        local pa = PlayerAdventure:new(6 * T, 4 * T)
+        level.players = { pa }
+        clear()
+        local y0 = pa.y
+        for _ = 1, 45 do pa:update(1 / 60, level) end
+        return pa.y - y0
+    end
+    local out, low = sink(nil), sink('low')
+    check('gravedad_agua', out > 4 and low < out * 0.8,
+        ('se hunde en 0,75 s: fuera %.0f px, en zona baja %.0f px (< 80 %%)'):format(out, low))
+end
+
 -- ── BOTÓN TEMPORIZADOR (2026-12-07, docs/design/new-objects-2026-12.md § 3) ────────────────────────────────────
 local TimerSwitch = require 'src/world/systems/TimerSwitch'
 -- Lo que hacen AdventureState y el servidor en cada paso: la cuenta atrás y coger estrellas
@@ -5671,7 +5817,7 @@ function love.load()
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto',
                          'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'tapa_base', 'manzana', 'meta',
                          'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'lava', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
-                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
+                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
                          'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_come', 'planta_bomba',
                          'accesibilidad' }) do   -- (accesibilidad al final: usa el azar y puffer_concave depende del que dejan los de antes)
         if not os.getenv('ONLY') or (',' .. os.getenv('ONLY') .. ','):find(',' .. n .. ',', 1, true) then cases[n]() end

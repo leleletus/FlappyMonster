@@ -181,7 +181,7 @@ function Iceberg:updateCustom(dt, level)
     else
         if self.state ~= 'sunk' then self.state = 'ground' end
         self.sinkT, self.riseT, self.lastSurf = 0, 0, nil
-        self.vy = math.min((self.vy or 0) + ADV_GRAVITY * dt, 1400)
+        self:applyGravity(level, dt, 1400)
     end
 
     -- ── De lado: solo empujado o soplado, con el roce del agua ────────────────

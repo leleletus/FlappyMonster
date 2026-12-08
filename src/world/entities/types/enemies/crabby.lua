@@ -373,7 +373,7 @@ function Crabby:updateDrop(dt, level)
         end
     elseif st == 'drop_fall' then
         -- Cae como un pincho (sigue boca abajo) hasta clavarse en el suelo
-        self.vy = math.min(self.vy + ADV_GRAVITY * dt, 1400)
+        self:applyGravity(level, dt, 1400)
         local tip0 = dropTipY(self)
         self.y = self.y + self.vy * dt
         if self.bonkVx then                          -- (rebotó en un casco: de lado hasta una pared)
@@ -418,7 +418,7 @@ function Crabby:updateDrop(dt, level)
     elseif st == 'drop_getup' then
         self.spikeProgress = math.max(0, 1 - t / GETUP_TIME)
         self.currentImg = self.sk.idle2
-        self.vy = self.vy + ADV_GRAVITY * dt
+        self:applyGravity(level, dt)
         self:moveAndCollide(level, 0, self.vy * dt)
         if self.onGround and t >= GETUP_TIME * 0.6 then
             self.dropped = true

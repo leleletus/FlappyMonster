@@ -27,8 +27,9 @@ return {
             e:fall(level, dt)
             if e.deadTimer >= cfg.windup then
                 -- salto balístico: sube `height` casillas y cae a la distancia del jugador (como mucho `dist`)
-                local vy = -math.sqrt(2 * ADV_GRAVITY * cfg.height * T)
-                local air = 2 * -vy / ADV_GRAVITY
+                local g = e:gravity(level)
+                local vy = -math.sqrt(2 * g * cfg.height * T)
+                local air = 2 * -vy / g
                 local dx = math.max(-cfg.dist * T, math.min(cfg.dist * T, (e.leapTx or e.x) - e.x))
                 e.vx, e.vy, e.onGround, e.leaped = dx / air, vy, false, true
             end

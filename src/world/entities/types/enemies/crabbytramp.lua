@@ -153,7 +153,7 @@ function TC:updateDrop(dt, level)
     self.deadTimer = self.deadTimer + dt
     if st == 'drop_fall' then
         -- Boca abajo con el trampolín por delante
-        self.vy = math.min(self.vy + ADV_GRAVITY * dt, 1300)
+        self:applyGravity(level, dt, 1300)
         local tb0 = self:trampBox()
         local tip0 = tb0.y + tb0.h
         self.y  = self.y + self.vy * dt
@@ -172,7 +172,7 @@ function TC:updateDrop(dt, level)
         if self:fellOut(level) then self.alive = false end
     elseif st == 'drop_bounce' then
         -- Se da la vuelta en el aire y cae de pie; luego recoge el trampolín
-        self.vy = self.vy + ADV_GRAVITY * dt
+        self:applyGravity(level, dt)
         self:moveAndCollide(level, 0, self.vy * dt)
         if self.onGround and self.deadTimer >= FLIP_T * 0.7 then
             self.dropped = true

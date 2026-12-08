@@ -128,7 +128,7 @@ function Core.physics(self, level, dt)
     if self.flying and not self.kicked then
         self.vy = self.vy * math.max(0, 1 - 4 * dt)
     else
-        self.vy = math.min(self.vy + ADV_GRAVITY * dt, 1400)
+        self:applyGravity(level, dt, 1400)
     end
     if self.onGround then self.vx = self.vx * math.max(0, 1 - 7 * dt) end
     local vx = self.vx

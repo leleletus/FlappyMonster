@@ -241,7 +241,7 @@ function Box:updateCustom(dt, level)
     local under = level:bodyAt(self.x, self.y + self.outerH / 2 + 2, self)
     if under and under.moves and self.onGround then carry = under.stepDx or 0 end
     local vx0, vy0, wasGround = self.vx, self.vy, self.onGround
-    self.vy = math.min(self.vy + ADV_GRAVITY * dt, 1400)
+    self:applyGravity(level, dt, 1400)
     if self.onGround then self.vx = self.vx * math.max(0, 1 - self.FRICTION * dt) end
     local vx, f0 = self.vx, self.facing
     self:moveAndCollide(level, vx * dt + carry, self.vy * dt)

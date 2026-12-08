@@ -19,6 +19,7 @@
 
 local Entity      = require 'src/world/entities/base/Entity'
 local SpriteStrip = require 'src/fx/SpriteStrip'
+local Gravity     = require 'src/world/systems/Gravity'
 
 local Mortar = Entity.extend(Entity, {
     debugColor = { 1, 0.45, 0.1 },
@@ -111,7 +112,7 @@ function Mortar:updateFire(dt, level)
             f.scale = math.max(0, 1 - f.burn / math.max(0.05, burnTime))
             if f.burn >= burnTime then gone = true; Entity.emitFx('fire_puff', f.x, f.y) end
         elseif not gone then
-            f.vy = f.vy + ADV_GRAVITY * dt
+            f.vy = f.vy + Gravity.g(level, f.x, f.y) * dt
             local nx = f.x + f.vx * dt
             if level:collisionAt(nx + (f.vx > 0 and r or -r), f.y) then f.vx = 0 else f.x = nx end
             local ny = f.y + f.vy * dt

@@ -100,7 +100,7 @@ function Sled.move(e, level, dt, fric)
         e.hangT, e.vy = e.hangT - dt, 0
     else
         if not e.onGround then e.hangT = 0 end
-        e.vy = e.vy + ADV_GRAVITY * dt
+        e:applyGravity(level, dt)
     end
     local vx0, f = e.vx, e.facing or 1
     local x0, y0, vy0, g0 = e.x, e.y, e.vy, e.onGround

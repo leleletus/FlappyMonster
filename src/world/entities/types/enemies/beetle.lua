@@ -276,7 +276,7 @@ function Beetle:updateCustom(dt, level)
         end
         local x0 = self.x
         self.vx = f * CHARGE_V
-        self.vy = self.vy + ADV_GRAVITY * dt
+        self:applyGravity(level, dt)
         self:moveAndCollide(level, self.vx * dt, self.vy * dt)
         self.facing = f
         local pinned = self:chargeHits(level, f, dt)
@@ -320,7 +320,7 @@ function Beetle:updateCustom(dt, level)
     elseif st == 'onback' or st == 'righting' then
         if self.onGround then self.vx = self.vx * math.max(0, 1 - 8 * dt) end
         local vx0 = self.vx
-        self.vy = self.vy + ADV_GRAVITY * dt
+        self:applyGravity(level, dt)
         local f = self.facing
         self:moveAndCollide(level, self.vx * dt, self.vy * dt)
         self.facing = f
@@ -343,7 +343,7 @@ function Beetle:updateCustom(dt, level)
 
     elseif st == 'thrown' then
         local vx0 = self.vx
-        self.vy = self.vy + ADV_GRAVITY * dt
+        self:applyGravity(level, dt)
         local f = self.facing
         self:moveAndCollide(level, self.vx * dt, self.vy * dt)
         self.facing = f
