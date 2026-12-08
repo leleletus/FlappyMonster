@@ -9,7 +9,9 @@
 --      del servidor, -1 de vida), sin morir;
 --   D. vuelve al CASCO del jugador (objeto `helmet`), lo coge (ARRIBA) y se lo pone (agachado): el estado propio
 --      del servidor lo trae puesto y el objeto desaparece;
---   E. otra vez al pez globo: el pinchazo rompe el casco (helmetBreak) sin quitar vida.
+--   E. otra vez al pez globo: el pinchazo rompe el casco (helmetBreak) sin quitar vida;
+--   F. salta sobre el BOTÓN TEMPORIZADOR: el cliente ve los rompibles convertidos en estrellas, el tiempo (`ts`) y la
+--      música timer_switch; a los 3 s vuelven a ser bloques.
 --
 --   tools/tests/run.sh online_helmet LEVEL=tools/tests/online_helmet/level.json
 io.stdout:setvbuf("no")
@@ -165,11 +167,34 @@ function love.update(dt)
                 check('casco_roto', T.brokeAt ~= nil and T.hpBroke == T.hpE and (heard.helmetBreak or 0) > T.breaks and not pa.dying,
                     ('roto=%s, vida %d→%s, helmetBreak oído=%d→%d'):format(tostring(T.brokeAt ~= nil), T.hpE, tostring(T.hpBroke),
                         T.breaks, heard.helmetBreak or 0))
+                T.phase, T.t4 = 'F', t
+            end
+        elseif T.phase == 'F' then
+            local b = ofType('timerswitch')
+            local lv = st.level
+            if b and not T.jumped then
+                s.right, s.left = b.x > pa.x + 50, b.x < pa.x - 120
+                local stuck = (s.right or s.left) and math.abs(pa.vx or 0) < 20 and (t * 3) % 1 < 0.5   -- (sale del estanque a saltos)
+                if stuck and not T.jumpHeld then s.jump_pressed = true end; T.jumpHeld = stuck; s.jump = stuck
+                if not s.right and not s.left and pa.onGround then s.jump_pressed = true; T.jumped = t; s.right = true end
+            elseif T.jumped and t - T.jumped > 0.25 then s.right = false end
+            if lv.timerSw and not T.onAt then T.onAt = t end
+            if T.onAt and T.tune == nil and t - T.onAt > 0.5 then     -- (los tiles llegan en eventos, el tiempo en la foto)
+                T.tune = Sound.isMusicPlaying('timer_switch')
+                T.stars = lv:getDef(13, 4).name == 'timer_star' and lv:getDef(15, 4).name == 'timer_star'
+            end
+            if (T.onAt and t - T.onAt > 4) or t - T.t4 > 14 then
+                s.right = false
+                check('boton_timer', T.onAt ~= nil and T.stars and T.tune and not lv.timerSw and lv:getDef(14, 4).name == 'breakable'
+                    and ofType('timerswitch') == nil,
+                    ('pulsado=%s · estrellas en el cliente=%s · música del botón=%s · al acabar vuelven los bloques=%s · botón gastado=%s'):format(
+                    tostring(T.onAt ~= nil), tostring(T.stars), tostring(T.tune), tostring(not lv.timerSw and lv:getDef(14, 4).name == 'breakable'),
+                    tostring(ofType('timerswitch') == nil)))
                 finish()
             end
         end
     end
-    if t > 95 then print('tiempo agotado en la fase ' .. T.phase); fails = fails + 1; finish() end
+    if t > 120 then print('tiempo agotado en la fase ' .. T.phase); fails = fails + 1; finish() end
 
     Input = setmetatable({ pressed = stub.pressed, down = stub.down }, { __index = package.loaded['input'] })
     if gStateMachine:_top() then gStateMachine:update(dt) end

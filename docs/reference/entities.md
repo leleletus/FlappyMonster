@@ -100,6 +100,7 @@ and the network use; **Label** is the (Spanish) name in the editor. Own props = 
 | `phaseblock` | Bloques de fase | `types/mechanisms/phaseblock.lua` |  | `corner`: point = … · `phase`: int = 3 · `zone`: int = 0 · `hiddenAs`: enum = empty |
 | `pointarea` | Zona de puntos | `types/mechanisms/pointarea.lua` |  | `corner`: point = … · `points`: int = 1 · `interval`: number = 1 · `contested`: bool = false · `ride`: bool = false |
 | `scale` | Balanza | `types/mechanisms/scale.lua` |  | `span`: number = 5 · `drop`: number = 4 · `travel`: number = 2.5 · `power`: number = 1 |
+| `timerswitch` | Botón temporizador | `types/mechanisms/timerswitch.lua` |  | `time`: number = 10 · `respawn`: number = 5 |
 | `trampoline` | Trampolín (arriba) | `types/mechanisms/trampoline.lua` | variant of `trampoline` | `power`: number = 1.75 · `cooldown`: number = 0.6 · `skin`: enum = auto |
 | `trampoline_down` | Trampolín (abajo) | `types/mechanisms/trampoline.lua` | variant of `trampoline` | `power`: number = 1.75 · `cooldown`: number = 0.6 · `skin`: enum = auto |
 | `trampoline_left` | Trampolín (izquierda) | `types/mechanisms/trampoline.lua` | variant of `trampoline` | `power`: number = 1.75 · `cooldown`: number = 0.6 · `skin`: enum = auto |

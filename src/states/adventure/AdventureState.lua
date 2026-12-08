@@ -24,6 +24,7 @@ local Floods          = require 'src/world/systems/Floods'
 local PointAreas      = require 'src/world/systems/PointAreas'
 local StartCountdown  = require 'src/world/systems/StartCountdown'
 local BeatClock       = require 'src/world/systems/BeatClock'
+local TimerSwitch     = require 'src/world/systems/TimerSwitch'
 local Sim             = require 'src/world/systems/Sim'
 local SceneLayers     = require 'src/world/level/SceneLayers'
 local CameraLook      = require 'src/ui/CameraLook'
@@ -597,6 +598,7 @@ function AdventureState:update(dt)
     -- RELOJ DE COMPÁS de los Bloques Beep (src/world/systems/BeatClock.lua): va con la música, así que corre siempre que
     -- ella suena — también en la tarjeta, la cuenta atrás y el hit-stop — y vuelve a 0 si ella vuelve a empezar
     if self.level.beat then self:_beatStep(dt) end
+    if not self.demo then TimerSwitch.audio(self.level, self) end       -- (la música del Botón temporizador)
     -- HIT-STOP: unos fotogramas congelado tras un golpe fuerte (src/ui/HitStop.lua); la música sigue
     if HitStop.step(dt) and not self.demo then return end
     -- El duelo de ritmo del Cangrejo Groove (lo juega el jugador; el jefe decide el resto)
@@ -881,6 +883,14 @@ function AdventureState:_makeSimHooks()
         end
     end
     h.interactions = function() self:checkEnemyCollisions() end         -- (2ª pasada: lo que se movió alcanza al jugador)
+    h.timerStars = function(pa, got)                                       -- (las estrellas del Botón temporizador)
+        if pa ~= self.player then return end
+        for _, p in ipairs(got) do
+            self.score = self.score + TimerSwitch.SCORE                     -- (no cuentan en stats.stars: el usuario)
+            self:spawnPopup('+' .. TimerSwitch.SCORE .. '!', p[1], p[2] - 30)
+            Sound.play('collect'); Particles.emit('collect', p[1], p[2])
+        end
+    end
     return h
 end
 

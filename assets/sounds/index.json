@@ -94,6 +94,7 @@
     {"id": "icebergSink", "file": "assets/sounds/props/iceberg_sink.wav", "note": "… y se hunde · 0.5.68, no escuchado aún por el usuario"},
     {"id": "windWarn", "file": "assets/sounds/props/wind_warn.wav", "note": "aviso de la Ventisca · 0.5.68, no escuchado aún por el usuario"},
     {"id": "windGust", "file": "assets/sounds/props/wind_gust.wav", "note": "la racha · 0.5.68, no escuchado aún por el usuario"},
+    {"id": "timerPress", "file": "assets/sounds/props/timer_press.wav", "note": "se pulsa el Botón temporizador · 0.5.251, no escuchado aún por el usuario"},
     {"id": "bubblesUp", "file": "assets/sounds/props/bubbles_up.wav", "gain": 0.6, "note": "borboteo de las Burbujas arriba · 0.5.250, no escuchado aún por el usuario"},
     {"id": "bubblesDown", "file": "assets/sounds/props/bubbles_down.wav", "gain": 0.6, "note": "borboteo de las Burbujas abajo · 0.5.250, no escuchado aún por el usuario"},
     {"id": "geyserRumble", "file": "assets/sounds/props/geyser_rumble.wav", "note": "aviso del Géiser · 0.5.68, no escuchado aún por el usuario"},

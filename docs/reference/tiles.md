@@ -70,6 +70,8 @@ Every tile registered in `src/world/tiles/Tiles.lua`. **Id** is stored in the le
 | 66 | `star_window` | Ventana estelar | Terreno | solid | stone | joins `ground` |
 | 67 | `cloud_platform` | Nube traspasable | Plataformas | oneway (drop-through) | snow | partial hitbox |
 | 68 | `crystal_ledge` | Repisa de cristal (traspasable) | Plataformas | oneway (drop-through) | frost_stone | partial hitbox |
+| 69 | `timer_star` | Estrella del botón (de bloque rompible) | Mecanismos | none | default | hidden in editor |
+| 70 | `timer_star_snow` | Estrella del botón (de nieve prensada) | Mecanismos | none | default | hidden in editor |
 
 ## Materials
 

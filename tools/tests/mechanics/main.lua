@@ -20,6 +20,7 @@
 --   casco_cabeza lo que cae en la cabeza rebota (pincho que cae, Crabbies de techo, bomba, Crabby trampolín)
 --   burbujas_sube / burbujas_baja / burbujas_seco  CORRIENTES DE BURBUJAS: suben y sacan del agua, tiran al fondo sin
 --                dar aire, solo dentro del agua y hasta su superficie
+--   boton_timer  BOTÓN TEMPORIZADOR: pulsarlo convierte los rompibles en estrellas un rato; vuelven a su bloque
 --   stomp_fast   Gummy normal: caer rapidísimo encima es pisotón, no muerte
 --   puffer_through el pez globo explora su área (atraviesa bloques) sin salir de ella
 --   puffer_concave área cóncava en L: la recorre entera y nunca sale
@@ -3150,6 +3151,69 @@ function cases.burbujas_seco()
         tostring(dry), tostring(above), tostring(inWy < 0), tostring(follows), top0 or -1, top1 or -1))
 end
 
+-- ── BOTÓN TEMPORIZADOR (2026-12-07, docs/design/new-objects-2026-12.md § 3) ────────────────────────────────────
+local TimerSwitch = require 'src/world/systems/TimerSwitch'
+-- Lo que hacen AdventureState y el servidor en cada paso: la cuenta atrás y coger estrellas
+local function timerSim(level, players, es, secs, each)
+    local got = 0
+    sim(level, players, es, secs, function()
+        TimerSwitch.update(level, 1 / 60)
+        for _, pa in ipairs(players) do got = got + #(TimerSwitch.collect(level, pa) or {}) end
+        if each then each() end
+    end)
+    return got
+end
+
+function cases.boton_timer()
+    -- rompibles en el camino (8: 10, 11 normales; 13 nieve), arriba sin alcanzar (5: 16 normal, 17 nieve) y uno donde
+    -- acabará de pie el jugador (8: 18)
+    local level, es = room(20, 9, { { 10, 8, 'breakable' }, { 11, 8, 'breakable' }, { 13, 8, 'packed_snow' },
+        { 16, 5, 'breakable' }, { 17, 5, 'packed_snow' }, { 18, 8, 'breakable' } },
+        { { type = 'timerswitch', col = 5, row = 8, props = { time = 6 } } })
+    settle(level, es)
+    local b = es[1]
+    local pa = playerAt(level, 3, 8)
+    pa.x, pa.y, pa.vy = b.x, b.y - 2 * T, 0                         -- (le cae encima)
+    clear()
+    timerSim(level, { pa }, es, 0.9)
+    local pressed = TimerSwitch.active(level) and not b.alive
+    local stars = name(level, 10, 8) == 'timer_star' and name(level, 13, 8) == 'timer_star_snow' and name(level, 16, 5) == 'timer_star'
+    -- anda hacia la derecha por las estrellas hasta el 18
+    stub.state.right = true
+    local got = timerSim(level, { pa }, es, 4, function() if pa.x > 17.6 * T then stub.state.right = false end end)
+    clear()
+    local taken = name(level, 10, 8) == 'empty' and name(level, 11, 8) == 'empty' and name(level, 13, 8) == 'empty'
+    timerSim(level, { pa }, es, 2.5)
+    local back = not TimerSwitch.active(level) and name(level, 16, 5) == 'breakable' and name(level, 17, 5) == 'packed_snow'
+        and name(level, 10, 8) == 'empty'
+    local out = name(level, 18, 8) == 'empty'          -- (el jugador coge lo que toca: dentro de una estrella solo puede
+                                                       --  quedar otra cosa, que sale como de un Bloque ON/OFF)
+    -- ground pound encima: lo pulsa; lanzado no; otro pulsado vuelve a empezar la cuenta
+    local l2, e2 = room(20, 9, { { 10, 8, 'breakable' } }, { { type = 'timerswitch', col = 5, row = 8 }, { type = 'timerswitch', col = 15, row = 8 } })
+    settle(l2, e2)
+    local p2 = playerAt(l2, 3, 8)
+    p2.x, p2.y, p2.vy = e2[1].x, e2[1].y - 3 * T, 0
+    clear(); stub.state.crouch_pressed = true
+    timerSim(l2, { p2 }, e2, 0.8)
+    clear()
+    local pound = TimerSwitch.active(l2) and not e2[1].alive
+    local t1 = l2.timerSw and l2.timerSw.t
+    e2[2]:press()
+    local again = l2.timerSw and l2.timerSw.t > t1 and l2.timerSw.t == l2.timerSw.total
+    local l3, e3 = room(20, 9, { { 10, 8, 'breakable' } }, { { type = 'timerswitch', col = 5, row = 8 } })
+    settle(l3, e3)
+    local p3 = playerAt(l3, 4, 8)
+    p3.x = e3[1].x - T * 0.9
+    clear(); stub.state.grab_pressed = true; timerSim(l3, { p3 }, e3, 0.1); clear()
+    stub.state.grab_pressed = true; timerSim(l3, { p3 }, e3, 0.1); clear()
+    timerSim(l3, { p3 }, e3, 1.5)
+    local thrown = not TimerSwitch.active(l3) and e3[1].alive and e3[1].state == 'rest'
+    check('boton_timer', pressed and stars and got == 4 and taken and back and out and pound and again and thrown,
+        ('saltarle encima lo pulsa y se gasta=%s · rompibles → estrellas=%s · cogidas=%d (4) y huecos=%s · al acabar vuelven las que quedan, '
+         .. 'cada una a su bloque=%s, la que pisó se la llevó=%s · ground pound=%s · otro botón reinicia la cuenta=%s · lanzado no=%s'):format(
+        tostring(pressed), tostring(stars), got, tostring(taken), tostring(back), tostring(out), tostring(pound), tostring(again), tostring(thrown)))
+end
+
 function cases.bomba_reaparece()
     local level, es = room(24, 9, {}, { { type = 'bombobject', col = 8, row = 8, props = { respawn = 1 } } })
     local b = es[1]
@@ -5607,7 +5671,7 @@ function love.load()
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto',
                          'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'tapa_base', 'manzana', 'meta',
                          'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'lava', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
-                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
+                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
                          'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_come', 'planta_bomba',
                          'accesibilidad' }) do   -- (accesibilidad al final: usa el azar y puffer_concave depende del que dejan los de antes)
         if not os.getenv('ONLY') or (',' .. os.getenv('ONLY') .. ','):find(',' .. n .. ',', 1, true) then cases[n]() end

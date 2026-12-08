@@ -359,6 +359,7 @@ PATHS = {
     'map_nieve': 'map/map_nieve', 'map_cuevas': 'map/map_cuevas', 'map_final': 'map/map_final',
     'tutorial': 'worlds/tutorial/tutorial',     # (tutorial.py: el nivel TUTORIAL, intro + bucle)
     'map_jungla': 'map/map_jungla', 'map_costa_helada': 'map/map_costa_helada', 'map_flappy': 'map/map_flappy',
+    'timer_switch': 'jingles/timer_switch',     # (temporizador.py: el Botón temporizador, un bucle corto)
 }
 
 

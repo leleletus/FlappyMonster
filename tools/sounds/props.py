@@ -198,8 +198,16 @@ def bubbles_down():
     swirl = low(noise(0.5), 220) * (0.6 + 0.4 * np.sin(2 * np.pi * 6 * t_(0.5))) * env(n_(0.5), 0.05, 0.3)
     return mix(swirl, *pops)
 
+# ── EL BOTÓN TEMPORIZADOR (2026-12-07) ──
+def timer_press():
+    """Pulsado: clac grave + tres notas que suben (0,45 s)"""
+    clack = band(noise(0.04), 300, 2500) * env(n_(0.04), 0.001, 0.012)
+    notes = [at(sweep(f, f, 0.08, 'sq', 0.25) * env(n_(0.08), 0.002, 0.05) * 0.35, 0.04 + i * 0.09) for i, f in enumerate((523, 659, 784))]
+    return mix(clack, *notes)
+
 
 SOUNDS = {
+    'timer_press': timer_press,
     'bubbles_up': bubbles_up, 'bubbles_down': bubbles_down,
     'wind_warn': wind_warn, 'wind_gust': wind_gust,
     'geyser_rumble': geyser_rumble, 'geyser_burst': geyser_burst, 'steam_hiss': steam_hiss, 'ice_freeze': ice_freeze,

@@ -11,6 +11,7 @@ local Difficulty = require 'src/core/Difficulty'
 local Interactions = require 'src/world/entities/base/Interactions'
 local Carry      = require 'src/world/systems/Carry'
 local PointAreas = require 'src/world/systems/PointAreas'
+local TimerSwitch = require 'src/world/systems/TimerSwitch'
 
 local Sim = {}
 
@@ -66,6 +67,8 @@ end
 --                                    las entidades y las metas. Devolver 'stop' corta el paso (el bonus terminó)
 --   4  Carry.step                    coger / lanzar (level.players)
 --   5  level:update                  ON/OFF pendientes, hielo fino, bloques golpeados, burbujas
+--   5b TimerSwitch                   la cuenta del Botón temporizador y las estrellas que coge cada jugador:
+--                                    h.timerStars(pa, { {x, y}, ... }) (puntos y efectos de cada uno)
 --   6  Sim.stepEntities              las entidades (h.emit: de dónde salen sus sonidos; h.prune: quitar las muertas)
 --   7  h.afterEntities()             (opcional; el servidor: daño de prueba, la historia para compensar el lag)
 --   8  PointAreas.update             zonas de puntos: h.zonePlayers() quién cuenta, h.zonePoints(pa, pts)
@@ -79,6 +82,13 @@ function Sim.step(level, entities, dt, h)
     if h.players() == 'stop' then return false end
     Carry.step(level, level.players or {}, entities)
     level:update(dt)
+    if level.timerSw then
+        TimerSwitch.update(level, dt)
+        for _, pa in ipairs(level.players or {}) do
+            local got = TimerSwitch.collect(level, pa)
+            if got and h.timerStars then h.timerStars(pa, got) end
+        end
+    end
     Sim.stepEntities(level, entities, dt, h.emit, h.prune)
     if h.afterEntities then h.afterEntities() end
     if h.zonePlayers then PointAreas.update(level, dt, h.zonePlayers(), h.zonePoints) end

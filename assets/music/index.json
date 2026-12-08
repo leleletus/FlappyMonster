@@ -90,7 +90,8 @@
     { "id": "story_chase",   "name": "La Emboscada", "file": "story/story_chase.ogg", "loop": false, "level": false, "volume": 0.90 },
     { "id": "story_lair",    "name": "La Guarida",   "file": "story/story_lair.ogg",  "loop": false, "level": false, "volume": 0.90 },
     { "id": "story_credits", "name": "Gracias por Jugar", "file": "story/story_credits.ogg", "loop": false, "level": false, "volume": 0.96 },
-    { "id": "victory",       "name": "Victoria",         "intro": "jingles/victory_intro.ogg", "loop": "jingles/victory_loop.ogg", "level": false, "volume": 0.80 }
+    { "id": "victory",       "name": "Victoria",         "intro": "jingles/victory_intro.ogg", "loop": "jingles/victory_loop.ogg", "level": false, "volume": 0.80 },
+    { "id": "timer_switch",  "name": "¡Corre, Corre!",   "file": "jingles/timer_switch.ogg", "level": false, "volume": 0.72 }
   ],
   "aliases": {
     "classic": "fortaleza_1", "flying_machine": "fortaleza_1", "hidro_city": "costa_1", "labyrinth": "cuevas_1", "dark_cave": "cuevas_oscuras",

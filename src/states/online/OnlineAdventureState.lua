@@ -720,8 +720,10 @@ function OnlineAdventureState:update(dt)
         BeatClock.update(self.level, dt, left)
         BeatClock.audio(self.level, self, dt)
     end
+    require('src/world/systems/TimerSwitch').audio(self.level, self)   -- (la música del Botón temporizador)
     self.musicSyncT = (self.musicSyncT or 0) - dt
-    if self.musicSyncT <= 0 and self.snapBuf and self.snapBuf.clock and not Sound.getLevelMusic() and not self.level.beat then
+    if self.musicSyncT <= 0 and self.snapBuf and self.snapBuf.clock and not Sound.getLevelMusic() and not self.level.beat
+       and not self.timerMusic then                                       -- (sonando la del Botón temporizador, no)
         self.musicSyncT = 1
         local serverNow = (self.snapBuf.clock + NC:getPing() / 2000 / TICK_DT) * TICK_DT
         Sound.syncMusic('level', serverNow)

@@ -443,6 +443,20 @@ local function makeSimHooks(room, sim)
         Sound.play('pointGain')
         S.emitX, S.emitY = nil, nil
     end
+    -- Las estrellas del Botón temporizador (src/world/systems/TimerSwitch.lua): puntos como una estrella
+    h.timerStars = function(pa, got)
+        for _, id in ipairs(room.playerIds) do
+            local ps = sim.playerSims[id]
+            if ps and ps.pa == pa then
+                for _, p in ipairs(got) do
+                    ps.score = ps.score + S.TimerSwitch.SCORE
+                    ps.scoreT = sim.levelTime
+                    pushEvent(sim, { type='pickup', playerId=id, kind='star', delta=S.TimerSwitch.SCORE, x=round(p[1]), y=round(p[2]) })
+                end
+                return
+            end
+        end
+    end
     -- Zonas de jefe: llegada de los jugadores, inicio y fin de la pelea
     h.bosses = function()
         for _, ev in ipairs(sim.bossCtl:update(TICK_DT)) do pushEvent(sim, ev) end

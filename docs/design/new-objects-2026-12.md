@@ -8,7 +8,7 @@ most useful first. Order agreed with the user: **helmet → bubble columns → t
 |---|---|---|
 | 1 | Helmet for the player | **built 0.5.249**, not played yet ([player](../gameplay/player.md#helmet-2026-12-07)) |
 | 2 | Bubble columns (up / down) | **built 0.5.250**, not played ([water-and-floods](../gameplay/water-and-floods.md#bubble-columns-2026-12-07)) |
-| 3 | Timer button | idea |
+| 3 | Timer button | **built 0.5.251**, not played ([tiles-and-blocks](../gameplay/tiles-and-blocks.md#hitting-blocks-breakable-onoff-activators-and-onoff-blocks)) |
 | 4 | Gravity zones (low / high) | idea |
 | 5 | Blast block (POW-like, original name and look) | idea |
 | 6 | Conveyor belts (horizontal + diagonal) | idea |
@@ -81,6 +81,13 @@ and packed snow) **turn into stars** (our coins; stars already give points), and
 into blocks. While it runs, a **simple tune plays that speeds up** as time runs out. Likely reuses the tile `toggle`
 mechanism of ON/OFF blocks (`Level:hitTile`, tile events online). To decide: do stars also turn into blocks, what
 happens to stars picked up (Rule 7: points count only when the level is finished).
+
+### Approved design (the user, 2026-12-07)
+
+Carryable button, pressed by jumping on it or a ground pound, used up; `time` 10 s (3-30) in the editor; every
+breakable block (brick, packed snow) becomes a star, untaken ones return to the same block; +25 points each, not
+counted in the level's stars; the level music pauses for an accelerating original tune; a second press restarts the
+count; online for everyone. **Only blocks → stars** (the user: level stars do not turn into blocks).
 
 ## 4. Gravity zones (the user's words)
 

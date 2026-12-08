@@ -1069,3 +1069,16 @@ The user's verdict is pending.
   galloping triangle at 140; the bonus solo; the boss's slap bass under the pulse lead; the notches (they should be inaudible).
 - **For the levels:** a level using Púlsar, the bonus or the boss must set `"beat": {"period": …}` to its phrase (3.4285714 · 3.8095238 ·
   3.2 s); no level uses them yet.
+
+### `timer_switch` "¡Corre, Corre!" (2026-12-07): the timer button's loop
+
+- **Brief:** a short, catchy, slightly urgent "grab them!" loop for the TIMER BUTTON (blocks turn into stars for N s);
+  the level music pauses while it plays and the game speeds it up (rate 1.0 → ~1.35) as time runs out. In the spirit of
+  a classic timer-switch theme, but ORIGINAL (no quoted melody); different from the `hurry` sound.
+- **Made** (`tools/music/temporizador.py`, composed by a fresh agent): D major, 168 BPM, 4 bars = 5.714 s exact
+  (252 000 samples), one file, seamless fold. Built to survive the speed-up: bass kept in the middle register
+  (G2-F♯3), 70 Hz high-pass, clear 2-and-4 snare, a metallic tick-tock on every beat. No llamada (a 4-bar jingle).
+- **Numbers:** melody 27 notes, 56 % off the beat, 81 % chord tones, 44 % by step, 33 % long; lead + octave 16 % of
+  the energy; −11.6 LUFS file, catalog volume 0.72 (`levels.py`) → −14.5 in game; decoded peak 0.86.
+- **Not listened to.** To judge by ear: whether it feels urgent but not stressful over many loops, and how it sounds
+  at 1.35.

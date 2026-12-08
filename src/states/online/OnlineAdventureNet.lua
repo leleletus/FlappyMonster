@@ -172,6 +172,7 @@ function OnlineAdventureState:_onSnapshot(snap)
     Floods.netApply(self.level, snap.fc, TICK_DT) -- inundaciones controladas (el agua: en su tiempo predicho)
     PointAreas.netApply(self.level, snap.zc)      -- la zona de puntos que se mueve: su reloj
     BeatClock.netApply(self.level, snap.bt, NC:getPing() / 2000)   -- el reloj de compás (Bloques Beep)
+    require('src/world/systems/TimerSwitch').netApply(self.level, snap.ts)   -- el Botón temporizador (parpadeo y música)
     self.modeHud = type(snap.md) == 'table' and snap.md or nil
     -- Modo con tiempo (hud `tl` = centésimas que quedan, p. ej. Rey de la
     -- Colina): el reloj del HUD cuenta hacia atrás hasta este instante
@@ -379,6 +380,9 @@ function OnlineAdventureState:_processEvent(ev)
                 -- (Bloque ON/OFF / Beep que cambia: sin efectos; si se volvió sólido, el jugador predicho sale empujado
                 --  como en el servidor — Level:pushOutOfCell —)
                 if self.level:getDef(c, r).collision == 'solid' and self.localPa then self.level:pushOutOfCell(c, r, { self.localPa }) end
+            elseif ev.k == 'star' then
+                -- (una estrella del Botón temporizador cogida: el efecto; los puntos van en el evento pickup)
+                Particles.emit('collect', (c - 0.5) * TILE_PX, (r - 0.5) * TILE_PX)
             elseif ev.k == 'crack' or ev.k == 'icebreak' then
                 -- Hielo fino que se agrieta / se rompe
                 local x, y = (c - 0.5) * TILE_PX, (r - 1) * TILE_PX + TILE_PX / 4

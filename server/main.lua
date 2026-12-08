@@ -320,6 +320,7 @@ function love.load()
     S.StompChain      = require 'src/world/systems/StompChain'
     S.Floods          = require 'src/world/systems/Floods'
     S.PointAreas      = require 'src/world/systems/PointAreas'
+    S.TimerSwitch     = require 'src/world/systems/TimerSwitch'
     S.Push            = require 'src/world/systems/Push'
     S.Carry           = require 'src/world/systems/Carry'
     S.Difficulty      = require 'src/core/Difficulty'

@@ -100,6 +100,22 @@ if it should exist as a mini block, add it to `SubTiles.KINDS`. Then
   `level.tileAnim`, advanced in `Level:update`): head = hop up, pound = the same hop
   DOWN (0.22 s, 0.22 tile). Online: tile event field `from`.
 
+- **Timer button** (2026-12-07, the user; [design](../design/new-objects-2026-12.md#3-timer-button-the-users-words)):
+  item `timerswitch` ("Botón temporizador", Mecanismos; `entities/types/mechanisms/timerswitch.lua`, art
+  `make_timer_switch.py`, sound `timerPress`). Carried like the small box; pressed by JUMPING ON IT or a GROUND POUND
+  (enemies and throwing it do not); pressed, it is used up for good (state `used`). For `time` s (10, 3-30) every
+  `breakable` tile — the brick and packed snow — becomes a star tile (`timer_star` 69 / `timer_star_snow` 70, one per
+  origin so it goes back to the SAME block; non-solid, drawn as the spinning star, blinking the last 2 s). Touching one
+  takes it: +25 points like a star, NOT counted in the level's stars (story grade); the cell stays empty. When time runs
+  out the untaken ones turn back (`pushOutOfCell` for whatever is inside). Another press while running restarts the
+  count. Only blocks → stars: level stars never become blocks (the user). System `src/world/systems/TimerSwitch.lua`:
+  `activate` / `update` / `collect` run in `Sim.step` (step 5b, hook `h.timerStars(pa, list)` for the points: single
+  player and server), tile changes go through `brokenQueue` (`set`, `star`), the time left travels as `ts`. Music: the
+  level music stops and `timer_switch` ("¡Corre, Corre!", `tools/music/temporizador.py`, a 5.7 s loop) plays, sped up
+  from ×1 to ×1.35 over the last 4 s (on top of the hurry-up rate if it was on); at the end the level music starts again
+  from the top. Tests: `mechanics boton_timer`, `online_helmet` phase F. Built 0.5.251, not played; the music and sound
+  were not listened to.
+
 - **ON/OFF Activators** (`switch_on` 13 / `switch_off` 14, labels "Activador ON/OFF",
   Mecanismos; textures `assets/images/world/tiles/switch_*.png`; fx `switch_hit`, sounds
   switchOn/switchOff). They drive linked activatable entities (floods, Freezers, Doors — `links`,
