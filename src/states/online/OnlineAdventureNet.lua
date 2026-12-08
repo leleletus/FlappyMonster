@@ -241,6 +241,7 @@ function OnlineAdventureState:_applyInterpolation()
                 iced        = Protocol.band(d[6], Protocol.PF_ICE) ~= 0,
                 lightOn     = Protocol.band(d[6], Protocol.PF_LIGHT) ~= 0,
                 gulped      = Protocol.band(d[6], Protocol.PF_GULP) ~= 0,
+                helmet      = Protocol.band(d[6], Protocol.PF_HELMET) ~= 0,
                 place       = d[12],
             })
         else

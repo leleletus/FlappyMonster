@@ -6,7 +6,10 @@
 --   B. ground pound encima: el Gummy muere, el casco se rompe (helmetBreak
 --      llega del servidor), sin daño;
 --   C. anda hasta el estanque del pez globo: se hincha y pincha (pufferPrick
---      del servidor, -1 de vida), sin morir.
+--      del servidor, -1 de vida), sin morir;
+--   D. vuelve al CASCO del jugador (objeto `helmet`), lo coge (ARRIBA) y se lo pone (agachado): el estado propio
+--      del servidor lo trae puesto y el objeto desaparece;
+--   E. otra vez al pez globo: el pinchazo rompe el casco (helmetBreak) sin quitar vida.
 --
 --   tools/tests/run.sh online_helmet LEVEL=tools/tests/online_helmet/level.json
 io.stdout:setvbuf("no")
@@ -69,9 +72,10 @@ function love.load()
     bot.c:connect()
 end
 
-local function gummy()
-    for _, er in pairs(st.enemyRenderers or {}) do if er.def and er.def.name == 'gummy' then return er end end
+local function ofType(name)
+    for _, er in pairs(st.enemyRenderers or {}) do if er.def and er.def.name == name and er.alive ~= false then return er end end
 end
+local function gummy() return ofType('gummy') end
 
 local function finish()
     print(fails == 0 and 'TODO OK' or (fails .. ' FALLOS'))
@@ -131,11 +135,41 @@ function love.update(dt)
                     and not pa.dying and pa.hp == T.hpC - 1 and T.src and T.src.what == 'pufferfish' and T.src.part == 'spike',
                     ('se hinchó=%d, pufferPrick oído=%d, vida %d→%d, %s; fuente del servidor %s/%s'):format(heard.pufferInflate or 0,
                         heard.pufferPrick or 0, T.hpC, pa.hp, pa.dying and 'MUERTO' or 'vivo', tostring(T.src and T.src.what), tostring(T.src and T.src.part)))
+                T.phase, T.t2 = 'D', t
+            end
+        elseif T.phase == 'D' then
+            -- al casco: cogerlo y ponérselo
+            local h = ofType('helmet')
+            if not T.grabbed then
+                if h and math.abs(h.x - pa.x) > 30 then s.left, s.right = h.x < pa.x, h.x > pa.x
+                    s.jump = math.abs(pa.vx or 0) < 20 and (t * 3) % 1 < 0.5          -- (sale del estanque del pez a saltos)
+                    if s.jump and not T.jumpHeld then s.jump_pressed = true end; T.jumpHeld = s.jump
+                else s.left, s.right, s.jump = false, false, false
+                    if pa.onGround then s.grab_pressed = true; T.grabbed = t end end
+            elseif t - T.grabbed > 0.4 and t - T.grabbed < 1.2 then s.crouch = true
+            elseif t - T.grabbed >= 1.2 then
+                s.crouch = false
+                T.wornAt = T.wornAt or t
+                if t - T.wornAt > 0.6 then
+                    check('casco_puesto', pa.helmet == true and ofType('helmet') == nil,
+                        ('casco puesto (estado propio)=%s, objeto=%s'):format(tostring(pa.helmet), ofType('helmet') and 'SIGUE' or 'gastado'))
+                    T.phase, T.t3, T.hpE, T.breaks = 'E', t, pa.hp, heard.helmetBreak or 0
+                end
+            end
+            if t - T.t2 > 15 then check('casco_puesto', false, 'no llegó al casco'); T.phase, T.t3, T.hpE, T.breaks = 'E', t, pa.hp, heard.helmetBreak or 0 end
+        elseif T.phase == 'E' then
+            s.right = true
+            if not pa.helmet and not T.brokeAt then T.brokeAt, T.hpBroke = t, pa.hp end
+            if (T.brokeAt and t - T.brokeAt > 0.5) or t - T.t3 > 12 then
+                s.right = false
+                check('casco_roto', T.brokeAt ~= nil and T.hpBroke == T.hpE and (heard.helmetBreak or 0) > T.breaks and not pa.dying,
+                    ('roto=%s, vida %d→%s, helmetBreak oído=%d→%d'):format(tostring(T.brokeAt ~= nil), T.hpE, tostring(T.hpBroke),
+                        T.breaks, heard.helmetBreak or 0))
                 finish()
             end
         end
     end
-    if t > 60 then print('tiempo agotado en la fase ' .. T.phase); fails = fails + 1; finish() end
+    if t > 95 then print('tiempo agotado en la fase ' .. T.phase); fails = fails + 1; finish() end
 
     Input = setmetatable({ pressed = stub.pressed, down = stub.down }, { __index = package.loaded['input'] })
     if gStateMachine:_top() then gStateMachine:update(dt) end

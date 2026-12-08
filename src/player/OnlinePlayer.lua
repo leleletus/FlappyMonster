@@ -60,6 +60,7 @@ function OnlinePlayer:applyData(data)
     self.hurt        = data.hurt        or false
     self.invuln      = data.invuln      or false
     self.squashed    = data.squashed    or false
+    self.helmet      = data.helmet      or false
     if data.iced and not self.iced then self.icedAt = love.timer.getTime() end
     self.iced        = data.iced        or false
     self.lightOn     = data.lightOn     or false     -- (linterna encendida: la dibuja Darkness)
@@ -141,10 +142,12 @@ function OnlinePlayer:_renderBody(camX, camY)
     end
     if self.squashed and not self.dying then
         -- Aplastado: agachado y achatado, con los pies en el suelo
-        PS.draw(PS.rec('crouch'), sx, sy + 16 * PLAYER_SCALE / 2, 0, sc * self.facing, sc * PAm.SQUASH_K,
-                           iw/2, PS.rec('crouch').h)
+        local cr = PS.rec('crouch')
+        PS.draw(cr, sx, sy + 16 * PLAYER_SCALE / 2, 0, sc * self.facing, sc * PAm.SQUASH_K, iw/2, cr.h)
+        if self.helmet then PAm.drawHelmet(cr, sx, sy + 16 * PLAYER_SCALE / 2, sc * self.facing, sc * PAm.SQUASH_K, iw/2, cr.h) end
     else
         PS.draw(img, sx, sy, 0, sc * self.facing, sc, iw/2, ih/2)
+        if self.helmet and not self.dying then PAm.drawHelmet(img, sx, sy, sc * self.facing, sc, iw/2, ih/2) end   -- (el CASCO)
     end
     if iced then love.graphics.setShader() end
     if self.dying then
