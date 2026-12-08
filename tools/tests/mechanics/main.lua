@@ -5451,6 +5451,36 @@ local function junglaShot()
     print('captura jungla: ' .. love.filesystem.getSaveDirectory() .. '/mechanics_jungla.png')
 end
 
+-- SHOT_CASCO=1: <save>/mechanics_casco.png — el jugador con CASCO en sus poses (quieto, salto, planeo, agachado,
+-- aplastado, lanzar, mirar arriba, victoria, mirando a la izquierda) + el objeto Casco en el suelo, a ×2
+local function cascoShot()
+    local poses = { 3, 2, 1, 5, 'squash', 8, 10, 13, 'left', 'bonk' }
+    local W = #poses + 3
+    local level, es = room(W, 4, {}, { { type = 'helmet', col = W - 1, row = 3 } })
+    settle(level, es)
+    local canvas = love.graphics.newCanvas(W * T, 4 * T)
+    love.graphics.setCanvas(canvas)
+    love.graphics.clear(0.55, 0.75, 0.92, 1)
+    level:render(0, 0)
+    for _, e in ipairs(es) do e:render(0, 0) end
+    for i, p in ipairs(poses) do
+        local pa = PlayerAdventure:new((i + 0.5) * T, 3 * T - 60)
+        for _ = 1, 20 do pa:update(1 / 60, level) end
+        pa.helmet, pa.invT, pa.facing, pa.frame = true, 0, 1, 3
+        if type(p) == 'number' then pa.frame = p end
+        if p == 'squash' then pa.squashT = 1 end
+        if p == 'left' then pa.facing = -1 end
+        if p == 'bonk' then pa.helmetBonkT = 0.15 end
+        pa:render(0, 0)
+    end
+    love.graphics.setCanvas()
+    local big = love.graphics.newCanvas(W * T * 2, 8 * T)
+    big:setFilter('nearest', 'nearest'); canvas:setFilter('nearest', 'nearest')
+    love.graphics.setCanvas(big); love.graphics.clear(0, 0, 0, 1); love.graphics.draw(canvas, 0, 0, 0, 2, 2); love.graphics.setCanvas()
+    big:newImageData():encode('png', 'mechanics_casco.png')
+    print('captura casco: ' .. love.filesystem.getSaveDirectory() .. '/mechanics_casco.png')
+end
+
 function love.load()
     for _, n in ipairs({ 'fuente_base', 'fuente_contacto', 'fuente_partes', 'fuente_entorno', 'fuente_textos', 'fuente_red', 'aviso_opcion', 'empuje', 'racha', 'inicio_fases', 'onoff_head', 'onoff_pound', 'beep', 'ritmo', 'ritmo_dirs', 'hidden_up', 'hidden_drop', 'hidden_side', 'hidden_vis',
                          'helmet_jump', 'helmet_ride', 'helmet_gp', 'helmet_side', 'stomp_fast',
@@ -5468,6 +5498,7 @@ function love.load()
     if os.getenv('SHOT_PROPS') then propsShot() end
     if os.getenv('SHOT_GEYSER') then geyserShot() end
     if os.getenv('SHOT_JUNGLA') then junglaShot() end
+    if os.getenv('SHOT_CASCO') then cascoShot() end
     print(fails == 0 and 'TODO OK' or (fails .. ' FALLOS'))
     if not os.getenv('SHOT') then love.event.quit(fails == 0 and 0 or 1); return end
     -- Escena para la captura

@@ -56,18 +56,22 @@ function PlayerAdventure:_renderBody(camX, camY)
         local sh = IceEncase.tint()
         if sh then love.graphics.setShader(sh) end
     end
+    local hf, hx, hy, hsx, hsy, hox, hoy             -- (dónde quedó el cuerpo: el CASCO va encima con lo mismo)
     if squashed then
         -- Aplastado: agachado y achatado de arriba abajo, con los pies en el suelo
-        PS.draw(PS.rec('crouch'), math.floor(self.x-camX), math.floor(self.y-camY+SPRITE_H/2),
-            0, s*self.facing, s*SQUASH_K, iw/2, ih)
+        local cr = PS.rec('crouch')
+        hf, hx, hy, hsx, hsy, hox, hoy = cr, math.floor(self.x-camX), math.floor(self.y-camY+SPRITE_H/2), s*self.facing, s*SQUASH_K, iw/2, ih
+        PS.draw(cr, hx, hy, 0, hsx, hsy, hox, hoy)
     else
         -- (al aterrizar fuerte: un achatado corto, con los pies en su sitio — landSq, PlayerAdventure —)
         local q = (not self.dying and self.landSq or 0)
         local sx, sy = s * (1 + 0.14 * q), s * (1 - 0.16 * q)
         local dy = (s - sy) * ih / 2
-        PS.draw(img,
-            math.floor(self.x-camX), math.floor(self.y-camY+dy),
-            0, sx*self.facing, sy, iw/2, ih/2)
+        hf, hx, hy, hsx, hsy, hox, hoy = img, math.floor(self.x-camX), math.floor(self.y-camY+dy), sx*self.facing, sy, iw/2, ih/2
+        PS.draw(img, hx, hy, 0, hsx, hsy, hox, hoy)
+    end
+    if self.helmet and not self.dying then
+        PlayerAdventure.drawHelmet(hf, hx, hy, hsx, hsy, hox, hoy, (self.helmetBonkT or 0) / 0.25)
     end
     if iced then love.graphics.setShader() end
     if self.dying then
@@ -80,6 +84,57 @@ function PlayerAdventure:_renderBody(camX, camY)
                                 self.crouching or squashed)
     end
     if self.shield and not self.dying then PlayerAdventure.drawShield(self.x - camX, self.y - camY) end
+end
+
+-- El CASCO puesto (src/player/PlayerHelmet.lua): el MISMO casco del Gummy (assets/images/enemies/gummy/casco.png, ×4
+-- como en el Gummy, a la escala del cuerpo) sentado en la CABEZA — más abajo que las antenas — y las ANTENAS se
+-- vuelven a pintar encima: salen por fuera del casco (el usuario: le da identidad). La cabeza de cada cuadro se busca en
+-- su imagen (la primera fila con HEAD_MIN píxeles: encima solo están las antenas), así sigue a todas las poses.
+-- `f, x, y, sx, sy, ox, oy` = lo mismo con lo que se dibujó el cuerpo (PS.draw); `bonk` 1..0 = el "bonk" al rebotar.
+local helmetImg, helmetQuad
+local HELMET_AX, HELMET_AY = 7.5, 2.5    -- (px de casco.png que van sobre el centro del borde de arriba de la cabeza: el casco
+                                         -- empieza 6 px por encima y las antenas sobresalen; los lados bajan junto a la cara)
+local HEAD_MIN = 5
+local heads = setmetatable({}, { __mode = 'k' })
+local function headOf(f)
+    local h = heads[f]
+    if h then return h end
+    h = { row = 0, cx = (f.w or 9) / 2, ant = nil }
+    local ok, data = pcall(love.image.newImageData, f.data and f.data.image or '')
+    if ok and data then
+        local qx, qy, qw, qh = f.quad:getViewport()
+        for r = 0, qh - 1 do
+            local n, sum = 0, 0
+            for c = 0, qw - 1 do
+                local _, _, _, a = data:getPixel(qx + c, qy + r)
+                if a > 0 then n, sum = n + 1, sum + c end
+            end
+            if n >= HEAD_MIN then h.row, h.cx = r, sum / n + 0.5; break end
+        end
+        if h.row > 0 then h.ant = love.graphics.newQuad(qx, qy, qw, h.row, f.image:getDimensions()) end
+    end
+    heads[f] = h
+    return h
+end
+function PlayerAdventure.drawHelmet(f, x, y, sx, sy, ox, oy, bonk)
+    if not (f and f.image) then return end
+    if not helmetImg then
+        helmetImg = love.graphics.newImage('assets/images/enemies/gummy/casco.png')
+        helmetImg:setFilter('nearest', 'nearest')
+    end
+    if f.data and f.data.flipX then sx = -sx end
+    local h = headOf(f)
+    local k = GUMMY_SCALE / PLAYER_SCALE                       -- (el casco a ×4 cuando el cuerpo va a ×6)
+    local b = math.max(0, bonk or 0)
+    local cx = x + (h.cx - ox) * sx
+    local top = y + (h.row - oy) * sy
+    local r, g, bl, a = love.graphics.getColor()
+    love.graphics.draw(helmetImg, math.floor(cx + 0.5), math.floor(top + b * 4 + 0.5), 0,
+        sx * k * (1 + 0.12 * b), math.abs(sy) * k * (1 - 0.18 * b), HELMET_AX, HELMET_AY)
+    if h.ant then                                             -- (las antenas, por encima del casco)
+        love.graphics.setColor(r, g, bl, a)
+        love.graphics.draw(f.image, h.ant, x, y, 0, sx, sy, ox, oy)
+    end
 end
 
 -- La BURBUJA del power-up ESCUDO (assets/images/fx/shield.png, tools/art/ui/make_powerups.py): ×4, late un poco
