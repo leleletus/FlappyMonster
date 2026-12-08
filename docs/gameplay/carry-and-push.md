@@ -82,6 +82,27 @@ Carried it shows the charged frame and crackles (`thunderCrackle`, render only).
 (`Protocol.SHARED_SOUNDS`): the server decides the blast, so the player who caused it must hear it too.
 Art and sounds: `tools/art/world/make_thunder_crate.py`, `tools/sounds/props.py` (not listened to).
 
+## Conveyor belts (`conveyor`, 0.5.254)
+
+The user's belts (2026-12-08; [design](../design/new-objects-2026-12.md)). File
+`src/world/entities/types/mechanisms/conveyor.lua`. One object placed at one end, the other end dragged (`corner`):
+- **Flat** (`kind = 'flat'`): one solid BODY PART the belt's length × 1 tile. `dir` 1 = right, -1 = left.
+- **Diagonal** (`kind = 'diag'`), 45°, an **escalator** (the game has no slopes; the user): ONE body part that is a
+  **ramp** — `topAt(x)` gives its top surface at x, `oneway`, solid below the line inside its box (the area under the
+  stairs is solid and drawn as a frame). `dir` 1 = up, -1 = down. Only the belt has ramps: `PlayerCollision` rests the
+  player on the HIGHEST point of the line under its feet (like standing on a step; riding tolerance 16 px),
+  `Level:bodyAt` makes it solid only below the line (entities' probes land on it), `StepUp` and `Carry` ignore it.
+  (The first version — a staircase of 16 px blocks — wedged the 39 px wide player between two steps going down.)
+- **Carrying:** every part has `surfaceVx` (px/s). Players: `PlayerAdventure._update` adds `standBody.surfaceVx × dt`
+  to the ride offset (single player, server and the online prediction alike; 0 corrections in `online_helmet`).
+  Entities (not bosses: `Entity:canRideBelt`; nothing carried, flying or the belt itself): the belt moves those whose
+  feet rest on a part (`Conv:carry`, on the ramp along the line). A box carried into a wall stops at it.
+- **Reversal:** `activatable` (prop `id`, the editor's Connect tool): reversed while `level:signal(id)` differs from
+  the level's start. Travels in its netPack (`flip`).
+- Speed `speed` (default 128 px/s = 2 tiles/s, walking is 240: you can walk against it). Look: plates moving with the
+  speed (reversed when it runs backwards), gears turning at the ends; the escalator band with its steps and the
+  frame (`tools/art/world/make_conveyor.py`).
+
 ## Moving bodies and body parts
 
 - `bodyParts()` on an entity → extra solid bodies (tables with `getOuterBounds`, `solidFull`, `alive`, optional

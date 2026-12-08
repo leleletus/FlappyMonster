@@ -11,7 +11,7 @@ most useful first. Order agreed with the user: **helmet → bubble columns → t
 | 3 | Timer button | **built 0.5.251**, not played ([tiles-and-blocks](../gameplay/tiles-and-blocks.md#hitting-blocks-breakable-onoff-activators-and-onoff-blocks)) |
 | 4 | Gravity zones (low / high) | **built 0.5.252**, not played ([gravity](../gameplay/gravity.md)) |
 | 5 | Blast block → **Thunder Crate** | **built 0.5.253**, not played ([carry-and-push](../gameplay/carry-and-push.md#the-thunder-crate-thunder_crate-05253)) |
-| 6 | Conveyor belts (horizontal + diagonal escalator) | designed 2026-12-08, being built |
+| 6 | Conveyor belts (horizontal + diagonal escalator) | **built 0.5.254**, not played ([carry-and-push](../gameplay/carry-and-push.md#conveyor-belts-conveyor-05254)) |
 
 ## 1. Helmet (the user's words)
 

@@ -16,6 +16,8 @@
 --      predicción no se corrige (como mucho 2 correcciones), suena gravityIn y todo va más lento (Sound.worldRate < 1).
 --   H. BLOQUE TRUENO: se sube encima y le da un ground pound: revienta (thunderBlast del servidor), el Crabby del túnel de
 --      debajo sale despedido y el jugador no pierde vida.
+--   I. CINTA TRANSPORTADORA (en el suelo, columnas 5-7, hacia la derecha): quieto encima, lo lleva ≥ 1 casilla y la
+--      predicción no se corrige (como mucho 2 correcciones).
 --
 --   tools/tests/run.sh online_helmet LEVEL=tools/tests/online_helmet/level.json
 io.stdout:setvbuf("no")
@@ -244,6 +246,23 @@ function love.update(dt)
                 check('trueno', T.blastSeen and (heard.thunderBlast or 0) >= 1 and T.crabSeen and (crab == nil or crab.state == 'dead_fling') and pa.hp == T.hpH and not pa.dying,
                     ('reventó=%s (thunderBlast oído=%d) · Crabby del túnel %s · vida %d→%d'):format(tostring(T.blastSeen),
                     heard.thunderBlast or 0, crab and crab.state or 'fuera', T.hpH, pa.hp))
+                T.phase, T.t7 = 'I', t
+            end
+        elseif T.phase == 'I' then
+            -- a la cinta (columna 5,5) y quieto encima
+            if not T.beltAt then
+                local tx = 4.6 * TILE_PX
+                s.right, s.left = pa.x < tx - 10, pa.x > tx + 10
+                if not s.right and not s.left and pa.onGround and pa.standBody and pa.standBody.surfaceVx then
+                    T.beltAt, T.x0, T.corrI = t, pa.x, st.predictor.corrections
+                end
+            end
+            if (T.beltAt and t - T.beltAt > 1.2) or t - T.t7 > 12 then
+                s.right, s.left = false, false
+                local moved = T.x0 and (pa.x - T.x0) / TILE_PX or 0
+                local dc = T.corrI and (st.predictor.corrections - T.corrI) or 99
+                check('cinta', T.beltAt ~= nil and moved >= 1 and dc <= 2,
+                    ('encima=%s · lo llevó %.2f casillas (≥1) · correcciones %d (≤2)'):format(tostring(T.beltAt ~= nil), moved, dc))
                 finish()
             end
         end
