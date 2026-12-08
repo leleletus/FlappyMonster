@@ -222,9 +222,36 @@ function PlayerAdventure:settle(level)
             end
         end
     end
-    if not best then return end
-    self.y = best - OUTER_H / 2 - OUTER_YOFF
-    self.spawnY = self.y
+    if best then
+        self.y = best - OUTER_H / 2 - OUTER_YOFF
+        self.spawnY = self.y
+    end
+    self:unstickSides(level)
+end
+
+-- De LADO, fuera de las paredes: si un costado de la caja de pie está dentro de algo sólido (y el otro no), se aparta
+-- hasta salir. El reparto de la salida online (48 px entre jugadores, server/srv/sim.lua) metía al del extremo 11 px
+-- DENTRO de la pared junto a la salida: no cabía de pie (canStand), se quedaba agachado para siempre y agachado no se
+-- anda (el usuario, 2026-12-07: la carrera de online_menus no acababa nunca). Una casilla como mucho.
+local function sideSolid(level, px, top, foot)
+    local py = top + 1
+    while true do
+        if level:collisionAt(px, py) then return true end
+        if py >= foot - 2 then return false end
+        py = math.min(py + 12, foot - 2)
+    end
+end
+function PlayerAdventure:unstickSides(level)
+    local x0 = self.x
+    for _ = 1, TILE_PX do
+        local foot = self.y + OUTER_YOFF + OUTER_H / 2
+        local top = foot - OUTER_H
+        local l = sideSolid(level, self.x - self.w / 2 + 1, top, foot)
+        local r = sideSolid(level, self.x + self.w / 2 - 1, top, foot)
+        if l == r then break end
+        self.x = self.x + (l and 1 or -1)
+    end
+    if self.x ~= x0 and self.spawnX then self.spawnX = self.x end
 end
 
 -- ¿Cabe de pie? (la hitbox de pie, con los mismos pies, no toca nada sólido).

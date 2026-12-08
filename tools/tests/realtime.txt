@@ -3,3 +3,4 @@
 # update_boot y los `solo:` de battery.txt van siempre a tiempo real; aquí, los demás que lo necesitan (miden tiempos
 # de verdad, o su resultado depende del reloj de la pared). Un arnés por línea.
 sounds
+story_film

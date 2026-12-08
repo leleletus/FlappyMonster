@@ -47,7 +47,9 @@ end
 function S.dailyLevel(date)
     local list = {}
     for _, info in ipairs(S.levelsForMode('race')) do
-        if (info.bosses or 0) == 0 then list[#list + 1] = info end
+        -- (zz_tmp_*: copias temporales de las pruebas — tools/tests/run.sh —; con la batería en paralelo van y vienen y
+        -- cambiaban el nivel del día entre dos peticiones)
+        if (info.bosses or 0) == 0 and not tostring(info.path):match('zz_tmp_') then list[#list + 1] = info end
     end
     if #list == 0 then return nil end
     table.sort(list, function(a, b) return a.path < b.path end)

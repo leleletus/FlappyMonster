@@ -315,6 +315,8 @@ local function run()
     -- ── 5c. RÉCORDS y DESAFÍO DEL DÍA ────────────────────────────────────
     do
         local META = os.getenv('META')                                  -- (un nivel con la meta a 5 casillas)
+        -- (la carrera TIENE que acabar: hasta 2026-12-07 pasaba con un récord viejo del disco y la carrera colgada — un bot
+        -- nacía dentro de la pared, PlayerAdventure:unstickSides —)
         for _, b in ipairs(bots) do b.c:disconnect() end                -- (el servidor admite 4 conexiones por IP)
         wait(1)                                                         -- (siguen actualizándose: que la desconexión salga)
         bots = {}
@@ -344,7 +346,7 @@ local function run()
         NC:send('get_records', { level = META })
         waitFor(function() return got ~= nil end, 3)
         local list = got and got.list or {}
-        check('records', entry and entry.best and (entry.best.name == 'Corre1' or entry.best.name == 'Corre2') and #list >= 1 and list[1].name == entry.best.name,
+        check('records', b4.ended and entry and entry.best and (entry.best.name == 'Corre1' or entry.best.name == 'Corre2') and #list >= 1 and list[1].name == entry.best.name,
             ('carrera terminada=%s · en el índice=%s (mejor %s %s) · top del nivel: %d marcas'):format(tostring(b4.ended), tostring(entry ~= nil),
             entry and entry.best and entry.best.name or '-', entry and entry.best and tostring(entry.best.time) or '-', #list))
         -- la pantalla de récords con lo que llegó (captura)

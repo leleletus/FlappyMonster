@@ -3713,6 +3713,27 @@ function cases.gp_catalogo()
         n, ceil, #bad > 0 and table.concat(bad, ', ') or 'ninguno', #skipped > 0 and table.concat(skipped, ', ') or 'ninguno'))
 end
 
+-- NACER pegado a una pared (el reparto de la salida online, 48 px entre jugadores, metía al del extremo 11 px dentro de
+-- la pared): settle lo aparta, cabe de pie y anda (el usuario, 2026-12-07: la carrera no acababa nunca)
+function cases.salida_pared()
+    local parts, ok = {}, true
+    for _, off in ipairs({ 72 - 96, 0, 24 }) do
+        local level = room(14, 7, {}, {})
+        local pa = PlayerAdventure:new(1.5 * T + off, 5 * T)
+        pa:settle(level)
+        local x0, stand = pa.x, pa:canStand(level)
+        level.players = { pa }
+        clear(); stub.state.right = true
+        run(level, pa, 1)
+        clear()
+        local moved = pa.x - x0
+        local good = stand and moved > T and not pa.crouching
+        ok = ok and good
+        parts[#parts + 1] = ('x %d → %.0f de pie=%s anda %.0f px'):format(1.5 * T + off, x0, tostring(stand), moved)
+    end
+    check('salida_pared', ok, table.concat(parts, ' · '))
+end
+
 -- DEJAR CON CUIDADO encima de otra caja (el usuario, 2026-11-02: siempre iba al suelo). Agachado + ARRIBA.
 local function careful(level, pa, es, secs)
     level.solidBodies = Entities.solidBodies(es)
@@ -5301,7 +5322,7 @@ function love.load()
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto',
                          'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'tapa_base', 'manzana', 'meta',
                          'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'lava', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
-                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
+                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
                          'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_come', 'planta_bomba',
                          'accesibilidad' }) do   -- (accesibilidad al final: usa el azar y puffer_concave depende del que dejan los de antes)
         if not os.getenv('ONLY') or (',' .. os.getenv('ONLY') .. ','):find(',' .. n .. ',', 1, true) then cases[n]() end

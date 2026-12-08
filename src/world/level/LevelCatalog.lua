@@ -31,7 +31,9 @@ LevelCatalog.EVENTS = { ['mashup_cangrejos.json'] = 1 }
 function LevelCatalog.files()
     local out = {}
     for _, f in ipairs(love.filesystem.getDirectoryItems(LevelCatalog.DIR)) do
-        if LevelCatalog.isListed(f) then out[#out + 1] = f end
+        -- (zz_tmp_*: copias temporales de las pruebas — tools/tests/run.sh —, que se cargan por su ruta; con la batería en
+        -- paralelo aparecían y desaparecían a mitad de leer el Juego Libre. El servidor sí las lista: isListed)
+        if LevelCatalog.isListed(f) and not f:match('^zz_tmp_') then out[#out + 1] = f end
     end
     local E = LevelCatalog.EVENTS
     table.sort(out, function(a, b)

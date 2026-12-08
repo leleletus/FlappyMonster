@@ -56,7 +56,9 @@ idea what is going on" + "make it much faster": 706 s → ~230 s on the Mac, sam
   terminal (Claude), it opens that view in a terminal window by itself; `FM_WATCH=0` = no window.
 - Arena copies `zz_tmp_*` of other tests come and go meanwhile: a harness that walks every level must skip them.
 - Found with the clean per-slot save folders (2026-12-07): `online_menus records` had passed only thanks to a record
-  left in the real `server` save folder on 2026-11-03; the race in that test has not finished since. Open.
+  left in the real `server` save folder on 2026-11-03; the race had not finished since (a bot spawned inside the wall:
+  `PlayerAdventure:unstickSides`, docs/gameplay/player.md). Fixed; the check now also requires the race to end. The
+  daily level skips `zz_tmp_*` copies (they changed the pick between two requests while other tests ran).
 The list of harnesses is `tools/tests/README.md` (not repeated here).
 While working through a long list of fixes, run the targeted harnesses per change and the full battery once per large
 group, right before releasing it (the user's preference, 2026-10-20). `tools/` is not shipped (.love / updates).

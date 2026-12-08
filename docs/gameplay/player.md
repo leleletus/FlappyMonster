@@ -124,6 +124,10 @@ there to its animation. Used by the player, online players, Flappy mode and both
   the air below) is pushed only when that floor is THIN (< 1 tile between the feet and its head: thin ice, platforms,
   small blocks); under a full tile it carries on (the user, 2026-12-07: it was being knocked through a full floor). Same
   day: the Mirror was never pushed by a player's pound — it did not copy `onGround` from its body (`syncFromBody`).
+  Spawn: `settle` also pushes the body sideways out of a wall (`unstickSides`, one tile at most). The online start
+  spreads players 48 px apart (`server/srv/sim.lua`) and put the outer one 11 px INSIDE the wall next to the start:
+  it could not stand (`canStand`), stayed crouched forever and crouched you cannot walk (2026-12-07, found by
+  `online_menus records`; harness `mechanics salida_pared`).
   Harnesses `mechanics gp_techo` and `gp_catalogo` (EVERY enemy and boss type, standing next to a real pound and hanging
   under a full tile / thin ice: a type that says it can be knocked but is not reached fails). Jump buffer: jump pressed in the air with no jumps left is remembered 0.1 s and fires on landing
   (`JUMP_BUFFER`, in the own state online; needs a person to judge the feel).
