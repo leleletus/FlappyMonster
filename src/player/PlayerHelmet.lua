@@ -21,6 +21,7 @@ function PlayerAdventure:canWear() return not self.helmet and not self.dying end
 -- (la pulsación NUEVA se mira con lo mantenido del paso anterior, no con Input.pressed: el stub de red de las pruebas y
 --  del servidor solo da "recién pulsado" de algunas acciones)
 function PlayerAdventure:updateWear(dt, holdCrouch, grab)
+    if (self.helmetBonkT or 0) > 0 then self.helmetBonkT = self.helmetBonkT - dt end
     local held, fresh = self.carrying, holdCrouch and not self.wearPrevCrouch
     self.wearPrevCrouch = holdCrouch
     if not (held and held.wearable) or grab or not holdCrouch then self.wearHoldT = nil; return end
@@ -34,6 +35,21 @@ function PlayerAdventure:wearHelmet()
     self.helmet = true
     self.puff = P.PUFF_SCALE
     Sound.play('helmetBounce')
+end
+
+-- Algo le rebotó en el casco (Interactions 'headbonk', squash): el casco sigue; el "bonk" se ve (helmetBonkT, dibujo)
+function PlayerAdventure:helmetBonk()
+    self.helmetBonkT = 0.25
+    Sound.play('helmetBounce')
+end
+
+-- Lo que APLASTA cayendo encima (el Crabby trampolín: no los jefes) pregunta esto antes: con casco rebota en él (un
+-- saltito, ni aplastado ni aturdido ni daño) y devuelve true
+function PlayerAdventure:headBonked()
+    if not self.helmet or self.dying then return false end
+    self.vy, self.onGround = -240, false
+    self:helmetBonk()
+    return true
 end
 
 -- Para un golpe: se rompe, invulnerable como tras un golpe, destello, sin perder nada

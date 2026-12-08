@@ -12,6 +12,9 @@
 --   'pound', bounceVy, points     le cae encima en pleno ground pound (e:pound)
 --   'helmet', bounceVy            salta sobre un Gummy con casco: rebota, el
 --                                 casco aguanta (e:onHelmetBounce), sin puntos
+--   'headbonk'                    le CAE ENCIMA de la cabeza (pa.helmet) algo que le haría daño: rebota en el casco sin
+--                                 gastarlo — e:onHeadBonk(pa) o Entity.headBonk —; solo lo que baja hacia la cabeza
+--                                 (Interactions.onHead); los jefes no (sus golpes rompen el casco como cualquiera)
 --   'bounce', bounceVy, dirX      rebota sin hacerle nada (jefe invulnerable, `stompProof`);
 --                                 con dirX sale empujado hacia ese lado
 --   'recoil', dirX                choca con su cuerpo y sale empujado
@@ -48,11 +51,22 @@ local function prevDy(pa)
     return pa.vy * STEP_DT
 end
 
+-- ¿`e` le BAJA sobre la cabeza? (cayendo; su parte de abajo en el tercio de arriba del jugador; su centro encima)
+local HPB, HEB = {}, {}
+function Interactions.onHead(pa, e)
+    if (e.vy or 0) <= 0 then return false end
+    local p, b = pa:getOuterBounds(HPB), e:getOuterBounds(HEB)
+    local bottom = b.y + b.h
+    local before = bottom - e.vy * STEP_DT                       -- (dónde estaba un paso antes: lo rápido no se la salta)
+    return bottom >= p.y and before <= p.y + p.h / 3 + 8 and e.x >= p.x - 4 and e.x <= p.x + p.w + 4
+end
+
 local RPB, REB = {}, {}   -- (cajas de la devolución, reutilizadas)
 function Interactions.check(pa, e)
     if not e.alive or e.state == 'dead' or (e.isGhost and e:isGhost()) then return nil end
     if e.state == 'carried' then return nil end                     -- (en las manos de alguien: systems/Carry)
     if e.thrownBy == pa and (e.thrownT or 0) > 0 then return nil end   -- (recién lanzado: no le da a quien lo lanzó)
+    if e.bonkedBy == pa and (e.bonkT or 0) > 0 then return nil end     -- (acaba de rebotar en su casco)
     -- Congelada en un bloque de hielo: inofensiva; caerle encima rompe el hielo
     -- (los jefes y lo que tiene reglas propias deciden ellos: ver interact)
     if e.state == 'frozen' and not e.interact then return Interactions.frozenCheck(pa, e) end
@@ -88,6 +102,10 @@ function Interactions.check(pa, e)
     end
     -- Nivel de enemigos INOFENSIVOS ("peaceful": true): tocarlos no hace nada (pisarlos, rebotar... sí)
     if pa.peaceful and (r == 'hurt' or r == 'kill') then return nil end
+    -- CASCO: lo que le cae en la cabeza rebota (no los jefes)
+    if pa.helmet and (r == 'hurt' or r == 'kill') and not (e.def and e.def.boss) and Interactions.onHead(pa, e) then
+        return 'headbonk'
+    end
     return r, a, b, c
 end
 
@@ -318,6 +336,10 @@ function Interactions.run(pa, entities, cb, rewind)
             -- Salto sobre un Gummy con casco: rebota, sin daño ni puntos
             pa:bounce(a)
             if e.onHelmetBounce then e:onHelmetBounce(pa) end
+        elseif result == 'headbonk' then
+            e.bonkedBy, e.bonkT = pa, (e.BONK_T or 0.5)
+            if e.onHeadBonk then e:onHeadBonk(pa) else e:headBonk(pa) end
+            pa:helmetBonk()
         elseif result == 'bounce' then
             pa:bounce(a, b)
             if e.onBounced then e:onBounced(pa) end         -- (bombas: salen pateadas)

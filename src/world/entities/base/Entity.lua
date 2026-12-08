@@ -150,6 +150,8 @@ local SPAWN_ANIM = 0.7    -- s de la animación de reaparición
 local FLING_T    = 1.6    -- s volando tras romperle el bloque de debajo
 local BURST_T    = 1.0    -- s "muerta" tras reventar (las partículas vuelan)
 local FLING_VX, FLING_VY = 230, -760
+Entity.FLING_T, Entity.FLING_VX, Entity.FLING_VY, Entity.FLING_SPIN = FLING_T, FLING_VX, FLING_VY, 13   -- (lo usa lo que imita
+                                         -- la despedida girando sin morir: el pincho que rebota en un casco)
 local LAUNCH_MIN_VX = 170   -- px/s de avance mínimo al salir de un trampolín hacia arriba
 local TRAMP_AGAIN   = 4     -- s en los que el mismo trampolín ya no la vuelve a lanzar (es suelo)
 -- Muertes especiales (ya muertas: sin choques, lo atraviesan todo; el dibujo
@@ -403,6 +405,15 @@ function Entity:sweepAhead(level, box, dir, swept, vx, vy)
 end
 
 -- Coleccionables: desaparece (con su animación de 'dead'). true si se recogió.
+-- Le cae en la cabeza a un jugador con CASCO (Interactions 'headbonk', src/player/PlayerHelmet.lua): rebota hacia
+-- arriba y hacia fuera; un rato no toca a ese jugador (no le da de lado al salir rebotado). Un tipo con su manera:
+-- `onHeadBonk(pa)` (el pincho que cae sale despedido girando, el Crabby de techo se clava al lado)
+Entity.BONK_T = 0.5
+function Entity:headBonk(pa)
+    local dir = (self.x >= pa.x) and 1 or -1
+    self.vx, self.vy, self.onGround = dir * 240, -math.max(260, math.abs(self.vy or 0) * 0.5), false
+end
+
 function Entity:collect()
     if self.state == 'dead' or self:isGhost() then return false end
     self.state, self.deadTimer, self.vx, self.vy = 'dead', 0, 0, 0
@@ -1040,6 +1051,7 @@ function Entity:update(dt, level)
         return
     end
     if (self.thrownT or 0) > 0 then self.thrownT = self.thrownT - dt end
+    if (self.bonkT or 0) > 0 then self.bonkT = self.bonkT - dt end   -- (acaba de rebotar en un casco: Entity:headBonk)
     if (self.trampCd or 0) > 0 then self.trampCd = self.trampCd - dt end     -- (touchBody: no repite trampolín enseguida)
     if self.stepAlways then self:stepAlways(dt, level) end
 

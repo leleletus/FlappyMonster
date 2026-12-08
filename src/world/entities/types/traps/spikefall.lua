@@ -42,6 +42,15 @@ function SpikeFall:trigger(warn)
 end
 
 function SpikeFall:canBeStomped() return false end
+
+-- Le cae en la cabeza a un jugador con CASCO (Interactions 'headbonk', el usuario 2026-12-07: no desaparecer sin más):
+-- la despedida girando de los enemigos (Entity.FLING_*), sin morir
+function SpikeFall:onHeadBonk(pa)
+    if self.state ~= 'falling' then return end
+    local dir = (self.x >= pa.x) and 1 or -1
+    self.state, self.deadTimer = 'bonked', 0
+    self.vx, self.vy, self.facing = dir * Entity.FLING_VX, Entity.FLING_VY * 0.6, dir
+end
 function SpikeFall:canBeKnocked() return false end
 
 function SpikeFall:updateCustom(dt, level)
@@ -68,6 +77,15 @@ function SpikeFall:updateCustom(dt, level)
             Entity.emitFx('spike_land', self.x, top)
         else
             self.y = ny
+        end
+    elseif st == 'bonked' then
+        -- Rebotó en un CASCO (onHeadBonk): sale despedido girando como la muerte de los enemigos (sin morir) y luego
+        -- desaparece y vuelve a salir del techo como siempre
+        self.vy = self.vy + ADV_GRAVITY * dt
+        self.x, self.y = self.x + self.vx * dt, self.y + self.vy * dt
+        if self.deadTimer >= Entity.FLING_T * 0.6 then
+            self.x, self.vx, self.vy = self.home.x, 0, 0
+            self.state, self.deadTimer = 'vanish', VANISH
         end
     elseif st == 'stuck' then
         if self.deadTimer >= self.props.stuckTime then self.state, self.deadTimer = 'vanish', 0 end
@@ -122,9 +140,16 @@ function SpikeFall:render(camX, camY)
     local y0 = math.floor(self.y - camY - self.outerH / 2)
     if st == 'shake' then x0 = x0 + math.floor(math.sin(self.deadTimer * 80) * 3) end
     if st == 'vanish' then alpha = 1 - self.deadTimer / VANISH end
+    if st == 'bonked' then alpha = math.min(1, (Entity.FLING_T * 0.6 - self.deadTimer) / 0.3) end   -- (se apaga al final)
     if st == 'regrow' then k = math.min(1, self.deadTimer / REGROW) end
     -- Al regenerarse "sale" del techo: crece desde arriba
     love.graphics.push()
+    if st == 'bonked' then                       -- (girando, como la despedida de los enemigos)
+        local cx, cy = math.floor(self.x - camX), math.floor(self.y - camY)
+        love.graphics.translate(cx, cy)
+        love.graphics.rotate((self.facing or 1) * self.deadTimer * Entity.FLING_SPIN)
+        love.graphics.translate(-cx, -cy)
+    end
     love.graphics.translate(0, y0)
     love.graphics.scale(1, k)
     drawDownSpike(x0, 0, H, alpha, SpikeSkins.of(self.levelRef))

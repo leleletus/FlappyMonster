@@ -2997,6 +2997,58 @@ function cases.casco_golpes()
          tostring(spikes), tostring(forced), tostring(order), tostring(drown), tostring(bite), tostring(respawn)))
 end
 
+-- Lo que CAE en la cabeza rebota en el casco (sin gastarlo): pincho que cae (sale despedido girando y vuelve a su
+-- techo), Crabbies de techo con púa y con carámbano (rebotan de lado y se clavan al lado), bomba objeto lanzada,
+-- Crabby trampolín (no aplasta); sin casco el pincho mata; de lado el casco se rompe
+function cases.casco_cabeza()
+    local function under(ent, helmet, secs, each)
+        local level, es = room(16, 8, {}, { ent })
+        local pa = playerAt(level, ent.col, 7)
+        pa.x, pa.invT, pa.helmet = es[1].x, 0, helmet
+        clear()
+        local hp0, seen = pa.hp, {}
+        sim(level, { pa }, es, secs, function() seen[es[1].state] = true; if each then each(es[1], pa) end end)
+        return pa, es[1], hp0, seen
+    end
+    -- pincho que cae
+    local back, wasBonked = false, false
+    local pa, s, hp0 = under({ type = 'spikefall', col = 8, row = 2 }, true, 6, function(e)
+        if e.state == 'bonked' then wasBonked = true end
+        if wasBonked and e.state == 'armed' and e.x == e.home.x and e.y == e.home.y then back = true end
+    end)
+    local spike = not pa.dying and pa.hp == hp0 and pa.helmet and wasBonked and back
+    local pn = under({ type = 'spikefall', col = 8, row = 2 }, false, 3)
+    local control = pn.dying == true or pn.hp < 3
+    -- Crabbies de techo (púa y carámbano)
+    local crabs, cparts = true, {}
+    for _, kind in ipairs({ 'crabby', 'crabby_ice' }) do
+        local props = { movement = 'walk', attach = 'ceiling', dropOnSight = true, detectRange = 10, pauses = false, speed = 0, respawn = 0 }
+        if kind == 'crabby_ice' then props.cover = 'icicle' end
+        local pc, c, hc, sc = under({ type = kind, col = 8, row = 2, props = props }, true, 2.5)
+        local ok = not pc.dying and pc.hp == hc and pc.helmet and sc.drop_fall and c.state == 'drop_stuck' and math.abs(c.x - pc.x) > 30
+        crabs = crabs and ok
+        cparts[#cparts + 1] = ('%s: vivo=%s vida=%d/%d casco=%s %s dx=%.0f'):format(kind, tostring(not pc.dying), pc.hp, hc, tostring(pc.helmet), c.state, c.x - pc.x)
+    end
+    -- bomba objeto lanzada que cae encima
+    local level, es = room(16, 8, {}, { { type = 'bombobject', col = 8, row = 3, props = { fuseTime = 9 } } })
+    local pb = playerAt(level, 8, 7); pb.x, pb.invT, pb.helmet = es[1].x, 0, true
+    local b = es[1]
+    local hb = pb.hp
+    sim(level, { pb }, es, 0.8)
+    local bomb = pb.hp == hb and pb.helmet and math.abs(b.x - pb.x) > 20
+    -- Crabby trampolín que le cae encima: rebota, sin aplastarlo
+    local pt = under({ type = 'crabbytramp', col = 8, row = 2, props = { movement = 'walk', attach = 'ceiling', dropOnSight = true, detectRange = 10, pauses = false, speed = 0, respawn = 0 } }, true, 2)
+    local tramp = (pt.squashT or 0) == 0 and (pt.stunT or 0) == 0 and pt.helmet
+    -- de lado: el casco se rompe
+    local levelS, esS = room(16, 8, {}, { { type = 'gummy', col = 9, row = 7 } })
+    local pside = playerAt(levelS, 6, 7); pside.invT, pside.helmet = 0, true
+    stub.state.right = true; sim(levelS, { pside }, esS, 2); clear()
+    local side = not pside.helmet and pside.hp == 3
+    check('casco_cabeza', spike and control and crabs and bomb and tramp and side,
+        ('pincho: rebota y vuelve=%s (sin casco mata=%s) · %s · bomba rebota=%s · trampolín no aplasta=%s · de lado lo rompe=%s'):format(
+        tostring(spike), tostring(control), table.concat(cparts, ' · '), tostring(bomb), tostring(tramp), tostring(side)))
+end
+
 function cases.bomba_reaparece()
     local level, es = room(24, 9, {}, { { type = 'bombobject', col = 8, row = 8, props = { respawn = 1 } } })
     local b = es[1]
@@ -5407,7 +5459,7 @@ function love.load()
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto',
                          'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'tapa_base', 'manzana', 'meta',
                          'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'lava', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
-                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
+                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
                          'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_come', 'planta_bomba',
                          'accesibilidad' }) do   -- (accesibilidad al final: usa el azar y puffer_concave depende del que dejan los de antes)
         if not os.getenv('ONLY') or (',' .. os.getenv('ONLY') .. ','):find(',' .. n .. ',', 1, true) then cases[n]() end

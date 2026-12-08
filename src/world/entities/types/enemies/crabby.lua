@@ -304,6 +304,14 @@ function Crabby:canBeStomped() return not self:isBodyDisabled() end
 -- Del techo: detecta al jugador también escondido y cae directamente
 local HIDE_STATES = { hide_in = true, hidden = true, hide_out = true }
 function Crabby:isHiding() return HIDE_STATES[self.state] == true end
+-- Cayendo del techo con la púa (o el carámbano) le da en la cabeza a un jugador con CASCO (Interactions 'headbonk'):
+-- rebota hacia un lado y sigue cayendo hasta clavarse al lado (el usuario, 2026-12-07)
+function Crabby:onHeadBonk(pa)
+    if self.state ~= 'drop_fall' then return Entity.headBonk(self, pa) end
+    self.bonkVx = ((self.x >= pa.x) and 1 or -1) * 240
+    self.vy = -260
+end
+
 function Crabby:canDropNow() return self.state == 'walk' or self.state == 'idle' or self:isHiding() end
 function Crabby:isBodyDisabled() return self.currentImg == self.sk.hid end
 
@@ -368,13 +376,18 @@ function Crabby:updateDrop(dt, level)
         self.vy = math.min(self.vy + ADV_GRAVITY * dt, 1400)
         local tip0 = dropTipY(self)
         self.y = self.y + self.vy * dt
+        if self.bonkVx then                          -- (rebotó en un casco: de lado hasta una pared)
+            local nx = self.x + self.bonkVx * dt
+            local edge = nx + (self.bonkVx > 0 and 1 or -1) * self.outerW / 2
+            if level:entitySolidAt(edge, self.y) then self.bonkVx = nil else self.x = nx end
+        end
         local tip = dropTipY(self)
         -- (solo lo que cruza desde arriba: la losa de la que colgaba no cuenta)
         local hit, top = level:landingCross(self.x, tip0, tip)
         if hit then
             local _, maxH = self:spikeDims()
             self.y = self.y - (tip - (top + maxH * STUCK_EMBED))
-            self.state, self.deadTimer, self.vy = 'drop_stuck', 0, 0
+            self.state, self.deadTimer, self.vy, self.bonkVx = 'drop_stuck', 0, 0, nil
             -- Para pisotearlo cuenta como "de suelo" (se le pisa desde arriba)
             self.flipped = false
             Sound.play('spikeHit')

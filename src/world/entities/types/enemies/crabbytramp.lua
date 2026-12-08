@@ -128,13 +128,17 @@ function TC:crush(level, box)
             if overlap(pa:getOuterBounds(), box) then
                 local dir = (pa.x >= self.x) and 1 or -1
                 local dmg = self.props.crushDamage or 1
+                local bonked
                 PlayerAdventure.asOwner(pa, function()
-                    pa:squash(dir)
-                    pa:hurt(dmg, require('src/player/DamageSource').of(self, 'slam'))
+                    bonked = pa:headBonked()            -- (con CASCO rebota en él: PlayerHelmet.lua)
+                    if not bonked then
+                        pa:squash(dir)
+                        pa:hurt(dmg, require('src/player/DamageSource').of(self, 'slam'))
+                    end
                 end)
                 -- Protegido mientras está aplastado y un poco después: si no,
                 -- se levanta sin protección con el Crabby encima y muere
-                pa:grantInvulnerability(PlayerAdventure.SQUASH_T + 1.0)
+                if not bonked then pa:grantInvulnerability(PlayerAdventure.SQUASH_T + 1.0) end
                 self.crushDir = dir         -- (al aterrizar se va hacia el otro lado)
                 hit = true
             end
