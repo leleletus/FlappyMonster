@@ -9,7 +9,7 @@ most useful first. Order agreed with the user: **helmet → bubble columns → t
 | 1 | Helmet for the player | **built 0.5.249**, not played yet ([player](../gameplay/player.md#helmet-2026-12-07)) |
 | 2 | Bubble columns (up / down) | **built 0.5.250**, not played ([water-and-floods](../gameplay/water-and-floods.md#bubble-columns-2026-12-07)) |
 | 3 | Timer button | **built 0.5.251**, not played ([tiles-and-blocks](../gameplay/tiles-and-blocks.md#hitting-blocks-breakable-onoff-activators-and-onoff-blocks)) |
-| 4 | Gravity zones (low / high) | idea |
+| 4 | Gravity zones (low / high) | **designed 2026-12-08**, being built |
 | 5 | Blast block (POW-like, original name and look) | idea |
 | 6 | Conveyor belts (horizontal + diagonal) | idea |
 
@@ -96,6 +96,31 @@ low = everything falls slower and jumps higher; high = the opposite. In the edit
 **Sound on entering, another on leaving.** Inside either zone **all game sound slows down** (not only music), with
 **echo / reverb** and a **zone ambience**. Risk: LÖVE's audio effects (reverb) may not exist on Switch / Android;
 fallback = pitch + a baked echo / ambience asset.
+
+### Approved design (the user, 2026-12-08)
+
+- **Centralized gravity first (approach A, the user picked it):** one module `src/world/systems/Gravity.lua` answers
+  "how strong is gravity here" for any point; every falling body uses one base helper (`Entity:gravity(level)`,
+  `Entity:applyGravity(level, dt, cap)`) and the jump-arc formulas (leap, ram, hopper, piranha, gloomy) read it.
+  Built as a refactor with NO behaviour change first (full battery), then the zones on top. Rejected: only the base +
+  player (enemies with their own physics would ignore zones, the spaghetti stays); swapping the global per entity
+  (fragile, breaks online prediction).
+- **Bosses are NOT affected** (the user), nor their attacks: they keep `ADV_GRAVITY`.
+- **Editor:** one object "Zona de gravedad" (`gravityzone`), prop **kind** (baja / alta), sized by dragging its corner
+  (like the Blizzard / point zone); optional strength that defaults to the kind's preset.
+- **Strength:** low ×0.5 (a jump reaches ~3 blocks, double jump ~5; slower fall with a lower top fall speed); high
+  ~×1.4 (**a single jump clears 1 block, but only just** — the user).
+- **Affects** players, enemies, objects (boxes, bombs, helmet…) and falling projectiles, by the **centre** of each body;
+  in water it multiplies the water's own gravity. Only gravity changes, never speed.
+- **Look:** a translucent hard-edged area with slow particles: low = soft bluish motes drifting up, high = orange
+  streaks falling. New art files (Rule 4).
+- **Sound:** a sound on entering, another on leaving (new files). While the LOCAL player is inside: every sound and the
+  music slow to ~0.8 pitch, the cave echo comes on and a zone ambience loop plays; the same in both kinds. Online each
+  player hears it by their own position.
+- **Online:** zones are level data (built from the placements like point zones): the server and the prediction compute
+  the same gravity, no corrections. New entity type → `Protocol.VERSION` + 1.
+- *Builder's call (told to the user):* in levels with a beat clock (beep blocks) the music is NOT slowed — the clock
+  and the blocks follow the music's position, so slowing it would break the beat; sound effects still slow.
 
 ## 5. Blast block (the user's words: "a POW block")
 
