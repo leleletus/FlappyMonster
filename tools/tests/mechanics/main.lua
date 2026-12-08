@@ -2955,6 +2955,48 @@ function cases.casco_poner()
          tostring(worn), tostring(gone), tostring(noInstant), tostring(putDown), tostring(keeps)))
 end
 
+-- Puesto, para UN golpe de lo que sea (como el escudo, justo después de él)
+function cases.casco_golpes()
+    local DS = require 'src/player/DamageSource'
+    local function fresh() local level = room(16, 9); local pa = playerAt(level, 4, 8); pa.invT = 0; return pa end
+    local function noInv(pa) pa.invT = 0; pa.hitNow = false end
+    -- golpe de lado (hurt): sin perder vida, casco roto; el siguiente sí quita
+    local pa = fresh(); pa.helmet = true
+    local hp0 = pa.hp
+    pa:hurt(1, DS.make('gummy', 'body'))
+    local side = pa.hp == hp0 and not pa.helmet and pa:isInvulnerable()
+    noInv(pa); pa:hurt(1, DS.make('gummy', 'body'))
+    local second = pa.hp == hp0 - 1
+    -- pinchos (die sin force): vivo; forzada (el tiempo): muere igual
+    local pb = fresh(); pb.helmet = true
+    pb:die(nil, nil, DS.make('spikes'))
+    local spikes = not pb.dying and not pb.helmet
+    local pc = fresh(); pc.helmet = true
+    pc:die(nil, true, DS.make('time'))
+    local forced = pc.dying == true
+    -- escudo + casco: primero el escudo
+    local pd = fresh(); pd.helmet, pd.shield = true, true
+    pd:hurt(1, DS.make('gummy', 'body'))
+    local order = not pd.shield and pd.helmet
+    -- ahogarse: el casco lo para y el ahogo vuelve a empezar
+    local pe = fresh(); pe.helmet = true; pe.drownTimer = 5
+    pe:die(true)
+    local drown = not pe.dying and not pe.helmet and pe.drownTimer == 0
+    -- tragado: el primer mordisco se lo come el casco
+    local pf = fresh(); pf.helmet = true
+    local hpf = pf.hp
+    pf:gulpBite()
+    local bite = pf.hp == hpf and not pf.helmet
+    -- otra vida: sin casco
+    local pg = fresh(); pg.helmet = true
+    pg:die(nil, true); pg:respawn()
+    local respawn = not pg.helmet
+    check('casco_golpes', side and second and spikes and forced and order and drown and bite and respawn,
+        ('de lado: sin daño y roto=%s, el siguiente quita=%s · pinchos: vivo=%s · forzada mata=%s · escudo primero=%s · '
+         .. 'ahogo parado=%s · mordisco parado=%s · otra vida sin casco=%s'):format(tostring(side), tostring(second),
+         tostring(spikes), tostring(forced), tostring(order), tostring(drown), tostring(bite), tostring(respawn)))
+end
+
 function cases.bomba_reaparece()
     local level, es = room(24, 9, {}, { { type = 'bombobject', col = 8, row = 8, props = { respawn = 1 } } })
     local b = es[1]
@@ -5365,7 +5407,7 @@ function love.load()
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto',
                          'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'tapa_base', 'manzana', 'meta',
                          'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'lava', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
-                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
+                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
                          'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_come', 'planta_bomba',
                          'accesibilidad' }) do   -- (accesibilidad al final: usa el azar y puffer_concave depende del que dejan los de antes)
         if not os.getenv('ONLY') or (',' .. os.getenv('ONLY') .. ','):find(',' .. n .. ',', 1, true) then cases[n]() end

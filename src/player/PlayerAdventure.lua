@@ -310,6 +310,7 @@ function PlayerAdventure:takeDamage(src)
     if self.dying or not self.alive or self:isInvulnerable() then return false end
     if self.immortal then return false end
     if self.shield then self:breakShield(); return false end        -- (power-up ESCUDO: PlayerPowerups.lua)
+    if self.helmet then self:breakHelmet(); return false end        -- (el CASCO, después del escudo: PlayerHelmet.lua)
     self.hp=self.hp-1
     self.lastHit = src                                             -- (de dónde vino: src/player/DamageSource.lua; sin fuente,
                                                                    --  nada: el aviso no nombra un golpe de antes)
@@ -326,6 +327,11 @@ function PlayerAdventure:hurt(n, src)
     if self.shield and not self.immortal then
         self:breakShield()                                          -- (el ESCUDO para el golpe ENTERO…)
         if KB.of(src) then KB.apply(self, KB.dirFrom(self, src), KB.PROFILES.weak) end   -- (…con un empujón corto)
+        return false
+    end
+    if self.helmet and not self.immortal then
+        self:breakHelmet()                                          -- (el CASCO, igual que el escudo: PlayerHelmet.lua)
+        if KB.of(src) then KB.apply(self, KB.dirFrom(self, src), KB.PROFILES.weak) end
         return false
     end
     for _ = 1, math.max(1, n or 1) do
@@ -353,8 +359,8 @@ function PlayerAdventure:die(drownDeath, force, src)
     end
     if self:isInvulnerable() and not drownDeath and not force then return false end
     -- ESCUDO (power-up): para pinchos, lava y ahogarse; las muertes FORZADAS (quedarse atrás, el límite de tiempo) no
-    if self.shield and not force then
-        self:breakShield()
+    if (self.shield or self.helmet) and not force then
+        if self.shield then self:breakShield() else self:breakHelmet() end   -- (el CASCO, después del escudo)
         self.vy, self.onGround = -620, false
         self.gpPhase, self.gpT = nil, 0
         if drownDeath then

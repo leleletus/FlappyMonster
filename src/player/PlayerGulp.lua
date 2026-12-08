@@ -72,6 +72,7 @@ function PlayerAdventure:gulpBite()
     local kind = GULP_KINDS[self.gulpKind or 0] or GULP_KINDS[0]
     Sound.play(kind[1], kind[2], kind[3])
     if self.immortal then return false end                 -- (los bots rivales: les llega el golpe, no pierden vida)
+    if self.helmet then self:breakHelmet(); return false end   -- (el CASCO para un mordisco: PlayerHelmet.lua)
     -- (de dónde: la planta que muerde o la pinza del escorpión — src/player/DamageSource.lua —)
     local src = (self.gulpKind == 1) and require('src/player/DamageSource').make('scorpion', 'claw') or require('src/player/DamageSource').make('carnivoreplant', 'bite')
     self.lastHit = src
