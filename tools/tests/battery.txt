@@ -69,6 +69,7 @@ collection
 story_film NOSHOTS=1
 difficulty_rules
 bot_nav
+bot_nav FRESH=1 -- nuevos.json
 flappy_hud
 hud_layout
 edge_look

@@ -244,6 +244,7 @@ end
 
 function BotNav.standable(g, n, level)
     if n.body then return n.live == true end
+    if n.static then return true end                       -- (en una cinta transportadora: siempre)
     return level:isStandable(n.c, n.r)
 end
 
@@ -376,19 +377,39 @@ function BotNav.buildOne(level, opts, ents, nearOnly)
     -- (se pregunta su interact, sin gastarlo); en la partida, si está recargando, la arista falla y se descarta
     local Entities = require 'src/world/entities/Entities'
     local bodies = {}
-    if ents then
-        for _, e in ipairs(ents) do if e.solidFull then bodies[#bodies + 1] = e end end
-    else
+    local created = ents
+    if not created then
+        created = {}
         for _, pl in ipairs(level.entities or {}) do
             local ok, e = pcall(Entities.create, pl)
-            if ok and e and e.solidFull then bodies[#bodies + 1] = e end
+            if ok and e then created[#created + 1] = e end
         end
     end
+    for _, e in ipairs(created) do
+        if e.wantsLevel then e.levelRef = level end
+        if e.solidFull then bodies[#bodies + 1] = e end
+    end
+    -- (lo nuevo de 2026-12, para que el bot lo sepa — el usuario —: las CINTAS TRANSPORTADORAS son suelo con su
+    -- velocidad — piezas quietas con `surfaceVx` — y lo que EMPUJA — las corrientes de burbujas, el viento — cuenta en
+    -- la física con la que se graban los movimientos; las zonas de gravedad ya cuentan solas: son del nivel)
+    local statics = {}
+    for _, e in ipairs(created) do
+        if e.bodyParts and e.alive ~= false then
+            for _, p in ipairs(e:bodyParts()) do
+                if p.surfaceVx ~= nil and not p.moves and p.alive ~= false then
+                    p.surfaceVx = e.surfaceSpeed and e:surfaceSpeed() or 0
+                    statics[#statics + 1] = p
+                end
+            end
+        end
+    end
+    level.pushers = require('src/world/systems/Push').collect(created)
     -- (y las PIEZAS que se mueven — los platillos de la Balanza —, en su pose: se pisan como en la partida)
     local moving = movingBodies(ents)
     local all = {}
     for _, e in ipairs(bodies) do all[#all + 1] = e end
     for _, mb in ipairs(moving) do if mb.body ~= mb.owner then all[#all + 1] = mb.body end end
+    for _, p in ipairs(statics) do all[#all + 1] = p end
     level.solidBodies = all
     -- Las casillas OCUPADAS por un objeto sólido (un mortero, un trampolín) no son sitios donde estar ni por donde
     -- andar: el bot se quedaba empujando contra el mortero (cantera_real)
@@ -415,6 +436,21 @@ function BotNav.buildOne(level, opts, ents, nearOnly)
             end
         end
         near[#near + 1] = { b.x / TILE_PX - NEAR, (b.x + b.w) / TILE_PX + NEAR, b.y / TILE_PX - NEAR, b.y / TILE_PX + NEAR }
+    end
+    -- la cara de arriba de cada cinta: nodos QUIETOS (`static`: siempre se puede estar; en la diagonal, en su línea)
+    for _, p in ipairs(statics) do
+        local b = p:getOuterBounds()
+        for c = math.floor(b.x / TILE_PX) + 1, math.floor((b.x + b.w - 1) / TILE_PX) + 1 do
+            local x = (c - 0.5) * TILE_PX
+            if x >= b.x + 8 and x <= b.x + b.w - 8 then
+                local top = p.topAt and math.min(p:topAt(x - 16), p:topAt(x + 16)) or b.y
+                local r = rowOfTop(top)
+                local id = nodeId(c, r)
+                if not g.nodes[id] and r >= 2 and r <= level.tileH - 1 and level:getDef(c, r).collision ~= 'solid' then
+                    g.nodes[id] = { c = c, r = r, x = x, static = true, top = top }
+                end
+            end
+        end
     end
     local function isNear(n)
         if n.body then return true end
@@ -443,12 +479,16 @@ function BotNav.buildOne(level, opts, ents, nearOnly)
         -- estado de partida: quieto en el centro de su casilla, ya asentado
         -- (se deja caer desde un poco más arriba: empezar con la caja metida en el suelo lo atravesaba)
         -- (en un cuerpo: desde un poco por encima de su cara)
-        pa.x, pa.y, pa.vx, pa.vy = n.x, n.body and (n.top - feetOff - 12) or ((n.r - 1) * TILE_PX - 12), 0, 0
+        pa.x, pa.y, pa.vx, pa.vy = n.x, (n.body or n.static) and (n.top - feetOff - 12) or ((n.r - 1) * TILE_PX - 12), 0, 0
         pa.onGround, pa.jumpsLeft, pa.dying, pa.alive = false, 2, false, true
         P.decodeInput(0, stub.state)
+        -- (asentarse con las cintas QUIETAS: si no, la cinta se lo llevaba a otra casilla y el nodo se perdía; los
+        -- movimientos se graban luego con ellas en marcha)
+        for _, p in ipairs(statics) do p.surfaceVx0, p.surfaceVx = p.surfaceVx, 0 end
         for _ = 1, 40 do step() end
+        for _, p in ipairs(statics) do p.surfaceVx = p.surfaceVx0 end
         local ob = pa:getOuterBounds()
-        if pa.onGround and (n.body and rowOfTop(ob.y + ob.h) == n.r or (not n.body and feetRow(pa) == n.r)) then
+        if pa.onGround and ((n.body or n.static) and rowOfTop(ob.y + ob.h) == n.r or (not n.body and not n.static and feetRow(pa) == n.r)) then
             n.y = pa.y
             local s0 = P.packOwnState(pa)
             local out = {}
@@ -513,6 +553,9 @@ function BotNav.encode(g)
         if n.body then                                 -- (nodo de un cuerpo que se mueve: cuál y dónde estaba al grabarlo)
             local t = nodes[#nodes]
             t[6], t[7], t[8] = n.body, math.floor(n.top + 0.5), math.floor(n.bx + 0.5)
+        elseif n.static then                           -- (nodo de una cinta transportadora)
+            local t = nodes[#nodes]
+            t[6], t[7], t[8], t[9] = 0, math.floor(n.top + 0.5), 0, 1
         end
     end
     for id, list in pairs(g.edges) do
@@ -527,7 +570,10 @@ function BotNav.decode(text)
     local ok, d = pcall(json.decode, text)
     if not ok or type(d) ~= 'table' or d.version ~= BotNav.VERSION then return nil end
     local g = { version = d.version, sig = d.sig, nodes = {}, edges = {} }
-    for _, n in ipairs(d.nodes) do g.nodes[n[1]] = { c = n[2], r = n[3], x = n[4], y = n[5], body = n[6], top = n[7], bx = n[8] } end
+    for _, n in ipairs(d.nodes) do
+        local st = n[9] == 1
+        g.nodes[n[1]] = { c = n[2], r = n[3], x = n[4], y = n[5], body = (not st) and n[6] or nil, top = n[7], bx = n[8], static = st or nil }
+    end
     for _, e in ipairs(d.edges) do
         local list = g.edges[e[1]] or {}
         g.edges[e[1]] = list

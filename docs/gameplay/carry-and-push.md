@@ -87,24 +87,34 @@ Art and sounds: `tools/art/world/make_thunder_crate.py`, `tools/sounds/props.py`
 The user's belts (2026-12-08; [design](../design/new-objects-2026-12.md)). File
 `src/world/entities/types/mechanisms/conveyor.lua`. One object placed at one end, the other end dragged (`corner`):
 - **Flat** (`kind = 'flat'`): one solid BODY PART the belt's length × 1 tile. `dir` 1 = right, -1 = left.
-- **Diagonal** (`kind = 'diag'`), 45°, an **escalator** (the game has no slopes; the user): ONE body part that is a
-  **ramp** — `topAt(x)` gives its top surface at x, `oneway` (you land on it from above; no side or bottom face) —
-  plus a thin solid WALL part (4 px) on its high end, from its top to its base, so its tall side blocks. The frame drawn
-  under the stairs is NOT solid from below: place escalators on the ground. `dir` 1 = up, -1 = down. Only the belt has
-  ramps: `PlayerCollision` rests the player on the HIGHEST point of the line under its feet (like standing on a step;
-  riding tolerance 16 px) and decides "came from above" with the line where the player WAS (the review: with the new
-  position, walking on at full speed went through it half the time), `Level:bodyAt` makes it solid only below the line
-  (entities' probes land on it), `StepUp` and `Carry` ignore it. (The first version — a staircase of 16 px blocks —
-  wedged the 39 px wide player between two steps going down; the ramp is physically a smooth 45° slope, drawn as steps.)
+- **Diagonal** (`kind = 'diag'`), 45°, an **escalator** (the game has no slopes; the user). Since 0.5.255 it is the
+  **same belt tilted** (the user: not a triangular ramp): ONE body part that is a **band** — `topAt(x)` its top line,
+  `bottomAt(x)` = top + `Conv.THICK` (64 px) its underside — **solid everywhere** (the user): you stand on the top,
+  hit your head on the underside, and walking into it from the side stops you (more than a step deep). `dir` 1 = up,
+  -1 = down. Only the belt has bands: `PlayerCollision` rests the player on the HIGHEST point of the top line under
+  its feet (like standing on a step; riding tolerance 16 px), decides "came from above" with the line where the player
+  WAS (walking on at full speed went through it half the time), head-bumps on the underside and blocks sideways
+  entry; `Level:bodyAt` makes it solid between its two lines and returns the touching point as the side face (an
+  entity stops where it touched); `StepUp` and `Carry` ignore it. Drawn natively at 45° (`diag-Sheet.png` 16×32 per
+  tile, same stripes as the flat belt) with a gear at each end (`gear-Sheet.png`). History: a staircase of 16 px
+  blocks wedged the 39 px player between two steps; then a solid triangle (the frame was walkable from below); then
+  the band.
+- **Editor:** `kind = 'auto'` (default): the shape follows where the other end is dragged — same row = flat, another
+  row = diagonal (the user).
 - **Carrying:** every part has `surfaceVx` (px/s). Players: `PlayerAdventure._update` adds `standBody.surfaceVx × dt`
   to the ride offset (single player, server and the online prediction alike; 0 corrections in `online_helmet`).
   Entities (not bosses: `Entity:canRideBelt`; nothing carried, flying or the belt itself): the belt moves those whose
-  feet rest on a part (`Conv:carry`, on the ramp along the line). A box carried into a wall stops at it; a player
-  pushed against a wall walks away from it (PlayerCollision only cancels the speed that points INTO a face).
+  feet rest on a part (`Conv:carry`, on the band along the line; only entities near its box are checked, with reused
+  tables). A box carried into a wall stops at it; a player pushed against a wall walks away from it (PlayerCollision
+  only cancels the speed that points INTO a face). At the very end of a belt the player no longer hangs jittering (the
+  "lift on top when slightly embedded" rule asks for the same 2 px as standing; the user's report, 0.5.255).
+  A boss's player body (the Mirror: `bossBody`) is never carried.
 - **Network:** `netBounds()` = the box of all its parts (the server sends it to whoever is near any part, and the
   client's return-to-rest check uses it: a long belt used to be measured from its first tile only).
 - **Reversal:** `activatable` (prop `id`, the editor's Connect tool): reversed while `level:signal(id)` differs from
-  the level's start. Travels in its netPack (`flip`).
+  the level's start (`readSignal`). Travels in its netPack (`flip`, and the start signal for late joiners); the online
+  client also reads it from its OWN blocks every frame (`clientStep`, called by OnlineAdventureState for any
+  entity that has it): the tile event arrives before the snapshot, so reversing while riding corrects less.
 - Speed `speed` (default 128 px/s = 2 tiles/s, walking is 240: you can walk against it). Look: plates moving with the
   speed (reversed when it runs backwards), gears turning at the ends; the escalator band with its steps and the
   frame (`tools/art/world/make_conveyor.py`).

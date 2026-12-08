@@ -6339,6 +6339,51 @@ local function cintaShot()
     print('captura cinta: ' .. love.filesystem.getSaveDirectory() .. '/mechanics_cinta.png')
 end
 
+-- SHOT_CINTA_ENEMIGOS=1: <save>/mechanics_cinta_enemigos.png — la arena tools/levelgen/arenas/cinta_enemigos.json
+-- (Crabbies arriba de una escalera que BAJA y uno abajo): 8 s, con el rastro de cada Crabby (un punto cada 0,25 s;
+-- el primero grande) para ver por dónde van
+local function cintaEnemigosShot()
+    local json = require 'libs/json'
+    local fh = assert(io.open('tools/levelgen/arenas/cinta_enemigos.json'))      -- (run.sh lanza desde la raíz)
+    local data = json.decode(fh:read('*a')); fh:close()
+    local level = Level.fromData(data)
+    local es = {}
+    for _, pl in ipairs(level.entities) do es[#es + 1] = Entities.create(pl) end
+    level.liveEntities = es
+    local trails, n = {}, 0
+    sim(level, {}, es, 8, function()
+        n = n + 1
+        if n % 15 == 0 then
+            for i, e in ipairs(es) do
+                if e.def and e.def.name == 'crabby' then
+                    trails[i] = trails[i] or {}
+                    table.insert(trails[i], { e.x, e.y })
+                end
+            end
+        end
+    end)
+    local canvas = love.graphics.newCanvas(level.tileW * T, level.tileH * T)
+    love.graphics.setCanvas(canvas)
+    love.graphics.clear(0.55, 0.75, 0.92, 1)
+    level:render(0, 0)
+    for _, e in ipairs(es) do e:render(0, 0) end
+    local cols = { { 1, 0.2, 0.2 }, { 1, 0.6, 0.1 }, { 0.2, 0.5, 1 }, { 0.7, 0.2, 0.9 } }
+    local k = 0
+    for i, tr in pairs(trails) do
+        k = k + 1
+        local c = cols[(k - 1) % #cols + 1]
+        love.graphics.setColor(c[1], c[2], c[3], 0.9)
+        for j, p in ipairs(tr) do
+            local r = (j == 1) and 7 or 3
+            love.graphics.rectangle('fill', math.floor(p[1] - r), math.floor(p[2] - r), r * 2, r * 2)
+        end
+    end
+    love.graphics.setColor(1, 1, 1, 1)
+    love.graphics.setCanvas()
+    canvas:newImageData():encode('png', 'mechanics_cinta_enemigos.png')
+    print('captura cinta enemigos: ' .. love.filesystem.getSaveDirectory() .. '/mechanics_cinta_enemigos.png')
+end
+
 function love.load()
     for _, n in ipairs({ 'fuente_base', 'fuente_contacto', 'fuente_partes', 'fuente_entorno', 'fuente_textos', 'fuente_red', 'aviso_opcion', 'empuje', 'racha', 'inicio_fases', 'onoff_head', 'onoff_pound', 'beep', 'ritmo', 'ritmo_dirs', 'hidden_up', 'hidden_drop', 'hidden_side', 'hidden_vis',
                          'helmet_jump', 'helmet_ride', 'helmet_gp', 'helmet_side', 'stomp_fast',
@@ -6361,6 +6406,7 @@ function love.load()
     if os.getenv('SHOT_GRAVEDAD') then gravedadShot() end
     if os.getenv('SHOT_TRUENO') then truenoShot() end
     if os.getenv('SHOT_CINTA') then cintaShot() end
+    if os.getenv('SHOT_CINTA_ENEMIGOS') then cintaEnemigosShot() end
     print(fails == 0 and 'TODO OK' or (fails .. ' FALLOS'))
     if not os.getenv('SHOT') then love.event.quit(fails == 0 and 0 or 1); return end
     -- Escena para la captura

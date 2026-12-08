@@ -174,6 +174,20 @@ Arena data rule: plants 20 → 8 points and respawn 8 s, Gummies 10 → 4.
 moves 320 px while the bot approaches or rides): it arrives in 3.6 s and is inside 94 % (6 seeds); `caza` pushes the
 dummy off the pan 22 times.
 
+## The new objects of 2026-12 (0.5.255)
+
+The user: "the bot must know them". The graph is recorded with the REAL physics, so whatever changes movement must be
+in the level while recording (`BotNav.buildOne`):
+- **Gravity zones**: level data (`level.gravityZones`): already counted.
+- **Conveyor belts**: their parts (static, with `surfaceVx`) are solid bodies while recording, and their top faces are
+  `static` nodes (always standable; on the escalator, along its line). The bot settles on a node with the belts
+  STOPPED (otherwise the belt carried it to another cell and the node was dropped) and records its moves with them
+  running. Saved in the nav file as node field 9 = 1.
+- **Pushers** (bubble columns, wind): `level.pushers` is filled while recording.
+- **Objects** (Thunder Crate, helmet, timer button): the bot uses no objects (not the boxes either): not done.
+Test: `run.sh bot_nav FRESH=1 -- nuevos.json` (`tools/tests/bot_nav/nuevos.json`: the zone is only reachable by
+riding an escalator and jumping in a low-gravity zone; the graph is built in memory).
+
 ## History and decisions (dated notes)
 
 Kept because they record WHY things are the way they are and what was tried and rejected. Where a note

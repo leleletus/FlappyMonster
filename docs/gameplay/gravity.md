@@ -10,7 +10,7 @@ changes ONLY gravity, never speed, for everything inside it. A body is inside wh
 | low (`low`, "Baja") | 0.5 | ~197 px (≈3 tiles), double ~394 | gravity stops accelerating at 520 px/s (`Gravity.LOW_FALL_MAX`; × √(k/0.5) for other k < 1): floaty; anything faster (falling in from above, launched) eases down (`LOW_EASE` 4/s), never snaps |
 | high (`high`, "Alta") | 1.33 | ~71 px: clears a 1-tile block, only just | |
 
-Bosses and their attacks are never affected (the user). Inside water the zone multiplies the water's own gravity.
+Bosses and their attacks are never affected (the user), nor a boss's player body (the Mirror: `bossBody`). Inside water the zone multiplies the water's own gravity.
 
 ## Files
 

@@ -294,7 +294,20 @@ function love.load(arg)
         ARENA_SEED = 0
         for i = 1, #name do ARENA_SEED = (ARENA_SEED * 31 + name:byte(i)) % 2147483647 end
         local level = Level.new(path)
-        if os.getenv('BUILD') then
+        if os.getenv('FRESH') then
+            -- (FRESH=1: el grafo se hace en memoria — sin escribir assets/nav — y se juega: arenas de prueba como
+            -- tools/tests/bot_nav/nuevos.json, la escalera y la zona de gravedad que el bot tiene que usar)
+            local g = BotNav.build(level)
+            local arrive, frac = play(Level.new(path), g, false)
+            local onBelt = 0                       -- (nodos en la cara de una cinta: el bot sabe que es suelo)
+            for _, n in pairs(g.nodes) do if n.static then onBelt = onBelt + 1 end end
+            local belts = 0
+            for _, pl in ipairs(level.entities or {}) do if pl.type == 'conveyor' then belts = belts + 1 end end
+            local good = arrive ~= nil and arrive < 25 and frac > 0.5 and (belts == 0 or onBelt >= 3)
+            if not good then fails = fails + 1 end
+            print(('%-22s %s  grafo en memoria: %d nodos (%d en cintas) · llega en %s s, dentro el %d %%'):format(name, good and 'OK   ' or 'FALLA',
+                g.stats.nodes, onBelt, arrive and string.format('%.1f', arrive) or '—', math.floor((frac or 0) * 100)))
+        elseif os.getenv('BUILD') then
             local t0 = love.timer.getTime()
             local g = BotNav.build(level)
             local ne = 0

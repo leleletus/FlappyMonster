@@ -174,6 +174,12 @@ gears**. **Horizontal and diagonal** (never vertical). Diagonal depends on how s
   hook (player only, the diagonal would need new mini-step tiles, gears hard to draw across tiles).
 - Look: one continuous belt with gears at both ends and plates turning around them (new art files); the diagonal
   one drawn as escalator steps (no rotated pixels).
-- *Built differently (2026-12-08, to confirm with the user):* the escalator is physically a smooth 45° ramp (drawn as
-  steps) instead of 16 px steps: the 39 px player wedged between two 16 px steps going down. Only the belt has it.
+- *Built differently (2026-12-08):* the escalator is physically a smooth 45° line instead of 16 px steps (the 39 px
+  player wedged between two 16 px steps going down). Then **the user** (same day, after testing 0.5.254): the belt
+  left the player hanging jittering at its end (fixed); **the diagonal must be the same belt tilted, not a triangular
+  ramp, and solid everywhere**; the editor picks flat / diagonal by itself from the dragged end; the bot must know
+  every new object (belts, bubble columns, gravity zones: done; it uses no objects); smooth the online reversal and
+  optimise. Asked Claude's proposal about bosses on belts: Claude proposed NO (hand-tuned attacks; like gravity zones)
+  — waiting for the user. Asked to SEE the "enemies don't walk down an escalator" issue: arena
+  `tools/levelgen/arenas/cinta_enemigos.json` + capture `SHOT_CINTA_ENEMIGOS=1`.
 
