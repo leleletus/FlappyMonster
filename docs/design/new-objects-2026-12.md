@@ -109,7 +109,7 @@ fallback = pitch + a baked echo / ambience asset.
 - **Editor:** one object "Zona de gravedad" (`gravityzone`), prop **kind** (baja / alta), sized by dragging its corner
   (like the Blizzard / point zone); optional strength that defaults to the kind's preset.
 - **Strength:** low ×0.5 (a jump reaches ~3 blocks, double jump ~5; slower fall with a lower top fall speed); high
-  ~×1.4 (**a single jump clears 1 block, but only just** — the user).
+  ×1.33 (**a single jump clears 1 block, but only just** — the user; ~×1.4 measured 65 px and missed the block, 1.33 rises 71 px).
 - **Affects** players, enemies, objects (boxes, bombs, helmet…) and falling projectiles, by the **centre** of each body;
   in water it multiplies the water's own gravity. Only gravity changes, never speed.
 - **Look:** a translucent hard-edged area with slow particles: low = soft bluish motes drifting up, high = orange

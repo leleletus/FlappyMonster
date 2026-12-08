@@ -3216,13 +3216,14 @@ function cases.gravedad_salto()
     clear(); stub.state.right = true
     for f = 1, 150 do
         if f == 28 then stub.state.jump_pressed, stub.state.jump = true, true end
+        if f == 60 then clear() end                       -- (ya encima: deja de andar, no se cae por el otro lado)
         pa:update(1 / 60, level)
     end
     clear()
     for _ = 1, 30 do pa:update(1 / 60, level) end
     local onTop = pa.onGround and pa.y < 14 * T
-    check('gravedad_salto', built and math.abs(normal - 100) < 12 and low >= 180 and low2 >= 300 and high >= 64 and high <= 80 and onTop,
-        ('zona construida=%s · sube normal %.0f · baja %.0f (≥180), doble %.0f (≥300) · alta %.0f (64..80) · sube al bloque=%s'):format(
+    check('gravedad_salto', built and math.abs(normal - 100) < 12 and low >= 180 and low2 >= 300 and high >= 66 and high <= 80 and onTop,
+        ('zona construida=%s · sube normal %.0f · baja %.0f (≥180), doble %.0f (≥300) · alta %.0f (66..80) · sube al bloque=%s'):format(
         tostring(built), normal, low, low2, high, tostring(onTop)))
 end
 
@@ -3258,7 +3259,7 @@ end
 -- Cruzar el borde de una zona saltando: la caída se curva, sin saltos bruscos de vy
 function cases.gravedad_borde()
     local level = room(20, 16, {}, { gzone('high', 20, 16, 9) })
-    local pa = playerAt(level, 5, 15)
+    local pa = playerAt(level, 7, 15)
     clear(); stub.state.right = true
     local prev, worst, crossed, n = nil, 0, false, 0
     for f = 1, 120 do
@@ -3274,7 +3275,7 @@ function cases.gravedad_borde()
         end
     end
     clear()
-    local lim = ADV_GRAVITY * 1.44 / 60 + 1
+    local lim = ADV_GRAVITY * 1.33 / 60 + 1
     check('gravedad_borde', crossed and n > 10 and worst <= lim,
         ('cruzó saltando=%s (%d pasos en el aire) · mayor cambio de vy por paso %.1f (≤ %.1f)'):format(tostring(crossed), n, worst, lim))
 end

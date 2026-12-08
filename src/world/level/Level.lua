@@ -254,6 +254,8 @@ function Level.fromData(lvl, difficulty)
     require('src/world/level/FakeLooks').build(self, lvl.fakeLooks)
     -- Zonas de puntos (src/world/systems/PointAreas.lua): entidades 'pointarea'
     self.pointAreas = PointAreas.build(self.entities)
+    -- Zonas de gravedad (src/world/systems/Gravity.lua): entidades 'gravityzone' (nil sin ellas)
+    self.gravityZones = require('src/world/systems/Gravity').build(self.entities)
     -- Modos en los que se ofrece (nil = todos los que admitan el nivel) y
     -- duración de las partidas con tiempo (Rey de la Colina), en segundos
     self.modes     = type(lvl.modes) == 'table' and #lvl.modes > 0 and lvl.modes or nil

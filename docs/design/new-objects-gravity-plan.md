@@ -22,7 +22,7 @@ snapshot fields. Audio is client-only (`src/audio/GravityAudio.lua`, driven by t
   functions; `GravityAudio` runs only in the client states.
 - Golden rule 2: the zone multiplier is applied in the BASE (Entity helpers, Push-style); types only call the helper.
 - Bosses (`def.boss`) and their attacks keep `ADV_GRAVITY` (the user). Visual-only arcs (geyser, box debris) too.
-- Values: `Gravity.LOW = 0.5`, `Gravity.HIGH = 1.44` (single jump peak ≈ 70 px: clears a 64 px block only just),
+- Values: `Gravity.LOW = 0.5`, `Gravity.HIGH = 1.33` (ruling: 1.44 gave a 65 px rise and missed the block; 1.33 → 71 px),
   `Gravity.LOW_FALL_MAX = 520` px/s (top fall speed of any body inside a low zone). Prop `power` overrides the preset.
 - Rule 4: zone art and the 4 sounds are committed files made by generators.
 - Network: `Protocol.VERSION` 132 → 133, `version.txt` 0.5.251 → 0.5.252.
@@ -55,7 +55,7 @@ snapshot fields. Audio is client-only (`src/audio/GravityAudio.lua`, driven by t
 - Modify: `src/world/entities/base/Entity.lua` (the 8 `ADV_GRAVITY` sites), `BombCore.lua`, `Sled.lua`,
   `behaviors/leap.lua`, `behaviors/ram.lua`; types `gloomy`, `crabby_ice`, `hopper`, `mortar` (falling projectile),
   `crabbytramp`, `beetle`, `spikefall`, `piranha`, `box` (physics line only), `crabby`, `iceberg`;
-  `src/player/PlayerAdventure.lua:674` (multiply `gravM` by `Gravity.k`). Leave: every `types/bosses/*`, `Boss.lua`,
+  `src/player/PlayerAdventure.lua` (`_update`: multiply `gravM` by `Gravity.k`). Leave: every `types/bosses/*`, `Boss.lua`,
   `DataBoss.lua`, `geyser.lua`/`box.lua` particle arcs, the death jump at `PlayerAdventure.lua:537`.
 - Test: `tools/tests/mechanics/main.lua` case `gravedad_base`
 
@@ -105,10 +105,9 @@ snapshot fields. Audio is client-only (`src/audio/GravityAudio.lua`, driven by t
 ### Task 3: look — art, level render, editor
 
 **Files:**
-- Create: `tools/art/world/make_gravity_zones.py` → `assets/images/mechanisms/gravity/low-fill.png`,
-  `high-fill.png` (16×16 tileable, mostly transparent, hard-edged), `low-edge.png`/`high-edge.png` (16×16 border
-  tile), `low-motes-Sheet.png` (bluish motes, 3 frames 4×4) and `high-streaks-Sheet.png` (orange streaks, 3 frames
-  2×6); scale `GUMMY_SCALE`.
+- Create: `tools/art/world/make_gravity_zones.py` → `assets/images/mechanisms/gravity/<kind>-tile.png` (16×16
+  tileable veil), `<kind>-edge.png` (16×4 border), `<kind>-motes-Sheet.png` (low: bluish motes 3 × 4×4; high:
+  orange streaks 3 × 4×6), `<kind>-icon.png` (16×16 editor icon); scale `GUMMY_SCALE`.
 - Modify: `Gravity.lua` (+ `Gravity.render(level, camX, camY)`, render-only, visible part only, particles a pure
   function of time — low drifts up, high falls), `src/world/level/LevelRender.lua` (next to `PointAreas.render`),
   `gravityzone.lua` (editor icon), `tools/tests/mechanics/main.lua` (`SHOT_GRAVEDAD=1` → `<save>/mechanics_gravedad.png`)
