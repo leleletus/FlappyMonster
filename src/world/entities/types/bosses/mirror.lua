@@ -157,6 +157,7 @@ function Mirror:initBoss()
     b.lives = 99
     b.speedMult, b.jumpMult = SPEED_MULT, JUMP_MULT
     b.moveK = 1                        -- (su velocidad de siempre: no anda más lento ni corre — PlayerAdventure.WALK_K —)
+    b.bossBody = true                  -- (es un jefe: ni las cintas lo llevan ni las zonas de gravedad le cambian nada)
     -- Los jugadores son sólidos para él (y él para ellos: level.solidBodies),
     -- salvo mientras él o ellos son invulnerables: entonces se atraviesan
     local me = self

@@ -673,6 +673,8 @@ function OnlineAdventureState:update(dt)
     end
 
     -- ── Jugador local: predicción a paso fijo ─────────────────────────────────
+    -- (lo que el cliente calcula solo con el nivel — el sentido de una Cinta transportadora por sus bloques —: `clientStep`)
+    for _, er in pairs(self.enemyRenderers) do if er.clientStep then er:clientStep(self.level) end end
     -- (los jefes son sólidos: se choca con su posición interpolada)
     self.level.solidBodies = Entities.solidBodies(self.enemyRenderers)
     self.level.pushers = Push.collect(self.enemyRenderers)        -- (lo que sopla, de las instantáneas: systems/Push)

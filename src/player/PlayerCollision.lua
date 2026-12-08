@@ -195,7 +195,7 @@ function PlayerAdventure:moveAndCollide(level, dx, dy)
             -- (las plataformas de un solo sentido — `oneway`: hojas de la Semilla — no chocan de lado; el cuerpo en el
             -- que va montado tampoco: al subir se le mete por los pies)
             -- (ni el escalón bajo en el que está entrando: pend)
-            if o ~= self and not o.dying and o.alive ~= false and not o.oneway and o ~= self.rideBody
+            if o ~= self and not o.dying and o.alive ~= false and not o.oneway and not o.topAt and o ~= self.rideBody
                and not (pend > 0 and o.solidFull and o:getOuterBounds(OB_B).y >= y + hh - pend - 0.5) then
                 local ob = o:getOuterBounds(OB_B)
                 local myTop, myBot = y - hh, y + hh
@@ -241,6 +241,28 @@ function PlayerAdventure:moveAndCollide(level, dx, dy)
                         local nx = x + dir * 3
                         if not level:collisionAt(nx + dir * hw, y) then x = nx end
                         if (self.vx or 0) * dir < 0 then self.vx = 0 end
+                    end
+                end
+            end
+        end
+    end
+
+    -- Una BANDA inclinada (`topAt` + `bottomAt`: la Cinta transportadora diagonal, sólida por todas partes; el usuario):
+    -- de lado, si se mete en ella más de lo que sube un escalón, no avanza (pisándola o subiéndose a ella, sí: eso lo
+    -- arregla el apoyo de abajo)
+    if bodies and dx ~= 0 then
+        for _, o in ipairs(bodies) do
+            if o.topAt and o.bottomAt and o.alive ~= false and o ~= self then
+                local ob = o:getOuterBounds(OB_B)
+                local a, b = math.max(x - hw, ob.x), math.min(x + hw, ob.x + ob.w)
+                if a < b then
+                    local ta, tb = o:topAt(a), o:topAt(b)
+                    local tMin, tMax = math.min(ta, tb), math.max(ta, tb)
+                    local feet, head = y + hh, y - hh
+                    local th = o:bottomAt(a) - ta
+                    if tMin < feet - 20 and tMax + th > head + 2 and tMin > head - th then
+                        x = x0
+                        if self.vx * dx > 0 then self.vx = 0 end
                     end
                 end
             end
@@ -368,7 +390,16 @@ function PlayerAdventure:moveAndCollide(level, dx, dy)
                         self.groundDef = nil
                         self.standBody = o
                         groundTop = ob.y
-                    elseif dy < 0 and not o.oneway and headWas >= ob.y + ob.h - 2 and y - hh <= ob.y + ob.h then
+                    elseif dy < 0 and o.bottomAt then
+                        -- (por debajo de la banda: su parte de abajo, la más baja sobre la cabeza)
+                        local roof = math.max(o:bottomAt(x - hw + 2), o:bottomAt(x + hw - 2))
+                        local roofWas = math.max(o:bottomAt(self.x - hw + 2), o:bottomAt(self.x + hw - 2))
+                        if headWas >= roofWas - 2 and y - hh < roof then
+                            self.bodyHit = { o = o, face = 'bottom', speed = -self.vy }
+                            y = roof + hh; self.vy = 0
+                            Sound.play('headBump')
+                        end
+                    elseif dy < 0 and not o.oneway and not ramp and headWas >= ob.y + ob.h - 2 and y - hh <= ob.y + ob.h then
                         self.bodyHit = { o = o, face = 'bottom', speed = -self.vy }
                         y = ob.y + ob.h + hh; self.vy = 0
                         if not o.bouncyFace then Sound.play('headBump') end

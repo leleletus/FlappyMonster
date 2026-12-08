@@ -661,7 +661,8 @@ function PlayerAdventure:_update(dt, level)
     local liq    = self.inWater and self.liquid or nil
     local ground = (self.onGround and self.groundDef) and self.groundDef.mat or nil
     local speedM = liq and liq.speedMult   or 1.0
-    local gravK  = Gravity.k(level, self.x, self.y)          -- (las zonas de gravedad: systems/Gravity)
+    -- (las zonas de gravedad: systems/Gravity; el cuerpo de un jefe — el Espejo, `bossBody` — no: los jefes no)
+    local gravK  = self.bossBody and 1 or Gravity.k(level, self.x, self.y)
     local gravM  = (liq and liq.gravityMult or 1.0) * gravK
     local fric   = self.onGround and ADV_FRICTION * (ground and ground.friction or 1) or ADV_AIR_FRIC
     local walkM  = ground and ground.speedMult or 1
@@ -685,7 +686,7 @@ function PlayerAdventure:_update(dt, level)
     if ride and ride.alive ~= false and ride.moves then rdx, rdy = ride.stepDx or 0, ride.stepDy or 0 end
     -- (de pie en una Cinta transportadora: su superficie lo lleva — `surfaceVx`, mechanisms/conveyor.lua —; en la
     -- escalera, la regla de los escalones bajos lo sube peldaño a peldaño)
-    if ride and ride.alive ~= false and ride.surfaceVx and ride.surfaceVx ~= 0 then rdx = rdx + ride.surfaceVx * dt end
+    if ride and ride.alive ~= false and ride.surfaceVx and ride.surfaceVx ~= 0 and not self.bossBody then rdx = rdx + ride.surfaceVx * dt end
     self.rideBody, self.standBody = ride, nil
     local wind = Push.player(self, level, dt)       -- (el aire que sopla: Soplón, Ventisca, Géiser — systems/Push)
     local vyMove, wasGround, wasGP = self.vy, self.onGround, self.gpPhase

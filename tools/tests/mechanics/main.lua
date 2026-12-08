@@ -3590,14 +3590,92 @@ function cases.cinta_subirse()
         tried = tried + 1
         if not (pa.onGround and pa.y < 7 * T and pa.x > 8 * T) then fails[#fails + 1] = ('%.0f→(%.0f,%.0f)'):format(1.6 * T + i * 3.3, pa.x, pa.y) end
     end
-    -- por el suelo hacia el lado alto (sin rellano: la cara de la escalera)
+    -- por el suelo hacia el lado alto, por DEBAJO de la cinta (es una banda inclinada, el usuario): la parte de abajo
+    -- de la cinta lo para cuando baja hasta su cabeza (no la atraviesa)
     local lw, ew = room(20, 12, {}, { { type = 'conveyor', col = 5, row = 11, props = { kind = 'diag', dir = 1, corner = { col = 8, row = 8 } } } })
     sim(lw, {}, ew, 0.1)
     local pw = playerAt(lw, 12, 11)
     clear(); stub.state.left = true; sim(lw, { pw }, ew, 1.5); clear()
-    local wall = pw.x - pw.w / 2 >= 8 * T - 1
+    local wall = pw.x - pw.w / 2 >= 5 * T and pw.y > 10 * T
     check('cinta_subirse', #fails == 0 and wall,
-        ('se sube desde %d sitios: fallan %d %s · por el lado alto la pared lo para=%s (x %.0f)'):format(tried, #fails, table.concat(fails, ' '), tostring(wall), pw.x))
+        ('se sube desde %d sitios: fallan %d %s · por debajo la cinta lo para=%s (x %.0f)'):format(tried, #fails, table.concat(fails, ' '), tostring(wall), pw.x))
+end
+
+-- La cinta diagonal es SÓLIDA por todas partes (el usuario): saltando debajo se da con la cabeza en su parte de abajo
+function cases.cinta_banda()
+    local level, es = room(20, 12, {}, { { type = 'conveyor', col = 5, row = 11, props = { kind = 'diag', dir = 1, corner = { col = 8, row = 8 } } } })
+    sim(level, {}, es, 0.1)
+    local pa = playerAt(level, 9, 11)
+    pa.x = 7.5 * T
+    clear(); sim(level, { pa }, es, 0.2)
+    local hw = pa.w / 2
+    local under = es[1].parts[1]
+    local roof = math.max(under:bottomAt(pa.x - hw + 2), under:bottomAt(pa.x + hw - 2))
+    local top = math.huge
+    stub.state.jump_pressed, stub.state.jump = true, true
+    sim(level, { pa }, es, 0.8, function() top = math.min(top, pa:getOuterBounds().y) end)
+    clear()
+    check('cinta_banda', top >= roof - 2, ('saltando debajo: lo más alto de la cabeza %.0f, la parte de abajo de la cinta %.0f'):format(top, roof))
+end
+
+-- En el editor la forma sale sola de cómo se arrastra el otro extremo (el usuario): con los valores por defecto, el
+-- extremo en otra fila = diagonal; en la misma fila = plana
+function cases.cinta_editor()
+    local EntityTypes = require 'src/world/entities/base/EntityTypes'
+    local t = EntityTypes.get('conveyor')
+    local defaults = {}
+    for _, p in ipairs(t.schema) do if p.key == 'kind' then defaults.kind = p.default end end
+    local Conv = t.class
+    local d = Conv.shape(5, 11, { kind = defaults.kind, corner = { col = 8, row = 8 } })
+    local f = Conv.shape(5, 11, { kind = defaults.kind, corner = { col = 9, row = 11 } })
+    local up = Conv.shape(8, 8, { kind = defaults.kind, corner = { col = 5, row = 11 } })
+    check('cinta_editor', d.kind == 'diag' and f.kind == 'flat' and up.kind == 'diag' and #d.tiles == 4,
+        ('por defecto %s · extremo en diagonal: %s (%d casillas) · en la misma fila: %s · arrastrado al revés: %s'):format(
+        tostring(defaults.kind), d.kind, #d.tiles, f.kind, up.kind))
+end
+
+-- El cuerpo de un jefe que es un jugador por dentro (el Espejo: `bossBody`) no lo lleva la cinta ni le cambia la
+-- gravedad una zona (los jefes no; la revisión)
+function cases.cinta_jefe_cuerpo()
+    local level, es = cintaRoom({ gzone('low', 20, 10) })
+    local b = playerAt(level, 6, 8)
+    b.bossBody = true
+    local x0 = b.x
+    clear(); sim(level, { b }, es, 1)
+    local still = math.abs(b.x - x0) < 2
+    local l2 = room(12, 24, {}, { gzone('low', 12, 24) })
+    local j = playerAt(l2, 6, 23)
+    j.bossBody = true
+    local y0, top = j.y, j.y
+    stub.state.jump_pressed, stub.state.jump = true, true
+    for _ = 1, 120 do j:update(1 / 60, l2); top = math.min(top, j.y) end
+    clear()
+    local rise = y0 - top
+    local mirrorSrc = love.filesystem.read('src/world/entities/types/bosses/mirror.lua') or ''
+    local flagged = mirrorSrc:find('bossBody = true', 1, true) ~= nil
+    check('cinta_jefe_cuerpo', still and rise < 120 and flagged,
+        ('en la cinta se mueve %.0f px (0) · en zona baja salta %.0f px (como fuera, ~96) · el Espejo lo marca=%s'):format(b.x - x0, rise, tostring(flagged)))
+end
+
+-- Online, el cliente sabe que la cinta se invirtió por SUS bloques (el evento del Activador llega antes que la
+-- instantánea): clientStep la pone al revés en cuanto cambia el bloque (menos corrección al invertirse; el usuario)
+function cases.cinta_cliente()
+    local level, es = cintaRoom(nil, { { 3, 5, 'switch_on' } })
+    level.links = { { col = 3, row = 5, to = 1 } }
+    local c = es[1]
+    local ok = c.clientStep ~= nil
+    if ok then
+        c.flip = false
+        c:clientStep(level)
+        local before = c.parts[1].surfaceVx
+        level:hitTile(3, 5, 'pound')
+        c:clientStep(level)
+        local after = c.parts[1].surfaceVx
+        ok = before > 0 and after < 0
+        check('cinta_cliente', ok, ('antes %.0f px/s · tras cambiar el bloque, en el mismo paso: %.0f px/s'):format(before, after))
+    else
+        check('cinta_cliente', false, 'la cinta no tiene clientStep')
+    end
 end
 
 -- La revisión: empujado por la cinta contra una pared, andando hacia el otro lado se va (antes se quedaba pegado)
@@ -6269,7 +6347,7 @@ function love.load()
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto',
                          'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'tapa_base', 'manzana', 'meta',
                          'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'lava', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
-                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'cinta_subirse', 'cinta_despegarse', 'cinta_red', 'cinta_colgado', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
+                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'cinta_subirse', 'cinta_despegarse', 'cinta_red', 'cinta_colgado', 'cinta_banda', 'cinta_editor', 'cinta_jefe_cuerpo', 'cinta_cliente', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
                          'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_come', 'planta_bomba',
                          'accesibilidad' }) do   -- (accesibilidad al final: usa el azar y puffer_concave depende del que dejan los de antes)
         if not os.getenv('ONLY') or (',' .. os.getenv('ONLY') .. ','):find(',' .. n .. ',', 1, true) then cases[n]() end

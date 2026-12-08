@@ -19,6 +19,7 @@ local Conv = Entity.extend(Entity, { debugColor = { 0.7, 0.7, 0.75 },
 
 local T = TILE_PX
 local FEET = 3                  -- px de margen: los pies en la cara de arriba de una pieza
+Conv.THICK = T                  -- px: el grueso (en vertical) de la cinta diagonal, como la plana
 Conv.wantsLevel = true
 function Conv.sizePx() return T, T end
 
@@ -32,7 +33,8 @@ function Conv.shape(col, row, props)
     local cr = type(p.corner) == 'table' and p.corner or { col = col + 5, row = row }
     local cc, rr = num(cr.col, col), num(cr.row, row)
     local dc, dr = cc - col, rr - row
-    local diag = p.kind == 'diag' or (p.kind == nil and dr ~= 0)
+    -- (`auto`, por defecto: la forma sale de dónde se arrastra el otro extremo — otra fila = diagonal —; el usuario)
+    local diag = p.kind == 'diag' or ((p.kind == nil or p.kind == 'auto') and dr ~= 0)
     local sh = { kind = diag and 'diag' or 'flat', tiles = {} }
     if not diag then
         sh.c0, sh.c1, sh.row = math.min(col, cc), math.max(col, cc), row
@@ -70,25 +72,23 @@ function Conv:init()
     if sh.kind == 'flat' then
         self.parts[1] = newPart(self, (sh.c0 - 1) * T, (sh.row - 1) * T, (sh.c1 - sh.c0 + 1) * T, T)
     else
-        -- una RAMPA: de la esquina de abajo de la primera casilla (su borde del lado contrario a la subida) a la de
-        -- arriba de la última; maciza por debajo de la línea
+        -- una BANDA INCLINADA (el usuario: la misma cinta, inclinada; sólida por todas partes): su cara de arriba va de
+        -- la esquina de abajo de la primera casilla (su borde del lado contrario a la subida) a la de arriba de la
+        -- última; su parte de abajo, THICK px más abajo. Sólida entre las dos líneas; los extremos, de canto
         local n, lo = #sh.tiles, sh.tiles[1]
         local xLow = (sh.ux > 0) and ((lo[1] - 1) * T) or (lo[1] * T)          -- (donde la línea está más abajo)
         local yLow = lo[2] * T
         local x0 = (sh.ux > 0) and xLow or (xLow - n * T)
-        local part = newPart(self, x0, yLow - n * T, n * T, n * T)
-        part.oneway, part.ramp = true, true
+        local part = newPart(self, x0, yLow - n * T, n * T, n * T + Conv.THICK)
+        part.ramp = true
         local ux = sh.ux
         part.topAt = function(_, x)
             local d = math.max(0, math.min(n * T, (x - xLow) * ux))
             return yLow - d
         end
+        part.bottomAt = function(p, x) return p:topAt(x) + Conv.THICK end
         self.parts[1] = part
-        -- la CARA del lado alto (la revisión: el bastidor se ve macizo y por ahí se atravesaba): una pared fina, de
-        -- arriba de la rampa a su base, que sí choca de lado (lo que llega arriba la pisa por su cara: está a ras)
-        local xHigh = xLow + ux * n * T
-        local WALL = 4
-        self.parts[2] = newPart(self, (ux > 0) and (xHigh - WALL) or xHigh, yLow - n * T, WALL, n * T)
+        sh.xLow, sh.yLow, sh.n = xLow, yLow, n
     end
     -- (su sitio para el editor y la red: el centro de la primera casilla)
     local t1 = sh.tiles[1]
@@ -122,10 +122,11 @@ local function topUnder(p, x, hw)
 end
 
 -- ¿Lleva a `e`? (con los pies en la cara de arriba de alguna pieza; ni ella, ni un jefe, ni lo cargado)
+local RB = {}                    -- (la caja de quien se mira: una tabla para todas, sin basura cada paso)
 function Conv:rides(e)
     if e == self or not e.alive or e.state == 'carried' or e.carriedBy or e.flying then return false end
     if e.canRideBelt and not e:canRideBelt() then return false end
-    local b = e:getOuterBounds()
+    local b = e:getOuterBounds(RB)
     local feet = b.y + b.h
     for _, p in ipairs(self.parts) do
         local top = topUnder(p, e.x, b.w / 2)
@@ -139,8 +140,13 @@ function Conv:carry(level, dt)
     local v = self:surfaceSpeed()
     if v == 0 then return end
     local dx = v * dt
+    -- (antes de nada, lo que está cerca de su caja — la revisión: cada cinta miraba cada entidad, cada paso —)
+    local bb = self.bbox
+    if not bb then bb = { self:netBounds() }; self.bbox = bb end
+    local x0, y0, x1, y1 = bb[1] - 2 * T, bb[2] - 3 * T, bb[3] + 2 * T, bb[4] + T
     for _, e in ipairs(level.liveEntities or {}) do
-        local p = e ~= self and e.def and self:rides(e)
+        local ex, ey = e.x or 0, e.y or 0
+        local p = ex > x0 and ex < x1 and ey > y0 and ey < y1 and e ~= self and e.def and self:rides(e)
         if p then
             local vx, f, g = e.vx, e.facing, e.onGround
             if p.topAt then
@@ -159,19 +165,29 @@ function Conv:carry(level, dt)
     end
 end
 
-function Conv:updateCustom(dt, level)
-    self.levelRef = level
-    -- Invertida mientras la señal de sus Activadores no sea la del principio (solo si tiene alguno conectado)
+-- Invertida mientras la señal de sus Activadores no sea la del principio (solo si tiene alguno conectado). La señal sale
+-- de los bloques del nivel: el servidor / un jugador y también el cliente (sus bloques le llegan por eventos, antes
+-- que la instantánea)
+function Conv:readSignal(level)
     if level.links and level.links[1] then
         local sig = level:signal(self.props.id or 1)
-        if self.sig0 == nil then self.sig0 = sig end
+        if self.sig0 == nil then self.sig0 = (self.netSig0 ~= nil) and self.netSig0 or sig end
         self.flip = sig ~= self.sig0
     end
     local v = self:surfaceSpeed()
     for _, p in ipairs(self.parts) do p.surfaceVx = v end
+end
+
+function Conv:updateCustom(dt, level)
+    self.levelRef = level
+    self:readSignal(level)
     self:carry(level, dt)
     return true
 end
+
+-- En el cliente online, cada fotograma (OnlineAdventureState): el sentido por sus propios bloques (el usuario: al
+-- invertirse, la corrección era de ~40 px; ahora la del retraso del evento, no la de la instantánea)
+function Conv:clientStep(level) self:readSignal(level) end
 
 -- ── Red: el sentido (invertida o no) ────────────────────────────────────────────
 function Conv:netAtRest() return not self.flip end
@@ -180,9 +196,10 @@ function Conv:netRest()
     local v = self:surfaceSpeed()
     for _, p in ipairs(self.parts) do p.surfaceVx = v end
 end
-function Conv:netPack() return { self.flip and 1 or 0 } end
+function Conv:netPack() return { self.flip and 1 or 0, self.sig0 and 1 or 0 } end
 function Conv:netApply(a, b)
     self.flip = (b[1] or 0) == 1
+    if b[2] ~= nil then self.netSig0 = b[2] == 1 end          -- (la señal del principio: para quien entró a medias)
     local v = self:surfaceSpeed()
     for _, p in ipairs(self.parts) do p.surfaceVx = v end
 end
@@ -244,23 +261,17 @@ function Conv:render(camX, camY)
         end
         return
     end
-    -- la escalera: cada casilla de la diagonal y, debajo, el bastidor hasta la fila de abajo del todo
-    local d = strip('diag-Sheet.png', 16)
-    if not flatQ.fill then                           -- (una vez: la revisión, se cargaba del disco cada fotograma)
-        flatQ.fill = love.graphics.newImage('assets/images/mechanisms/conveyor/fill.png')
-        flatQ.fill:setFilter('nearest', 'nearest')
-    end
-    local fill = flatQ.fill
-    local lowRow = sh.tiles[1][2]
+    -- la DIAGONAL: la misma cinta inclinada (el usuario): un trozo de 16x32 por casilla (la banda baja una casilla
+    -- más) y un engranaje en cada punta, en el centro de la banda
+    local d, g = strip('diag-Sheet.png', 16), strip('gear-Sheet.png', 16)
     local ux = sh.ux
     for _, t in ipairs(sh.tiles) do
         local x, y = math.floor((t[1] - 1) * T - camX), math.floor((t[2] - 1) * T - camY)
-        local cx = x + T / 2
-        d:draw(f + 1, cx, y + T / 2, 0, S * ux, S)
-        for r = t[2] + 1, lowRow do
-            love.graphics.draw(fill, x, math.floor((r - 1) * T - camY), 0, S, S)
-        end
+        d:draw(f + 1, x + T / 2, y + T, 0, S * ux, S)
     end
+    local half = Conv.THICK / 2
+    g:draw(f + 1, math.floor(sh.xLow - camX), math.floor(sh.yLow + half - camY), 0, S, S)
+    g:draw(f + 1, math.floor(sh.xLow + ux * sh.n * T - camX), math.floor(sh.yLow - sh.n * T + half - camY), 0, S, S)
 end
 
 -- El editor: la forma mientras se arrastra el otro extremo (el cuerpo lo dibuja `render`)
@@ -294,8 +305,10 @@ return {
         { key = 'corner', kind = 'point', label = 'Otro extremo', group = 'Cinta',
           default = function(d) return { col = (d.col or 1) + 5, row = d.row or 1 } end,
           help = 'Arrastra la cajita: en la misma fila, plana; en diagonal (tantas columnas como filas), escalera' },
-        { key = 'kind', kind = 'enum', label = 'Forma', group = 'Cinta', default = 'flat',
-          options = { { value = 'flat', label = 'Plana' }, { value = 'diag', label = 'Diagonal (escalera)' } } },
+        { key = 'kind', kind = 'enum', label = 'Forma', group = 'Cinta', default = 'auto',
+          options = { { value = 'auto', label = 'Según el extremo' }, { value = 'flat', label = 'Plana' },
+                      { value = 'diag', label = 'Diagonal (escalera)' } },
+          help = 'Según el extremo: en la misma fila, plana; en otra fila, diagonal a 45°' },
         { key = 'dir', kind = 'enum', label = 'Sentido', group = 'Cinta', default = 1,
           options = { { value = 1, label = 'Derecha / sube' }, { value = -1, label = 'Izquierda / baja' } } },
         { key = 'speed', kind = 'number', label = 'Velocidad (px/s)', group = 'Cinta', default = 128, min = 32, max = 400, step = 8,

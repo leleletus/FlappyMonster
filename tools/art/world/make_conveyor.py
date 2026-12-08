@@ -5,9 +5,12 @@
 #   flat-Sheet.png  64x48: filas = extremo izquierdo (engranaje), tramo, extremo derecho; columnas = los 4 cuadros.
 #                   Arriba la cinta con sus placas (van hacia la derecha), abajo vuelven (hacia la izquierda), en medio
 #                   el bastidor con remaches; en los extremos la cinta da la vuelta alrededor del engranaje, que gira.
-#   diag-Sheet.png  64x16: la escalera (sube a la derecha; a la izquierda se dibuja volteada): banda de placas en
-#                   diagonal con sus peldaños y el bastidor debajo
-#   fill.png        16x16: el bastidor (celosía) que rellena lo sólido bajo la escalera
+#   diag-Sheet.png  64x32: la cinta DIAGONAL (el usuario: la misma cinta, inclinada — no una rampa —), 4 cuadros de
+#                   16x32 por casilla: la banda a 45° (sube a la derecha; a la izquierda se dibuja volteada) con las
+#                   mismas franjas que la plana — placas, bastidor con remaches, placas de vuelta —, dibujada en
+#                   diagonal pixel a pixel (sin girar la imagen: la regla de los píxeles)
+#   gear-Sheet.png  64x16: el engranaje de un extremo con la cinta dando la vuelta, 4 cuadros (los dos extremos de la
+#                   diagonal)
 #   python3 tools/art/world/make_conveyor.py            → vista previa en FlappyMonster_pruebas/cinta/
 #   python3 tools/art/world/make_conveyor.py --apply    → assets/images/mechanisms/conveyor/
 import os, sys, math
@@ -82,29 +85,36 @@ def flat_piece(kind, f):
 
 
 def diag_piece(f):
-    """Escalera que sube a la derecha: la línea de (0,16) a (16,0); banda de 3 px de placas encima con un peldaño cada
-    4 px, contorno, y el bastidor debajo"""
-    im = Image.new('RGBA', (16, 16), T)
+    """Una casilla de la cinta diagonal (16 de ancho, 32 de alto): en cada columna x la cara de arriba está en 15 - x
+    y la banda baja 16 px con las franjas de la plana; las placas avanzan a lo largo de la diagonal"""
+    im = Image.new('RGBA', (16, 32), T)
     for x in range(16):
-        top = 15 - x                      # la línea (la cara de arriba) en esta columna
-        for y in range(16):
-            d = y - top
-            if d < -3: continue
-            if d == -3: im.putpixel((x, y), O)
-            elif d in (-2, -1):
-                step = ((x - f) % 4) == 0     # el borde de un peldaño
-                im.putpixel((x, y), P2 if step else P1)
-            elif d == 0: im.putpixel((x, y), O)
-            elif d <= 2: im.putpixel((x, y), F2)
-            else: im.putpixel((x, y), F1 if ((x + y) % 6) else F2)
+        top = 15 - x
+        for d in range(16):
+            y = top + d
+            if d in (0, 3, 12, 15): c = O
+            elif d in (1, 2): c = P1 if plates(x - d, f) else P2
+            elif d in (13, 14): c = P1 if plates(x - d, f, back=True) else P2
+            elif d in (4, 11): c = G2
+            elif d in (5, 10): c = F2
+            else: c = RV if ((x % 8) == 3 and d in (7, 8)) else F1
+            im.putpixel((x, y), c)
     return im
 
 
-def fill_piece():
-    im = Image.new('RGBA', (16, 16), F1)
-    for i in range(16):
-        im.putpixel((i, i), F2); im.putpixel((15 - i, i), F2)      # celosía en X
-        im.putpixel((i, 0), F2); im.putpixel((0, i), F2)
+def gear_piece(f):
+    """Un extremo: el engranaje y, alrededor, la cinta dando la vuelta (anillo de placas)"""
+    im = Image.new('RGBA', (16, 16), T)
+    for y in range(16):
+        for x in range(16):
+            dx, dy = x + 0.5 - 8, y + 0.5 - 8
+            r = math.hypot(dx, dy)
+            if 6.6 < r <= 8:
+                a = math.atan2(dy, dx)
+                im.putpixel((x, y), P1 if (math.floor(a * 8 / math.pi + f) % 4) else P2)
+            elif 5.9 < r <= 6.6:
+                im.putpixel((x, y), O)
+    gear(im, 8, 8, f)
     return im
 
 
@@ -114,10 +124,12 @@ def main():
     for row, kind in enumerate(('left', 'mid', 'right')):
         for f in range(4): flat.paste(flat_piece(kind, f), (f * 16, row * 16))
     flat.save(os.path.join(OUT, 'flat-Sheet.png'))
-    diag = Image.new('RGBA', (64, 16), T)
+    diag = Image.new('RGBA', (64, 32), T)
     for f in range(4): diag.paste(diag_piece(f), (f * 16, 0))
     diag.save(os.path.join(OUT, 'diag-Sheet.png'))
-    fill_piece().save(os.path.join(OUT, 'fill.png'))
+    gs = Image.new('RGBA', (64, 16), T)
+    for f in range(4): gs.paste(gear_piece(f), (f * 16, 0))
+    gs.save(os.path.join(OUT, 'gear-Sheet.png'))
     if APPLY:
         print('  →', OUT); return
     # vista previa: una cinta plana de 5 y una escalera de 3 a ×4
@@ -126,9 +138,9 @@ def main():
     for i, kind in enumerate(('left', 'mid', 'mid', 'mid', 'right')):
         pv.alpha_composite(big(flat_piece(kind, 0)), (32 + i * 64, 220))
     for i in range(3):
-        pv.alpha_composite(big(diag_piece(0)), (380 + i * 64, 220 - i * 64))
-        for j in range(i):
-            pv.alpha_composite(big(fill_piece()), (380 + i * 64, 220 - j * 64))
+        pv.alpha_composite(diag_piece(0).resize((64, 128), Image.NEAREST), (380 + i * 64, 220 - i * 64))
+    pv.alpha_composite(big(gear_piece(0)), (380 - 32, 220 + 64 - 32))
+    pv.alpha_composite(big(gear_piece(0)), (380 + 3 * 64 - 32, 220 - 2 * 64 - 32))
     pv.save(os.path.join(OUT, 'vista_previa.png'))
     print('  vista previa →', os.path.join(OUT, 'vista_previa.png'))
 
