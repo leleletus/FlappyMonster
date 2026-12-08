@@ -211,7 +211,7 @@ function Swimmer.updateDry(e, dt, level)
         Sound.play(s[1], s[2], s[3])
         return
     end
-    e.vy = math.min(e.vy + DRY_G * dt, 900)
+    e:applyGravity(level, dt, 900, DRY_G / ADV_GRAVITY)    -- (systems/Gravity: también en las zonas de gravedad)
     e.x, e.y = e.px, e.py
     e.leftBoundPx, e.rightBoundPx = -1e9, 1e9            -- (sin ruta: choca solo con lo sólido)
     local was = e.onGround

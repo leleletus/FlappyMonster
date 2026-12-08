@@ -673,9 +673,7 @@ function PlayerAdventure:_update(dt, level)
     if (self.ctrlLockT or 0) <= 0 and not stopped then
         self.vx = self.vx + (moveX*ADV_MOVE_SPD*moveK(self)*speedM*walkM*(self.speedMult or 1) - self.vx)*fric*dt
     end
-    self.vy = self.vy + ADV_GRAVITY*gravM*dt
-    local fallMax = Gravity.fallMax(nil, gravK)              -- (en gravedad baja cae flotando)
-    if fallMax and self.vy > fallMax then self.vy = fallMax end
+    self.vy = Gravity.fall(self.vy, ADV_GRAVITY*gravM*dt, gravK, nil, dt)     -- (en gravedad baja cae flotando: systems/Gravity)
     if liq then self.vy=self.vy+(-self.vy*liq.drag*dt) end
 
     -- (resaca: el agua que baja arrastra hacia un lado — Floods.currentAt; igual en la predicción online)

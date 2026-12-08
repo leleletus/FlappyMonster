@@ -14,7 +14,9 @@ local Gravity = {}
 
 Gravity.LOW          = 0.5     -- zona baja: todo cae más despacio y salta más (~3 casillas con un salto)
 Gravity.HIGH         = 1.33    -- zona alta: un salto sube un bloque, pero justo (el usuario; ~72 px de 96)
-Gravity.LOW_FALL_MAX = 520     -- px/s: lo más rápido que cae cualquier cuerpo dentro de una zona baja
+Gravity.LOW_FALL_MAX = 520     -- px/s: hasta dónde acelera la gravedad al caer en una zona baja (×0,5); con otra k < 1,
+                               -- × √(k / 0,5) (con 0,9 ≈ 700: no salta de golpe a "sin tope" en k = 1)
+Gravity.LOW_EASE     = 4       -- 1/s: lo que entra MÁS deprisa que el tope (cayendo de arriba, lanzado) frena suave
 
 -- Multiplicador en (x, y): el producto de las zonas que contienen el punto (1 = ninguna)
 function Gravity.k(level, x, y)
@@ -31,11 +33,27 @@ end
 -- La gravedad (px/s²) en (x, y)
 function Gravity.g(level, x, y) return ADV_GRAVITY * Gravity.k(level, x, y) end
 
--- La velocidad máxima de caída con el multiplicador k: la de siempre (`cap`, nil = sin tope) salvo en gravedad baja,
--- donde nunca pasa de LOW_FALL_MAX (cae flotando)
-function Gravity.fallMax(cap, k)
-    if (k or 1) >= 1 then return cap end
-    return math.min(cap or math.huge, Gravity.LOW_FALL_MAX)
+-- El tope de caída de la gravedad baja con el multiplicador k (nil con k ≥ 1: sin tope propio)
+function Gravity.lowCap(k)
+    if (k or 1) >= 1 then return nil end
+    return Gravity.LOW_FALL_MAX * math.sqrt(k / Gravity.LOW)
+end
+
+-- UN PASO DE CAÍDA (hacia abajo): vy + `add` (la gravedad de este paso, px/s) sin pasar de `cap` (el de siempre de
+-- quien cae, nil = ninguno). En gravedad baja la gravedad no acelera más allá de Gravity.lowCap(k); lo que ya iba más
+-- deprisa (entró cayendo de arriba, un trampolín, un lanzamiento) NO se corta de golpe: frena suave hacia el tope
+-- (la revisión: el corte de 980 a 520 px/s en un paso se veía como un frenazo en el aire). Sin zonas (k = 1) es
+-- exactamente min(vy + add, cap), como antes
+function Gravity.fall(vy, add, k, cap, dt)
+    local lc = Gravity.lowCap(k)
+    if lc and vy > lc then
+        vy = vy - (vy - lc) * math.min(1, Gravity.LOW_EASE * dt)
+    else
+        vy = vy + add
+        if lc and vy > lc then vy = lc end
+    end
+    if cap and vy > cap then vy = cap end
+    return vy
 end
 
 -- ── Las zonas (datos del nivel) ──────────────────────────────────────────────

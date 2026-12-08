@@ -7,7 +7,7 @@ changes ONLY gravity, never speed, for everything inside it. A body is inside wh
 
 | Kind | × gravity | Single jump | Notes |
 |---|---|---|---|
-| low (`low`, "Baja") | 0.5 | ~197 px (≈3 tiles), double ~394 | fall speed capped at 520 px/s (`Gravity.LOW_FALL_MAX`): floaty |
+| low (`low`, "Baja") | 0.5 | ~197 px (≈3 tiles), double ~394 | gravity stops accelerating at 520 px/s (`Gravity.LOW_FALL_MAX`; × √(k/0.5) for other k < 1): floaty; anything faster (falling in from above, launched) eases down (`LOW_EASE` 4/s), never snaps |
 | high (`high`, "Alta") | 1.33 | ~71 px: clears a 1-tile block, only just | |
 
 Bosses and their attacks are never affected (the user). Inside water the zone multiplies the water's own gravity.
@@ -16,7 +16,7 @@ Bosses and their attacks are never affected (the user). Inside water the zone mu
 
 | File | What |
 |---|---|
-| `src/world/systems/Gravity.lua` | `Gravity.k / g / fallMax`, `Gravity.build / fromPlacement / zoneAt`, the zone's drawing (`Gravity.render`, `Gravity.drawIcon`) |
+| `src/world/systems/Gravity.lua` | `Gravity.k / g / lowCap / fall` (one downward step with the caps), `Gravity.build / fromPlacement / zoneAt`, the zone's drawing (`Gravity.render`, `Gravity.drawIcon`) |
 | `src/world/entities/base/Entity.lua` | `Entity:gravity(level)` (bosses → `ADV_GRAVITY`), `Entity:applyGravity(level, dt, cap, mult, dir)` |
 | `src/world/entities/types/mechanisms/gravityzone.lua` | the editor object: placement only (like the point zone) |
 | `src/player/PlayerAdventure.lua` (`_update`) | the player's gravity = liquid × `Gravity.k`, with the low-zone fall cap |
@@ -41,7 +41,7 @@ nil without zones. Overlapping zones multiply.
   `Entity:fall`), `BombCore`, `Sled`, the `leap` and `ram` behaviours' arcs, and the types with their own fall
   (Crabby and family, Gloomy, Hopper, Beetle, Piranha, Mortar projectiles, Spike fall, Box, Iceberg). Left on
   `ADV_GRAVITY` on purpose: every boss file, `Boss.lua`, `DataBoss.lua`, the player's death jump, and drawing-only
-  arcs (geyser / box debris particles).
+  arcs (geyser / box debris particles). Fish stranded on land (`Swimmer`) fall with their own dry gravity × the zone.
 - **Look** (render only, `Level:render`): a translucent veil of the kind's colour (bluish low, orange high) with a dot
   pattern, a hard dashed edge, and particles that show the pull: motes drifting up (low), streaks falling (high).
 - **Sound** (client only, by the LOCAL player's position; `AdventureState` / `OnlineAdventureState` update):
@@ -77,4 +77,7 @@ phase G (`LEVEL=tools/tests/online_helmet/level.json`).
   High gravity: "a jump clears one block, but only just" — ×1.44 measured 65 px and missed the block, so ×1.33.
 - 2026-12-08, the user, while it was being built: the screen overlay (tinted edges + side arrows), then **chevrons
   instead of arrows**.
+- 2026-12-08, review: the low-zone cap first CLAMPED vy (980 → 520 px/s in one frame when falling in from above, and
+  it cut trampoline / launch speeds); now gravity just stops adding at the cap and faster bodies ease down. The cap
+  scales with k (a 0.9 zone no longer jumps to 520). Swimmer (dry fish) was missed and converted.
 - Not judged by a person yet: the feel of both kinds, the look, the sounds (made by numbers, not listened to).

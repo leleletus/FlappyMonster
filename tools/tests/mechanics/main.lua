@@ -3238,6 +3238,12 @@ function cases.gravedad_entidades()
     local level, es = room(8, 30, {}, { { type = 'box', col = 4, row = 2 }, gzone('low', 8, 30) })
     local box, maxV = es[1], 0
     sim(level, {}, es, 4, function() maxV = math.max(maxV, box.vy or 0) end)
+    -- con fuerza 0,9 el tope no es el de la baja (la revisión: cualquier k < 1 se quedaba en 520)
+    local l9, e9 = room(8, 30, {}, { { type = 'box', col = 4, row = 2 }, { type = 'gravityzone', col = 1, row = 1, props = { kind = 'low', power = 0.9, corner = { col = 8, row = 30 } } } })
+    local max9 = 0
+    sim(l9, {}, e9, 4, function() max9 = math.max(max9, e9[1].vy or 0) end)
+    -- un pez globo en seco (Swimmer) también cae más despacio en la baja
+    local pN, pL = landSteps('pufferfish'), landSteps('pufferfish', zoneList('low'))
     -- el Saltarín en una zona alta salta hacia el jugador y acaba de pie, dentro de la sala
     local lh, eh = room(16, 10, { { 9, 8, 'solid' } }, { { type = 'hopper', col = 4, row = 9 }, gzone('high', 16, 10) })
     local pa = playerAt(lh, 12, 9)
@@ -3251,9 +3257,10 @@ function cases.gravedad_entidades()
     local lb, ebs = room(12, 10, {}, { { type = 'gianthopper', col = 6, row = 8 }, gzone('low', 12, 10) })
     local boss = ebs[1]:gravity(lb) == ADV_GRAVITY
     local ok = cL >= cN * 1.3 and cH <= cN * 0.9 and bL >= bN * 1.3 and bH <= bN * 0.9 and maxV <= 520 + 1 and hopOk and boss
+               and max9 > 650 and pN > 0 and pL >= pN * 1.15     -- (el pez: parte del camino no es caída pura)
     check('gravedad_entidades', ok,
-        ('caída Crabby %d / baja %d / alta %d · Caja %d / %d / %d · tope en baja %.0f (≤520) · Saltarín en alta de pie=%s · jefe igual=%s'):format(
-        cN, cL, cH, bN, bL, bH, maxV, tostring(hopOk), tostring(boss)))
+        ('caída Crabby %d / baja %d / alta %d · Caja %d / %d / %d · tope en baja %.0f (≤520), con fuerza 0,9 %.0f (>650) · pez globo en seco %d / baja %d · Saltarín en alta de pie=%s · jefe igual=%s'):format(
+        cN, cL, cH, bN, bL, bH, maxV, max9, pN, pL, tostring(hopOk), tostring(boss)))
 end
 
 -- Cruzar el borde de una zona saltando: la caída se curva, sin saltos bruscos de vy
@@ -3276,8 +3283,22 @@ function cases.gravedad_borde()
     end
     clear()
     local lim = ADV_GRAVITY * 1.33 / 60 + 1
-    check('gravedad_borde', crossed and n > 10 and worst <= lim,
-        ('cruzó saltando=%s (%d pasos en el aire) · mayor cambio de vy por paso %.1f (≤ %.1f)'):format(tostring(crossed), n, worst, lim))
+    -- cayendo desde arriba DENTRO de una zona baja (la revisión: el tope de caída frenaba de golpe, 980 → 520 px/s)
+    local lv2 = room(10, 24, {}, { { type = 'gravityzone', col = 1, row = 12, props = { kind = 'low', corner = { col = 10, row = 24 } } } })
+    local p2 = PlayerAdventure:new(5 * T, 2 * T)
+    lv2.players = { p2 }
+    local pv, worstIn, maxV = nil, 0, 0
+    for _ = 1, 150 do
+        p2:update(1 / 60, lv2)
+        if not p2.onGround then
+            if pv then worstIn = math.max(worstIn, math.abs(p2.vy - pv)) end
+            pv, maxV = p2.vy, math.max(maxV, p2.vy)
+        end
+    end
+    local limIn = ADV_GRAVITY / 60 + 40
+    check('gravedad_borde', crossed and n > 10 and worst <= lim and maxV > 700 and worstIn <= limIn and p2.onGround,
+        ('cruzó saltando=%s (%d pasos en el aire) · mayor cambio de vy por paso %.1f (≤ %.1f) · cayendo en una baja: vy máx %.0f, mayor cambio %.1f (≤ %.1f), llega=%s'):format(
+        tostring(crossed), n, worst, lim, maxV, worstIn, limIn, tostring(p2.onGround)))
 end
 
 -- En el agua dentro de una zona baja se hunde más despacio que en el agua de fuera

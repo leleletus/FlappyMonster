@@ -1023,13 +1023,15 @@ function Entity:gravity(level)
 end
 
 -- Aplica un paso de gravedad a vy: × `mult` (opcional), hacia `dir` (1 abajo, por defecto; -1 = hacia el techo, boca
--- abajo) y, cayendo, sin pasar de `cap` (px/s, opcional; en gravedad baja, como mucho Gravity.LOW_FALL_MAX)
+-- abajo) y, cayendo, sin pasar de `cap` (px/s, opcional; en gravedad baja, el tope suave de Gravity.fall)
 function Entity:applyGravity(level, dt, cap, mult, dir)
     local g = self:gravity(level)
-    dir = dir or 1
-    self.vy = (self.vy or 0) + g * dt * (mult or 1) * dir
-    local mx = Gravity.fallMax(cap, g / ADV_GRAVITY)
-    if mx and self.vy * dir > mx then self.vy = mx * dir end
+    if (dir or 1) < 0 then                 -- (boca abajo, hacia el techo: sin topes)
+        self.vy = (self.vy or 0) - g * dt * (mult or 1)
+        if cap and self.vy < -cap then self.vy = -cap end
+        return
+    end
+    self.vy = Gravity.fall(self.vy or 0, g * dt * (mult or 1), g / ADV_GRAVITY, cap, dt)
 end
 
 function Entity:startIdle()
