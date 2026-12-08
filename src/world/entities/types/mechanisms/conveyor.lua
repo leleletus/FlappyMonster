@@ -188,8 +188,81 @@ function Conv:debugBoxes()
     return out
 end
 
--- (el dibujo: Tarea 3)
-function Conv:render() end
+-- ── Dibujo (las placas avanzan con su velocidad; solo dibujo) ─────────────────────
+local S = GUMMY_SCALE
+local sheets = {}
+local function strip(name, w)
+    if not sheets[name] then sheets[name] = require('src/fx/SpriteStrip').load('assets/images/mechanisms/conveyor/' .. name, w) end
+    return sheets[name]
+end
+local flatQ = {}
+local function flatImg()
+    if not flatQ.img then
+        flatQ.img = love.graphics.newImage('assets/images/mechanisms/conveyor/flat-Sheet.png')
+        flatQ.img:setFilter('nearest', 'nearest')
+        for row = 0, 2 do
+            for f = 0, 3 do flatQ[row * 4 + f + 1] = love.graphics.newQuad(f * 16, row * 16, 16, 16, flatQ.img:getDimensions()) end
+        end
+    end
+    return flatQ
+end
+
+-- El cuadro de las placas: avanzan 1 px de arte cada S px de su superficie (de 4 en 4: un ciclo)
+function Conv:beltFrame()
+    local v = (self.props.speed or 128) * ((self.props.dir or 1) >= 0 and 1 or -1) * (self.flip and -1 or 1)
+    return math.floor(love.timer.getTime() * v / S) % 4
+end
+
+function Conv:render(camX, camY)
+    local sh = self.shapeInfo
+    if not sh then return end
+    local f = self:beltFrame()
+    love.graphics.setColor(1, 1, 1, 1)
+    if sh.kind == 'flat' then
+        local q = flatImg()
+        local n = #sh.tiles
+        for i, t in ipairs(sh.tiles) do
+            local row = (i == 1) and 0 or ((i == n) and 2 or 1)
+            local x, y = math.floor((t[1] - 1) * T - camX), math.floor((t[2] - 1) * T - camY)
+            love.graphics.draw(q.img, q[row * 4 + f + 1], x, y, 0, S, S)
+        end
+        return
+    end
+    -- la escalera: cada casilla de la diagonal y, debajo, el bastidor hasta la fila de abajo del todo
+    local d, fill = strip('diag-Sheet.png', 16), nil
+    local lowRow = sh.tiles[1][2]
+    local ux = sh.ux
+    for _, t in ipairs(sh.tiles) do
+        local x, y = math.floor((t[1] - 1) * T - camX), math.floor((t[2] - 1) * T - camY)
+        local cx = x + T / 2
+        d:draw(f + 1, cx, y + T / 2, 0, S * ux, S)
+        for r = t[2] + 1, lowRow do
+            fill = fill or love.graphics.newImage('assets/images/mechanisms/conveyor/fill.png')
+            fill:setFilter('nearest', 'nearest')
+            love.graphics.draw(fill, x, math.floor((r - 1) * T - camY), 0, S, S)
+        end
+    end
+end
+
+-- El editor: la forma mientras se arrastra el otro extremo (el cuerpo lo dibuja `render`)
+function Conv.drawEditorOverlay(props, cx, cy, zoom, ctx)
+    if not ctx then return end
+    local col = math.floor((cx + ctx.camX) / ctx.t) + 1
+    local row = math.floor((cy + ctx.camY) / ctx.t) + 1
+    local sh = Conv.shape(col, row, props)
+    love.graphics.setColor(1, 0.75, 0.25, 0.9)
+    love.graphics.setLineWidth(2 / zoom)
+    for _, t in ipairs(sh.tiles) do
+        love.graphics.rectangle('line', (t[1] - 1) * ctx.t - ctx.camX, (t[2] - 1) * ctx.t - ctx.camY, ctx.t, ctx.t)
+    end
+    love.graphics.setColor(1, 1, 1, 1)
+end
+
+local function drawIcon(x, y, s)
+    local q = flatImg()
+    love.graphics.setColor(1, 1, 1, 1)
+    love.graphics.draw(q.img, q[5], x, y, 0, s / 16, s / 16)
+end
 
 return {
     name = 'conveyor', label = 'Cinta transportadora', category = 'Mecanismos', class = Conv,
@@ -209,4 +282,5 @@ return {
         { key = 'speed', kind = 'number', label = 'Velocidad (px/s)', group = 'Cinta', default = 128, min = 32, max = 400, step = 8,
           help = '128 = 2 casillas por segundo (algo menos que andar: se puede ir en contra)' },
     },
+    editor = { draw = drawIcon },
 }

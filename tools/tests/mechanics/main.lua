@@ -6170,6 +6170,33 @@ local function truenoShot()
     print('captura trueno: ' .. love.filesystem.getSaveDirectory() .. '/mechanics_trueno.png')
 end
 
+-- SHOT_CINTA=1: <save>/mechanics_cinta.png — una cinta plana con un Crabby y una caja encima, una escalera que sube a
+-- la derecha con el monstruo y otra a la izquierda
+local function cintaShot()
+    local put = {}
+    for c = 9, 10 do put[#put + 1] = { c, 8, 'solid' } end
+    for c = 15, 16 do put[#put + 1] = { c, 8, 'solid' } end
+    local level, es = room(22, 11, put, {
+        { type = 'conveyor', col = 2, row = 10, props = { corner = { col = 5, row = 10 } } },
+        { type = 'conveyor', col = 6, row = 10, props = { kind = 'diag', corner = { col = 8, row = 8 } } },
+        { type = 'conveyor', col = 20, row = 10, props = { kind = 'diag', corner = { col = 18, row = 8 } } },
+        { type = 'crabby', col = 3, row = 9, props = { movement = 'static' } }, { type = 'smallbox', col = 4, row = 9 } })
+    sim(level, {}, es, 0.4)
+    local pa = playerAt(level, 5, 10)
+    pa.x = 5.5 * T
+    clear(); stub.state.right = true; sim(level, { pa }, es, 0.35); clear()
+    sim(level, { pa }, es, 0.4)
+    local canvas = love.graphics.newCanvas(22 * T, 11 * T)
+    love.graphics.setCanvas(canvas)
+    love.graphics.clear(0.55, 0.75, 0.92, 1)
+    level:render(0, 0)
+    for _, e in ipairs(es) do e:render(0, 0) end
+    pa:render(0, 0)
+    love.graphics.setCanvas()
+    canvas:newImageData():encode('png', 'mechanics_cinta.png')
+    print('captura cinta: ' .. love.filesystem.getSaveDirectory() .. '/mechanics_cinta.png')
+end
+
 function love.load()
     for _, n in ipairs({ 'fuente_base', 'fuente_contacto', 'fuente_partes', 'fuente_entorno', 'fuente_textos', 'fuente_red', 'aviso_opcion', 'empuje', 'racha', 'inicio_fases', 'onoff_head', 'onoff_pound', 'beep', 'ritmo', 'ritmo_dirs', 'hidden_up', 'hidden_drop', 'hidden_side', 'hidden_vis',
                          'helmet_jump', 'helmet_ride', 'helmet_gp', 'helmet_side', 'stomp_fast',
@@ -6191,6 +6218,7 @@ function love.load()
     if os.getenv('SHOT_BURBUJAS') then burbujasShot() end
     if os.getenv('SHOT_GRAVEDAD') then gravedadShot() end
     if os.getenv('SHOT_TRUENO') then truenoShot() end
+    if os.getenv('SHOT_CINTA') then cintaShot() end
     print(fails == 0 and 'TODO OK' or (fails .. ' FALLOS'))
     if not os.getenv('SHOT') then love.event.quit(fails == 0 and 0 or 1); return end
     -- Escena para la captura
