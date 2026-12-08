@@ -16,7 +16,9 @@
 -- La invulnerabilidad del jugador (tras un golpe o al reaparecer) lo protege
 -- como de todo lo demás.
 --
---   Explosions.blast(level, x, y, radii, source)   radii = { kill, hurt, push } (casillas)
+--   Explosions.blast(level, x, y, radii, source)   radii = { kill, hurt, push } (casillas) y, opcionales:
+--     safe    = true  a los JUGADORES no les hace nada (ni daño ni empujón): el Bloque Trueno (el usuario)
+--     bossHit = true  a los JEFES dentro de `hurt` les quita UN golpe (Boss:damage: su invulnerabilidad y sus fases)
 
 local Explosions = {}
 
@@ -48,8 +50,8 @@ function Explosions.blast(level, x, y, radii, source)
     local pushR = (radii.push or Explosions.DEFAULT.push) * T
     local PA = require 'src/player/PlayerAdventure'
 
-    -- Jugadores
-    for _, pa in ipairs(level.players or {}) do
+    -- Jugadores (`safe`: ninguno)
+    for _, pa in ipairs(radii.safe and {} or level.players or {}) do
         if not pa.dying and pa.alive ~= false then
             local d = boxDist(x, y, pa:getOuterBounds())
             local k = 1 - math.min(1, d / pushR)
@@ -69,7 +71,9 @@ function Explosions.blast(level, x, y, radii, source)
         if e ~= source and e.alive and not (e.isGhost and e:isGhost()) then
             local d = boxDist(x, y, e:getOuterBounds())
             local dir = (e.x >= x) and 1 or -1
-            if e.onBlast then
+            if radii.bossHit and e.def and e.def.boss and e.damage then
+                if d <= hurtR then e:damage(1, 'blast') end
+            elseif e.onBlast then
                 if d <= pushR then e:onBlast(x, y, d, pushR) end
             elseif e.onBlastHit then
                 -- (jefes a los que les afectan las bombas: la Gran Bola de Nieve se marea)

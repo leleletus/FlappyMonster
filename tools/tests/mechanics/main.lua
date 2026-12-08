@@ -3319,6 +3319,40 @@ function cases.gravedad_agua()
         ('se hunde en 0,75 s: fuera %.0f px, en zona baja %.0f px (< 80 %%)'):format(out, low))
 end
 
+-- ── BLOQUE TRUENO (2026-12-08, docs/design/new-objects-2026-12.md § 5) ───────────────────────────────────────────
+-- Las dos opciones nuevas de Explosions.blast: `safe` (a los jugadores nada) y `bossHit` (un golpe a los jefes)
+function cases.trueno_explosion()
+    local Explosions = require 'src/world/systems/Explosions'
+    local function scene()
+        local level, es = room(24, 10, {}, { { type = 'crabby', col = 15, row = 9 }, { type = 'gummy', col = 17, row = 9 },
+            { type = 'gianthopper', col = 8, row = 9 } })
+        sim(level, {}, es, 0.2)
+        local pa = playerAt(level, 13, 9)
+        pa.invT = 0
+        local boss = es[3]
+        boss.state, boss.inv, boss.offstage, boss.eventFrozen = 'scared', 0, nil, nil   -- (el Saltarín Gigante: se le daña asustado)
+        return level, es, pa, boss
+    end
+    local level, es, pa, boss = scene()
+    local x, y = 12 * T, 8.5 * T
+    local hp0, bhp0 = pa.hp, boss.hp
+    Explosions.blast(level, x, y, { kill = 4, hurt = 4, push = 5, safe = true, bossHit = true })
+    local crab, gummy = es[1], es[2]
+    local playerOk = pa.hp == hp0 and not pa.dying and math.abs(pa.vx) < 1 and pa.vy >= 0
+    local crabOut = crab.state == 'dead_fling'
+    local gummyKnocked = gummy.state ~= 'dead_fling' and gummy.alive
+    local bossHit = boss.hp == bhp0 - 1
+    -- sin las opciones (como una bomba): el jugador cerca sí recibe
+    local l2, e2, p2 = scene()
+    local h2 = p2.hp
+    Explosions.blast(l2, x, y, { kill = 4, hurt = 4, push = 5 })
+    local plain = p2.hp < h2 or p2.dying
+    check('trueno_explosion', playerOk and crabOut and gummyKnocked and bossHit and plain,
+        ('jugador a 1 casilla intacto=%s (vida %d→%d, vx %.0f) · Crabby a 3 fuera=%s (%s) · Gummy a 4,5 sigue=%s (%s) · jefe −1=%s (%s→%s) · sin opciones el jugador recibe=%s'):format(
+        tostring(playerOk), hp0, pa.hp, pa.vx, tostring(crabOut), crab.state, tostring(gummyKnocked), gummy.state,
+        tostring(bossHit), tostring(bhp0), tostring(boss.hp), tostring(plain)))
+end
+
 -- ── BOTÓN TEMPORIZADOR (2026-12-07, docs/design/new-objects-2026-12.md § 3) ────────────────────────────────────
 local TimerSwitch = require 'src/world/systems/TimerSwitch'
 -- Lo que hacen AdventureState y el servidor en cada paso: la cuenta atrás y coger estrellas
@@ -5899,7 +5933,7 @@ function love.load()
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto',
                          'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'tapa_base', 'manzana', 'meta',
                          'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'lava', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
-                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
+                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
                          'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_come', 'planta_bomba',
                          'accesibilidad' }) do   -- (accesibilidad al final: usa el azar y puffer_concave depende del que dejan los de antes)
         if not os.getenv('ONLY') or (',' .. os.getenv('ONLY') .. ','):find(',' .. n .. ',', 1, true) then cases[n]() end
