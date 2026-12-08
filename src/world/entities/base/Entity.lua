@@ -1015,6 +1015,9 @@ function Entity:fall(level, dt, vx)
     self:moveAndCollide(level, (vx or 0) * dt, self.vy * dt)
 end
 
+-- ¿La lleva una Cinta transportadora si está encima? Todo menos los jefes (el usuario; mechanisms/conveyor.lua)
+function Entity:canRideBelt() return not (self.def and self.def.boss) end
+
 -- LA GRAVEDAD de esta entidad (px/s²) donde está: systems/Gravity (las zonas de gravedad la cambian). Los jefes y sus
 -- ataques no (el usuario): ADV_GRAVITY siempre. Las fórmulas de los saltos la leen de aquí
 function Entity:gravity(level)

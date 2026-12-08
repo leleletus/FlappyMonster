@@ -683,6 +683,9 @@ function PlayerAdventure:_update(dt, level)
     local ride = self.standBody
     local rdx, rdy = 0, 0
     if ride and ride.alive ~= false and ride.moves then rdx, rdy = ride.stepDx or 0, ride.stepDy or 0 end
+    -- (de pie en una Cinta transportadora: su superficie lo lleva — `surfaceVx`, mechanisms/conveyor.lua —; en la
+    -- escalera, la regla de los escalones bajos lo sube peldaño a peldaño)
+    if ride and ride.alive ~= false and ride.surfaceVx and ride.surfaceVx ~= 0 then rdx = rdx + ride.surfaceVx * dt end
     self.rideBody, self.standBody = ride, nil
     local wind = Push.player(self, level, dt)       -- (el aire que sopla: Soplón, Ventisca, Géiser — systems/Push)
     local vyMove, wasGround, wasGP = self.vy, self.onGround, self.gpPhase

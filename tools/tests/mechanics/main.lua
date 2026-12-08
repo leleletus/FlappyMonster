@@ -3472,6 +3472,78 @@ function cases.trueno_reaparece()
         ('a los 7 s %s · a los 10 s en su sitio=%s · con respawn 0 vivo=%s'):format(mid, tostring(back), tostring(e0[1].alive)))
 end
 
+-- ── CINTAS TRANSPORTADORAS (2026-12-08, docs/design/new-objects-2026-12.md § 6) ──────────────────────────────────
+-- Sala con una cinta plana de la columna 5 a la 10 en la fila 9 (encima, la fila 8 para estar de pie)
+local function cintaRoom(ents, put, props)
+    local p = props or {}
+    p.corner = p.corner or { col = 10, row = 9 }
+    local list = { { type = 'conveyor', col = 5, row = 9, props = p } }
+    for _, e in ipairs(ents or {}) do list[#list + 1] = e end
+    local level, es = room(20, 10, put or {}, list)
+    sim(level, {}, es, 0.1)
+    return level, es
+end
+
+-- El jugador quieto encima va con ella (≥ 1,5 casillas/s); andando en contra avanza igual; al final se cae
+function cases.cinta_jugador()
+    local level, es = cintaRoom()
+    local pa = playerAt(level, 6, 8)
+    local x0 = pa.x
+    clear(); sim(level, { pa }, es, 1)
+    local carried = (pa.x - x0) / T
+    local l2, e2 = cintaRoom()
+    local p2 = playerAt(l2, 9, 8)
+    local x2 = p2.x
+    stub.state.left = true; sim(l2, { p2 }, e2, 0.5); clear()
+    local against = (x2 - p2.x) / T
+    local l3, e3 = cintaRoom()
+    local p3 = playerAt(l3, 9, 8)
+    clear(); sim(l3, { p3 }, e3, 3)
+    local fell = p3.y > 7.8 * T and p3.x > 10 * T          -- (encima de la cinta ~7,25 casillas; en el suelo ~8,25)
+    check('cinta_jugador', carried >= 1.5 and against > 0.3 and fell,
+        ('quieto encima: %.2f casillas en 1 s (≥1,5) · andando en contra avanza %.2f · al final se cae=%s'):format(carried, against, tostring(fell)))
+end
+
+-- Lleva a un Crabby y a una Caja pequeña; a un jefe no
+function cases.cinta_cosas()
+    local level, es = cintaRoom({ { type = 'crabby', col = 6, row = 8, props = { movement = 'static' } }, { type = 'smallbox', col = 8, row = 8 } })
+    local crab, box = es[2], es[3]
+    sim(level, {}, es, 0.3)
+    local c0, b0 = crab.x, box.x
+    sim(level, {}, es, 0.5)
+    local belt = es[1]
+    local lb, eb = cintaRoom({ { type = 'gianthopper', col = 7, row = 8 } })
+    check('cinta_cosas', crab.x - c0 > 0.5 * T and box.x - b0 > 0.5 * T and belt:rides(crab) and not eb[1]:canRideBelt(),
+        ('en 0,5 s: Crabby %.0f px, Caja %.0f px (> 32) · el jefe no va=%s'):format(crab.x - c0, box.x - b0, tostring(not eb[1]:canRideBelt())))
+end
+
+-- Un Activador ON/OFF conectado la invierte
+function cases.cinta_invertir()
+    local level, es = cintaRoom(nil, { { 3, 5, 'switch_on' } })
+    level.links = { { col = 3, row = 5, to = 1 } }
+    sim(level, {}, es, 0.1)
+    local pa = playerAt(level, 7, 8)
+    local x0 = pa.x
+    clear(); sim(level, { pa }, es, 0.5)
+    local right = pa.x - x0
+    level:hitTile(3, 5, 'pound')
+    local x1 = pa.x
+    sim(level, { pa }, es, 0.5)
+    local left = x1 - pa.x
+    check('cinta_invertir', right > 20 and left > 20, ('antes a la derecha %.0f px · tras el Activador a la izquierda %.0f px'):format(right, left))
+end
+
+-- Contra una pared: la caja se para en ella, no se mete
+function cases.cinta_pared()
+    local put = {}
+    for r = 5, 8 do put[#put + 1] = { 11, r, 'solid' } end
+    local level, es = cintaRoom({ { type = 'smallbox', col = 9, row = 8 } }, put)
+    sim(level, {}, es, 3)
+    local b = es[2]
+    local edge = b.x + b.outerW / 2
+    check('cinta_pared', edge <= 10 * T + 0.5 and edge > 10 * T - 4, ('el borde de la caja en %.1f, la pared en %d'):format(edge, 10 * T))
+end
+
 -- ── BOTÓN TEMPORIZADOR (2026-12-07, docs/design/new-objects-2026-12.md § 3) ────────────────────────────────────
 local TimerSwitch = require 'src/world/systems/TimerSwitch'
 -- Lo que hacen AdventureState y el servidor en cada paso: la cuenta atrás y coger estrellas
@@ -6073,7 +6145,7 @@ function love.load()
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto',
                          'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'tapa_base', 'manzana', 'meta',
                          'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'lava', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
-                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
+                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_invertir', 'cinta_pared', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
                          'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_come', 'planta_bomba',
                          'accesibilidad' }) do   -- (accesibilidad al final: usa el azar y puffer_concave depende del que dejan los de antes)
         if not os.getenv('ONLY') or (',' .. os.getenv('ONLY') .. ','):find(',' .. n .. ',', 1, true) then cases[n]() end
