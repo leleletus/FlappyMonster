@@ -14,6 +14,7 @@ local Helmet = Entity.extend(SmallBox, { debugColor = { 0.95, 0.75, 0.2 },
 local S = GUMMY_SCALE
 local ART_X, ART_Y, ART_W, ART_H = 1, 1, 13, 6     -- (px de casco.png con pintura: la caja del objeto)
 
+Helmet.solidFull = false                 -- (la Caja lo es; el Casco no ocupa sitio: Level:boxTaken, pushOutOfCell)
 Helmet.wearable = true                   -- (systems/Carry: agachado un momento con él en las manos se lo pone)
 Helmet.BREAK_LAND, Helmet.BREAK_WALL = math.huge, math.huge
 Helmet.weight, Helmet.PUSH_K = 0.5, 0
@@ -24,11 +25,16 @@ function Helmet:isObstacle() return false end
 function Helmet:onPound() return false end
 function Helmet:onBlastHit() end
 
--- Se lo pone `pa`: el objeto se gasta
+-- Se lo pone `pa`: el objeto se gasta PARA SIEMPRE (estado 'worn', fuera de la muerte de las entidades: con 'dead' el
+-- servidor — que no poda las muertas y las sigue actualizando — lo devolvía a su sitio a los `respawn` s)
 function Helmet:onWear(pa)
     pa:wearHelmet()
-    self.state, self.vx, self.vy = 'dead', 0, 0
+    self.state, self.vx, self.vy = 'worn', 0, 0
     self.alive = false
+end
+function Helmet:updateCustom(dt, level)
+    if self.state == 'worn' then self.alive = false; return true end
+    return SmallBox.updateCustom(self, dt, level)
 end
 
 -- ── Dibujo ────────────────────────────────────────────────────────────────────

@@ -215,6 +215,9 @@ Files: `src/world/entities/types/items/helmet.lua` (the item), `src/player/Playe
   the frame with ≥ 5 pixels: above it only the antennae), starting 6 px above it; the ANTENNAE are redrawn over the helmet
   so they stick out (the user: "it gives it identity"). Follows every pose, squash and flip. Preview:
   `mechanics SHOT_CASCO=1`. Online: own state `F_HELMET`; others see `PF_HELMET` (`OnlinePlayer` draws it the same way).
+  Online the bonk squish is not seen (`helmetBonkT` does not travel; the sound does). The worn item goes to state
+  `worn`, outside the entity death cycle: with `dead` the server (which does not prune dead entities) brought it back
+  after `respawn` s (found by the final review, fixed before release). Not `solidFull` (unlike the Box it inherits).
 - **Tests:** `mechanics casco_poner`, `casco_golpes`, `casco_cabeza`; `online_helmet` phases D-E.
 - **History:** 2026-12-07 the user designed it and approved the design; asked for the blocked falling spike to fly off
   like a dead enemy instead of vanishing, and for ceiling Crabbies to bounce off. Claude's calls: the 0.25 s hold (so

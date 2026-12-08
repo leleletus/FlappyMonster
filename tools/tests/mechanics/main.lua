@@ -2935,6 +2935,13 @@ function cases.casco_poner()
     local carried = h.carriedBy == pa
     stub.state.crouch = true; sim(level, { pa }, es, 0.4); clear(); sim(level, { pa }, es, 0.1)
     local worn, gone = pa.helmet == true, h.alive == false
+    -- puesto NO vuelve (el servidor no poda las entidades muertas: sigue llamando a su update — antes, a los 6,4 s,
+    -- volvía a su sitio vivo —), y quieto en el suelo no ocupa sitio (no es sólido: una caja reaparece encima)
+    for _ = 1, 60 * 8 do h:update(1 / 60, level) end
+    gone = gone and h.alive == false and h.state ~= 'rest'
+    local lv5, es5 = room(24, 9, {}, { { type = 'helmet', col = 8, row = 8 } })
+    settle(lv5, es5)
+    gone = gone and not lv5:boxTaken(es5[1].x - T / 2, es5[1].y - T / 2, T, T)
     -- agachado ANTES de cogerlo: no se lo pone de golpe
     local level2, es2, pb = helmetRoom(false)
     stub.state.crouch = true; sim(level2, { pb }, es2, 0.2)
