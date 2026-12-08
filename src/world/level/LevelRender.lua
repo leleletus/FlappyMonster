@@ -143,6 +143,8 @@ function Level:render(camX, camY, noPlane)
 
     -- Zonas de puntos (detrás de entidades y jugadores)
     PointAreas.render(self, camX, camY)
+    -- Zonas de gravedad (velo, borde y partículas: src/world/systems/Gravity.lua)
+    require('src/world/systems/Gravity').render(self, camX, camY)
     love.graphics.setColor(1, 1, 1, 1)
 end
 

@@ -5810,6 +5810,40 @@ local function burbujasShot()
     print('captura burbujas: ' .. love.filesystem.getSaveDirectory() .. '/mechanics_burbujas.png')
 end
 
+-- SHOT_GRAVEDAD=1: <save>/mechanics_gravedad.png — una zona baja (izquierda) y una alta (derecha) con el monstruo
+-- dentro de cada una; comprueba además que dentro de la baja el color tira a azul y en la alta a naranja
+local function gravedadShot()
+    local level, es = room(16, 10, { { 9, 7, 'solid' } }, { gzone('low', 7, 9, 2), gzone('high', 15, 9, 10) })
+    local p1, p2 = playerAt(level, 4, 9), playerAt(level, 12, 9)
+    level.players = { p1, p2 }
+    local canvas = love.graphics.newCanvas(16 * T, 10 * T)
+    love.graphics.setCanvas(canvas)
+    love.graphics.clear(0.55, 0.75, 0.92, 1)
+    level:render(0, 0)
+    for _, e in ipairs(es) do e:render(0, 0) end
+    p1:render(0, 0); p2:render(0, 0)
+    love.graphics.setCanvas()
+    local data = canvas:newImageData()
+    data:encode('png', 'mechanics_gravedad.png')
+    -- el color medio de un trozo sin nadie (arriba de cada zona) frente al fondo
+    local function avg(x0, y0)
+        local r, g, b, n = 0, 0, 0, 0
+        for y = y0, y0 + 40, 4 do for x = x0, x0 + 40, 4 do
+            local a1, a2, a3 = data:getPixel(x, y); r, g, b, n = r + a1, g + a2, b + a3, n + 1
+        end end
+        return r / n, g / n, b / n
+    end
+    local br, bg, bb = avg(math.floor(8.2 * T), math.floor(1.2 * T))       -- (fondo: entre las dos zonas)
+    local lr, lg, lb = avg(math.floor(2.3 * T), math.floor(1.2 * T))
+    local hr, hg, hb = avg(math.floor(11.3 * T), math.floor(1.2 * T))
+    local lowBlue = lr < br and lb >= bb - 0.02
+    local highOrange = hr > br and hb < bb
+    check('gravedad_dibujo', lowBlue and highOrange,
+        ('fondo %.2f %.2f %.2f · baja %.2f %.2f %.2f (azulada=%s) · alta %.2f %.2f %.2f (naranja=%s)'):format(
+        br, bg, bb, lr, lg, lb, tostring(lowBlue), hr, hg, hb, tostring(highOrange)))
+    print('captura gravedad: ' .. love.filesystem.getSaveDirectory() .. '/mechanics_gravedad.png')
+end
+
 function love.load()
     for _, n in ipairs({ 'fuente_base', 'fuente_contacto', 'fuente_partes', 'fuente_entorno', 'fuente_textos', 'fuente_red', 'aviso_opcion', 'empuje', 'racha', 'inicio_fases', 'onoff_head', 'onoff_pound', 'beep', 'ritmo', 'ritmo_dirs', 'hidden_up', 'hidden_drop', 'hidden_side', 'hidden_vis',
                          'helmet_jump', 'helmet_ride', 'helmet_gp', 'helmet_side', 'stomp_fast',
@@ -5829,6 +5863,7 @@ function love.load()
     if os.getenv('SHOT_JUNGLA') then junglaShot() end
     if os.getenv('SHOT_CASCO') then cascoShot() end
     if os.getenv('SHOT_BURBUJAS') then burbujasShot() end
+    if os.getenv('SHOT_GRAVEDAD') then gravedadShot() end
     print(fails == 0 and 'TODO OK' or (fails .. ' FALLOS'))
     if not os.getenv('SHOT') then love.event.quit(fails == 0 and 0 or 1); return end
     -- Escena para la captura
