@@ -3353,6 +3353,97 @@ function cases.trueno_explosion()
         tostring(bossHit), tostring(bhp0), tostring(boss.hp), tostring(plain)))
 end
 
+-- El Bloque Trueno en una torre de `h` casillas y el jugador al lado: lo coge y lo lanza a la derecha.
+-- Devuelve cuántas veces explotó (crate.blasts) y lo de la escena
+local function trueno(h, ents, props)
+    local put = {}
+    for r = 9 - h, 8 do put[#put + 1] = { 6, r, 'solid' }; put[#put + 1] = { 5, r, 'solid' } end
+    local list = { { type = 'thunder_crate', col = 6, row = 8 - h, props = props or {} } }
+    for _, e in ipairs(ents or {}) do list[#list + 1] = e end
+    local level, es = room(30, 9, put, list)
+    settle(level, es)
+    local pa = playerAt(level, 5, 8 - h)
+    pa.x = es[1].x - 0.9 * T
+    pa.invT = 0
+    stub.state.grab_pressed = true; sim(level, { pa }, es, 0.1); clear()
+    return level, es, pa
+end
+local function throwIt(level, es, pa, secs)
+    local hp0 = pa.hp
+    stub.state.grab_pressed = true; sim(level, { pa }, es, 0.1); clear()
+    sim(level, { pa }, es, secs or 2)
+    return es[1].blasts or 0, hp0
+end
+
+-- Golpes: lanzado en llano aguanta; desde 4 de alto explota; dejado con cuidado, nada; ground pound encima, explota;
+-- en pinchos, explota
+function cases.trueno_golpes()
+    local flat = throwIt(trueno(0))
+    local high = throwIt(trueno(4))
+    local lv, es, pa = trueno(0)
+    stub.state.crouch, stub.state.grab_pressed = true, true; sim(lv, { pa }, es, 0.1); clear()
+    sim(lv, { pa }, es, 1.5)
+    local putDown = es[1].blasts or 0
+    -- ground pound encima
+    local l2, e2 = room(24, 9, {}, { { type = 'thunder_crate', col = 10, row = 8 } })
+    settle(l2, e2)
+    local p2 = PlayerAdventure:new(e2[1].x, e2[1].y - 3 * T)
+    sim(l2, { p2 }, e2, 0.2)
+    clear(); stub.state.crouch_pressed = true
+    sim(l2, { p2 }, e2, 1.2); clear()
+    local pound = e2[1].blasts or 0
+    -- en pinchos
+    local TileCodec = require 'src/world/tiles/TileCodec'
+    local l3, e3 = room(30, 9, {}, { { type = 'thunder_crate', col = 10, row = 6 } })
+    local upS = { present = true, dir = TileCodec.DIR_UP }
+    for c = 9, 11 do l3.tiles[8][c] = TileCodec.encode(0, false, { nil, nil, upS, upS }) end
+    sim(l3, {}, e3, 1.5)
+    local spikes = e3[1].blasts or 0
+    check('trueno_golpes', flat == 0 and high == 1 and putDown == 0 and pound == 1 and spikes == 1,
+        ('lanzado en llano %d (0) · desde 4 de alto %d (1) · dejado %d (0) · ground pound %d (1) · en pinchos %d (1)'):format(
+        flat, high, putDown, pound, spikes))
+end
+
+-- Lanzado contra un Crabby: explota, el Crabby sale despedido girando, el que lo lanzó ni se entera
+function cases.trueno_lanzado()
+    local level, es, pa = trueno(0, { { type = 'crabby', col = 8, row = 8, props = { movement = 'static' } } })   -- (al alcance del vuelo: ~2,7 casillas)
+    local vx0 = pa.vx
+    local n, hp0 = throwIt(level, es, pa, 1.5)
+    local crab = es[2]
+    check('trueno_lanzado', n == 1 and crab.state == 'dead_fling' or (n == 1 and not crab.alive), ('explotó %d · Crabby %s · jugador vida %d→%d'):format(n, crab.state, hp0, pa.hp))
+    check('trueno_jugador', pa.hp == hp0 and not pa.dying, ('el que lo lanzó: vida %d→%d, muere=%s'):format(hp0, pa.hp, tostring(pa.dying)))
+end
+
+-- Dos bloques a 2 casillas: uno explota y el otro también (en cadena)
+function cases.trueno_cadena()
+    local level, es = room(24, 9, {}, { { type = 'thunder_crate', col = 8, row = 8 }, { type = 'thunder_crate', col = 10, row = 8 } })
+    settle(level, es)
+    es[1]:breakApart()
+    sim(level, {}, es, 0.5)
+    check('trueno_cadena', (es[1].blasts or 0) == 1 and (es[2].blasts or 0) == 1,
+        ('el primero %d · el segundo %d (los dos 1)'):format(es[1].blasts or 0, es[2].blasts or 0))
+end
+
+-- Reaparece en su sitio tras `respawn` (8 por defecto); con 0 no vuelve nunca
+function cases.trueno_reaparece()
+    local level, es = room(24, 9, {}, { { type = 'thunder_crate', col = 8, row = 8 } })
+    settle(level, es)
+    local c = es[1]
+    local hx = c.x
+    c.x = c.x + 2 * T
+    c:breakApart()
+    sim(level, {}, es, 7)
+    local mid = c.state
+    sim(level, {}, es, 3)
+    local back = c.state == 'rest' and c.x == hx
+    local l0, e0 = room(24, 9, {}, { { type = 'thunder_crate', col = 8, row = 8, props = { respawn = 0 } } })
+    settle(l0, e0)
+    e0[1]:breakApart()
+    sim(l0, {}, e0, 12)
+    check('trueno_reaparece', mid ~= 'rest' and back and not e0[1].alive,
+        ('a los 7 s %s · a los 10 s en su sitio=%s · con respawn 0 vivo=%s'):format(mid, tostring(back), tostring(e0[1].alive)))
+end
+
 -- ── BOTÓN TEMPORIZADOR (2026-12-07, docs/design/new-objects-2026-12.md § 3) ────────────────────────────────────
 local TimerSwitch = require 'src/world/systems/TimerSwitch'
 -- Lo que hacen AdventureState y el servidor en cada paso: la cuenta atrás y coger estrellas
@@ -5933,7 +6024,7 @@ function love.load()
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto',
                          'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'tapa_base', 'manzana', 'meta',
                          'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'lava', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
-                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
+                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_reaparece', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
                          'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_come', 'planta_bomba',
                          'accesibilidad' }) do   -- (accesibilidad al final: usa el azar y puffer_concave depende del que dejan los de antes)
         if not os.getenv('ONLY') or (',' .. os.getenv('ONLY') .. ','):find(',' .. n .. ',', 1, true) then cases[n]() end
