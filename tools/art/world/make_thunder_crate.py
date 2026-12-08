@@ -3,7 +3,7 @@
 # golpeado fuerte o con un ground pound, revienta en rayos y manda a volar a los enemigos de alrededor;
 # docs/design/new-objects-2026-12.md § 5). Una caja de madera con flejes de cobre y una runa de rayo.
 #   crate-Sheet.png  12x12, 3 cuadros: quieta · cargada (la runa brilla y salta una chispa) · golpe (destello)
-#   bolt-Sheet.png   32x32, 4 cuadros: el estallido (rayos que salen del centro y se apagan)
+#   bolt-Sheet.png   128x128, 4 cuadros: el estallido (rayos que salen del centro y se apagan; a ×4 = 4 casillas)
 #   python3 tools/art/world/make_thunder_crate.py            → vista previa en FlappyMonster_pruebas/bloque_explosivo/
 #   python3 tools/art/world/make_thunder_crate.py --apply    → assets/images/mechanisms/thunder/
 import os, sys, random
@@ -49,36 +49,45 @@ def crate(kind):
     return im
 
 
+N = 128          # el estallido: 128x128 de arte a ×4 = el radio de 4 casillas (una sola talla de píxel: el usuario)
+
+
 def bolts(i):
-    """El estallido: 8 rayos en zigzag desde el centro (línea continua, centro claro y borde azul); crecen, luego se
-    apagan desde dentro y quedan trozos sueltos"""
+    """El estallido: 8 rayos en zigzag desde el centro (línea continua, centro claro y borde azul) con ramitas;
+    crecen, luego se apagan desde dentro y quedan trozos sueltos"""
+    import math
     from PIL import ImageDraw
-    im = Image.new('RGBA', (32, 32), T)
+    im = Image.new('RGBA', (N, N), T)
     rng = random.Random(7)
-    L = [7, 12, 15, 15][i]
+    c = N / 2 - 0.5
+    L = [26, 46, 60, 60][i]
     paths = []
     for k in range(8):
-        ang = k * 3.14159 / 4 + rng.uniform(-0.15, 0.15)
-        pts, r = [(15.5, 15.5)], 0
+        ang = k * math.pi / 4 + rng.uniform(-0.2, 0.2)
+        pts, r = [(c, c)], 0
         while r < L:
-            r += 3
-            side = (-1) ** len(pts) * 1.6
-            import math
-            pts.append((15.5 + math.cos(ang) * r - math.sin(ang) * side, 15.5 + math.sin(ang) * r + math.cos(ang) * side))
+            r += 7
+            side = rng.choice((-1, 1)) * rng.uniform(2, 4)
+            pts.append((c + math.cos(ang) * r - math.sin(ang) * side, c + math.sin(ang) * r + math.cos(ang) * side))
         paths.append(pts)
+        # una ramita a media distancia
+        if len(pts) > 4:
+            a2 = ang + rng.choice((-0.7, 0.7))
+            x0, y0 = pts[3]
+            paths.append([(x0, y0), (x0 + math.cos(a2) * 8, y0 + math.sin(a2) * 8), (x0 + math.cos(a2) * 14 + 2, y0 + math.sin(a2) * 14)])
     d = ImageDraw.Draw(im)
-    for pts in paths:
+    def segs_of(pts):
         segs = list(zip(pts, pts[1:]))
-        if i >= 2: segs = segs[1:]                       # (se apaga desde dentro)
+        if i >= 2: segs = segs[2:]                       # (se apaga desde dentro)
         if i == 3: segs = segs[1::2]                     # (y quedan trozos)
-        for a, b in segs: d.line([a, b], fill=PAL['B'], width=3)
+        return segs
     for pts in paths:
-        segs = list(zip(pts, pts[1:]))
-        if i >= 2: segs = segs[1:]
-        if i == 3: segs = segs[1::2]
-        for a, b in segs: d.line([a, b], fill=PAL['b'], width=1)
-    if i == 0:
-        d.rectangle([13, 13, 18, 18], fill=PAL['b'])     # (el destello del centro)
+        for a, b in segs_of(pts): d.line([a, b], fill=PAL['B'], width=3)
+    for pts in paths:
+        for a, b in segs_of(pts): d.line([a, b], fill=PAL['b'], width=1)
+    if i <= 1:
+        r0 = 7 - i * 3
+        d.polygon([(c, c - r0 - 3), (c + r0 + 3, c), (c, c + r0 + 3), (c - r0 - 3, c)], fill=PAL['b'], outline=PAL['B'])   # (el destello del centro)
     return im
 
 
@@ -93,7 +102,7 @@ def main():
     crates = [crate(k) for k in ('idle', 'charged', 'hit')]
     blasts = [bolts(i) for i in range(4)]
     sheet(crates, 12, 12).save(os.path.join(OUT, 'crate-Sheet.png'))
-    sheet(blasts, 32, 32).save(os.path.join(OUT, 'bolt-Sheet.png'))
+    sheet(blasts, N, N).save(os.path.join(OUT, 'bolt-Sheet.png'))
     if APPLY:
         print('  →', OUT); return
     W, H = 900, 560
@@ -113,7 +122,7 @@ def main():
         d = Image.open(drum).convert('RGBA').crop((0, 0, 12, 12)).resize((48, 48), Image.NEAREST)
         pv.alpha_composite(d, (200, 470 - 48))
     for i, s in enumerate(blasts):
-        pv.alpha_composite(s.resize((128, 128), Image.NEAREST), (370 + i * 130, 300))
+        pv.alpha_composite(s.resize((128, 128), Image.NEAREST), (370 + i * 130, 300))   # (a ×1: en el juego va a ×4)
     pv.save(os.path.join(OUT, 'vista_previa_trueno.png'))
     print('  vista previa →', os.path.join(OUT, 'vista_previa_trueno.png'))
 

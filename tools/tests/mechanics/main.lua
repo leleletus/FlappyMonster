@@ -6016,6 +6016,27 @@ local function gravedadShot()
     check('gravedad_velo', res.ok and math.abs(zr - 0.5) < 0.01, table.concat(res, ' · ') .. (' · sin zona nada=%s'):format(tostring(math.abs(zr - 0.5) < 0.01)))
 end
 
+-- SHOT_TRUENO=1: <save>/mechanics_trueno.png — el Bloque Trueno quieto, cargado por el monstruo y su estallido (dos
+-- momentos), con un Crabby al lado
+local function truenoShot()
+    local level, es = room(20, 10, {}, { { type = 'thunder_crate', col = 3, row = 9 }, { type = 'thunder_crate', col = 6, row = 9 },
+        { type = 'thunder_crate', col = 11, row = 6 }, { type = 'thunder_crate', col = 16, row = 6 }, { type = 'crabby', col = 8, row = 9 } })
+    sim(level, {}, es, 0.3)
+    local pa = playerAt(level, 6, 9)
+    es[2].carriedBy, es[2].x, es[2].y = pa, pa.x, pa.y - 1.6 * T
+    es[3].state, es[3].deadTimer = 'blast', 0.05
+    es[4].state, es[4].deadTimer = 'blast', 0.3
+    local canvas = love.graphics.newCanvas(20 * T, 10 * T)
+    love.graphics.setCanvas(canvas)
+    love.graphics.clear(0.55, 0.75, 0.92, 1)
+    level:render(0, 0)
+    for _, e in ipairs(es) do e:render(0, 0) end
+    pa:render(0, 0)
+    love.graphics.setCanvas()
+    canvas:newImageData():encode('png', 'mechanics_trueno.png')
+    print('captura trueno: ' .. love.filesystem.getSaveDirectory() .. '/mechanics_trueno.png')
+end
+
 function love.load()
     for _, n in ipairs({ 'fuente_base', 'fuente_contacto', 'fuente_partes', 'fuente_entorno', 'fuente_textos', 'fuente_red', 'aviso_opcion', 'empuje', 'racha', 'inicio_fases', 'onoff_head', 'onoff_pound', 'beep', 'ritmo', 'ritmo_dirs', 'hidden_up', 'hidden_drop', 'hidden_side', 'hidden_vis',
                          'helmet_jump', 'helmet_ride', 'helmet_gp', 'helmet_side', 'stomp_fast',
@@ -6036,6 +6057,7 @@ function love.load()
     if os.getenv('SHOT_CASCO') then cascoShot() end
     if os.getenv('SHOT_BURBUJAS') then burbujasShot() end
     if os.getenv('SHOT_GRAVEDAD') then gravedadShot() end
+    if os.getenv('SHOT_TRUENO') then truenoShot() end
     print(fails == 0 and 'TODO OK' or (fails .. ' FALLOS'))
     if not os.getenv('SHOT') then love.event.quit(fails == 0 and 0 or 1); return end
     -- Escena para la captura

@@ -241,8 +241,25 @@ def gravity_high_amb():
     rumble = low(noise(d), 160) * 0.5
     return _looped(drone * 0.5 + rumble)
 
+# ── EL BLOQUE TRUENO (2026-12-08) ──
+def thunder_blast():
+    """Revienta: chasquido eléctrico seco + trueno grave que retumba (0,9 s)"""
+    d = 0.9
+    crack = band(noise(0.06), 1500, 7000) * env(n_(0.06), 0.0005, 0.02)
+    zap = sweep(1800, 300, 0.18, 'sq', 0.3) * env(n_(0.18), 0.001, 0.07) * 0.5
+    boom = low(noise(d), 180) * env(n_(d), 0.01, 0.35) * 1.4
+    roll = low(noise(d), 90) * (0.6 + 0.4 * np.sin(2 * np.pi * 7 * t_(d))) * env(n_(d), 0.08, 0.4)
+    return mix(crack, zap, at(boom, 0.02), at(roll, 0.06))
+def thunder_crackle():
+    """Llevándolo: chisporroteo corto (0,25 s)"""
+    d = 0.25
+    sp = band(noise(d), 2500, 8000) * (rng.uniform(0, 1, n_(d)) > 0.93) * env(n_(d), 0.002, 0.12)
+    buzz = sweep(220, 220, d, 'sq', 0.2) * env(n_(d), 0.01, 0.06) * 0.25
+    return mix(sp, buzz)
+
 
 SOUNDS = {
+    'thunder_blast': thunder_blast, 'thunder_crackle': thunder_crackle,
     'gravity_in': gravity_in, 'gravity_out': gravity_out, 'gravity_low_amb': gravity_low_amb, 'gravity_high_amb': gravity_high_amb,
     'timer_press': timer_press,
     'bubbles_up': bubbles_up, 'bubbles_down': bubbles_down,

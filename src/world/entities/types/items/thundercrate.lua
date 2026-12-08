@@ -9,7 +9,7 @@
 --   * rompibles, activadores ON/OFF, bombas y otros Bloques Trueno: como una bomba (en cadena).
 -- Fuera del nivel no explota: reaparece. `respawn` s después vuelve a su sitio (0 = no vuelve: un arma de una vez).
 -- Arte (tools/art/world/make_thunder_crate.py): assets/images/mechanisms/thunder/crate-Sheet.png (12x12: quieto,
--- cargado, destello) y bolt-Sheet.png (32x32, 4 cuadros: los rayos). Sonidos thunderBlast, thunderCrackle (cargado).
+-- cargado, destello) y bolt-Sheet.png (128x128 a ×4, 4 cuadros: los rayos hasta el radio). Sonidos thunderBlast, thunderCrackle (cargado).
 -- Red: lo de la Caja (estado, tiempo, sitio); el dibujo del estallido solo depende de `state` + `deadTimer`.
 local Entity     = require 'src/world/entities/base/Entity'
 local Explosions = require 'src/world/systems/Explosions'
@@ -88,8 +88,7 @@ function TC:render(camX, camY)
         local t = self.deadTimer or 0
         if t < 0.08 then sheet('crate-Sheet.png', 12):draw(3, x, y, 0, S, S) end        -- (el destello)
         local fr = math.min(4, 1 + math.floor(t / BLAST_T * 4))
-        local k = (TC.RADII.hurt * TILE_PX * 2) / 32                                     -- (los rayos llegan al radio)
-        sheet('bolt-Sheet.png', 32):draw(fr, x, y, 0, k, k)
+        sheet('bolt-Sheet.png', 128):draw(fr, x, y, 0, S, S)                             -- (128 de arte ×4: el radio)
         return
     end
     if self.state == 'gone' then return end

@@ -96,6 +96,8 @@
     {"id": "windGust", "file": "assets/sounds/props/wind_gust.wav", "note": "la racha · 0.5.68, no escuchado aún por el usuario"},
     {"id": "timerPress", "file": "assets/sounds/props/timer_press.wav", "note": "se pulsa el Botón temporizador · 0.5.251, no escuchado aún por el usuario"},
     {"id": "bubblesUp", "file": "assets/sounds/props/bubbles_up.wav", "gain": 0.6, "note": "borboteo de las Burbujas arriba · 0.5.250, no escuchado aún por el usuario"},
+    {"id": "thunderBlast", "file": "assets/sounds/props/thunder_blast.wav", "gain": 1.35, "note": "el Bloque Trueno revienta · 0.5.253, no escuchado aún por el usuario"},
+    {"id": "thunderCrackle", "file": "assets/sounds/props/thunder_crackle.wav", "gain": 1.4, "echo": 0, "note": "el Bloque Trueno chisporrotea en las manos · 0.5.253, no escuchado aún por el usuario"},
     {"id": "gravityIn", "file": "assets/sounds/props/gravity_in.wav", "gain": 0.6, "note": "entrar en una zona de gravedad · 0.5.252, no escuchado aún por el usuario"},
     {"id": "gravityOut", "file": "assets/sounds/props/gravity_out.wav", "gain": 0.6, "note": "salir de una zona de gravedad · 0.5.252, no escuchado aún por el usuario"},
     {"id": "gravityLowAmb", "file": "assets/sounds/props/gravity_low_amb.wav", "gain": 0.65, "echo": 0, "note": "ambiente (bucle) dentro de una zona de gravedad baja · 0.5.252, no escuchado aún por el usuario"},
