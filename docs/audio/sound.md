@@ -21,6 +21,14 @@ what (`SHARED_SOUNDS`, `PRIVATE_SOUNDS`). Sounds can also be NOISE that enemies 
 
 - `src/audio/Music.lua` — MUSIC CATALOG from assets/music/index.json (id, name, file | intro+loop, volume, loop, level, boss). Sound loads every track from it (`Sound.loadTrack`); `level=false` tracks (boss, menus, youWin) are not offered as level music. Adding a song = file + one index entry. Level JSON `"music": id` (editor: Nivel tab → Música, ▶ preview). Music ALWAYS starts from 0 when (re)started: `stopMusic`/`playMusic` stop and rewind even a PAUSED source (it used to resume where it was after leaving a level from the pause menu); `AdventureState:exit` calls `Sound.leaveMatch()` so retrying (game over) or re-entering starts like the first time (harness `sp_boss RETRY=level`). `Sound.playMusic('level')` resolves: `setLevelMusic` override (boss) → `setBaseLevelMusic(level.music)` → 'classic'. Online the client re-seeks the level track every 1 s to the server clock (`Sound.syncMusic('level', t)`; tick 0 = round start), so all players hear the same point of the song (tested: ≤0.1 s).
 
+## World rate and zone echo (0.5.252, gravity zones)
+
+`Sound.setWorldRate(r, withMusic)` multiplies the pitch of every effect, echo clone and loop, and of the music on top
+of its own rate (`musicRate`: Hurry, Timer button) unless `withMusic` is false (levels with a beat clock);
+`Sound.setZoneEcho(k)` adds a second echo source (the effective echo is the larger of the level's and the zone's).
+`Sound.leaveMatch` resets both and bumps `Sound.matchCount()`. Driven by `src/audio/GravityAudio.lua`
+([gravity](../gameplay/gravity.md)).
+
 ## UI sounds (0.5.36)
 
 `tools/sounds/ui.py` → `assets/sounds/ui/`: `levelEnter` (entering a level from the world map: falling sweep +

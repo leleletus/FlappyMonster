@@ -256,3 +256,7 @@ its centre; a type whose body is not at the centre of its box overrides it (the 
   move) is what the data behaviours `chase`, `melee`, `hide`, `leap`, `shoot` and DataEnemy's `hurt` use instead of
   their own copies; `Entity:knockback` releases a clinging crawler itself (`releaseCrawl`), so Crabby / Gloomy /
   DataEnemy no longer each override it for that.
+- Gravity centralized (0.5.252, [gravity](../gameplay/gravity.md)): `Entity:gravity(level)` is the gravity where the
+  entity is (`systems/Gravity`: × the gravity zones; bosses always `ADV_GRAVITY`) and `Entity:applyGravity(level, dt,
+  cap, mult, dir)` applies one step of it (with the low-zone fall cap). Every base fall and every type with its own
+  fall uses them; jump arcs read `e:gravity(level)`. Never write `ADV_GRAVITY` in a new non-boss type.

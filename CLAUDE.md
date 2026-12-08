@@ -137,6 +137,7 @@ Large files are split into parts that add methods to the same table (`Level`, `P
 | Player | `docs/gameplay/player.md` |
 | Tiles, terrain, special blocks, subtiles | `docs/gameplay/tiles-and-blocks.md` |
 | Water, air, floods | `docs/gameplay/water-and-floods.md` |
+| Gravity (one module), gravity zones | `docs/gameplay/gravity.md` |
 | Dark levels, flashlight, noise, light moods, echo | `docs/gameplay/dark-levels.md` |
 | Difficulty modifiers | `docs/gameplay/difficulty.md` |
 | Online modes, King of the Hill, point zones | `docs/gameplay/game-modes.md` |

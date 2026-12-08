@@ -9,7 +9,7 @@ most useful first. Order agreed with the user: **helmet → bubble columns → t
 | 1 | Helmet for the player | **built 0.5.249**, not played yet ([player](../gameplay/player.md#helmet-2026-12-07)) |
 | 2 | Bubble columns (up / down) | **built 0.5.250**, not played ([water-and-floods](../gameplay/water-and-floods.md#bubble-columns-2026-12-07)) |
 | 3 | Timer button | **built 0.5.251**, not played ([tiles-and-blocks](../gameplay/tiles-and-blocks.md#hitting-blocks-breakable-onoff-activators-and-onoff-blocks)) |
-| 4 | Gravity zones (low / high) | **designed 2026-12-08**, being built |
+| 4 | Gravity zones (low / high) | **built 0.5.252**, not played ([gravity](../gameplay/gravity.md)) |
 | 5 | Blast block (POW-like, original name and look) | idea |
 | 6 | Conveyor belts (horizontal + diagonal) | idea |
 

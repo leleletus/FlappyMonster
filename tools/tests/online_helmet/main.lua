@@ -12,6 +12,8 @@
 --   E. otra vez al pez globo: el pinchazo rompe el casco (helmetBreak) sin quitar vida;
 --   F. salta sobre el BOTÓN TEMPORIZADOR: el cliente ve los rompibles convertidos en estrellas, el tiempo (`ts`) y la
 --      música timer_switch; a los 3 s vuelven a ser bloques.
+--   G. ZONA DE GRAVEDAD baja (columnas 2-3, a la izquierda: a la derecha está la meta de la carrera): salta dentro — sube como en la baja (≥ 150 px), la
+--      predicción no se corrige (como mucho 2 correcciones), suena gravityIn y todo va más lento (Sound.worldRate < 1).
 --
 --   tools/tests/run.sh online_helmet LEVEL=tools/tests/online_helmet/level.json
 io.stdout:setvbuf("no")
@@ -190,6 +192,33 @@ function love.update(dt)
                     ('pulsado=%s · estrellas en el cliente=%s · música del botón=%s · al acabar vuelven los bloques=%s · botón gastado=%s'):format(
                     tostring(T.onAt ~= nil), tostring(T.stars), tostring(T.tune), tostring(not lv.timerSw and lv:getDef(14, 4).name == 'breakable'),
                     tostring(ofType('timerswitch') == nil)))
+                T.phase, T.t5 = 'G', t
+            end
+        elseif T.phase == 'G' then
+            -- a la izquierda del todo (la zona: columnas 2-3) y saltar ahí dentro tres veces
+            local zx = 2 * TILE_PX
+            if not T.inAt then
+                s.left = true
+                local stuck = math.abs(pa.vx or 0) < 20 and (t * 3) % 1 < 0.5
+                if stuck and not T.jumpHeld then s.jump_pressed = true end; T.jumpHeld = stuck; s.jump = stuck
+                if math.abs(pa.x - zx) < 40 and pa.onGround then
+                    s.left, s.jump = false, false
+                    T.inAt, T.corr0, T.floorY, T.top = t, st.predictor.corrections, pa.y, pa.y
+                end
+            else
+                local k = math.floor((t - T.inAt) / 1.5)            -- (un salto cada 1,5 s, mantenido)
+                s.jump = k < 3 and (t - T.inAt) % 1.5 < 0.6
+                if s.jump and not T.jumpHeld then s.jump_pressed = true end; T.jumpHeld = s.jump
+                T.top = math.min(T.top, pa.y)
+                T.slow = math.min(T.slow or 1, Sound.worldRate())
+            end
+            if (T.inAt and t - T.inAt > 5) or t - T.t5 > 15 then
+                s.jump, s.left = false, false
+                local rise = T.floorY and (T.floorY - T.top) or 0
+                local dc = T.corr0 and (st.predictor.corrections - T.corr0) or 99
+                check('gravedad', T.inAt ~= nil and rise >= 150 and dc <= 2 and (heard.gravityIn or 0) >= 1 and (T.slow or 1) < 0.85,
+                    ('en la zona=%s · sube %.0f px (≥150) · correcciones %d (≤2) · gravityIn oído=%d · ritmo del sonido %.2f'):format(
+                    tostring(T.inAt ~= nil), rise, dc, heard.gravityIn or 0, T.slow or 1))
                 finish()
             end
         end

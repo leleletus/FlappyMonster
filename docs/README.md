@@ -56,7 +56,7 @@ are never edited by hand.
   [platforms](architecture/platforms.md) · [i18n](architecture/i18n.md) · [save-data](architecture/save-data.md) ·
   [known-debt](architecture/known-debt.md)
 - **gameplay/** — [player](gameplay/player.md) · [tiles-and-blocks](gameplay/tiles-and-blocks.md) ·
-  [water-and-floods](gameplay/water-and-floods.md) · [dark-levels](gameplay/dark-levels.md) ·
+  [water-and-floods](gameplay/water-and-floods.md) · [gravity](gameplay/gravity.md) · [dark-levels](gameplay/dark-levels.md) ·
   [difficulty](gameplay/difficulty.md) · [game-modes](gameplay/game-modes.md) · [autoscroll](gameplay/autoscroll.md) · [start-countdown](gameplay/start-countdown.md) ·
   [pickups](gameplay/pickups.md) · [free-play](gameplay/free-play.md) · [flappy-mode](gameplay/flappy-mode.md) · [flappy-campaign](gameplay/flappy-campaign.md) · [powerups](gameplay/powerups.md)
 - **entities/** — [overview](entities/overview.md) · [enemies](entities/enemies.md) ·
