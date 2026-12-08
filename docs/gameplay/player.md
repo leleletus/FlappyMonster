@@ -185,6 +185,41 @@ body collides with `level.players`). The arena wall is looked up from the
 position BEFORE moving, so no push can carry anything out of a boss zone.
 Online camera freezes while the local player is dying (same as single player).
 
+## Helmet (2026-12-07)
+
+The user's idea ([design](../design/new-objects-2026-12.md#1-helmet-the-users-words), [plan](../design/new-objects-helmet-plan.md)).
+Files: `src/world/entities/types/items/helmet.lua` (the item), `src/player/PlayerHelmet.lua` (the player part),
+`Interactions` (`headbonk`), `PlayerRender.drawHelmet`.
+
+- **Where:** only where the level designer places the item `helmet` (editor: Objetos › Casco). Helmeted Gummies never
+  drop theirs (they only die by a ground pound, which breaks it — the user).
+- **Putting it on:** carry it (UP, [carry-and-push](carry-and-push.md)) and **hold crouch `WEAR_HOLD` (0.25 s)** without
+  pressing UP; CROUCH + UP still puts it down. A crouch already held when picking it up does not count (a fresh press is
+  needed; detected from the previous step's crouch, not `Input.pressed`). The item is used up. Already wearing one:
+  nothing happens, the second stays in the hands.
+- **Worn (`pa.helmet`):** absorbs ONE hit of anything, right AFTER the shield (shield first): `takeDamage`, `hurt`
+  (with the shield's short push), `die` without `force` (spikes, lava, drowning: the same hop and drown reset as the
+  shield) and the plant / scorpion bite (`gulpBite`). Forced deaths (camera, time limit) are not stopped. Breaking it =
+  `breakHelmet`: the Gummy's `helmet_break` fx and `helmetBreak` sound, 1.6 s invulnerability. Lost on death; never saved
+  (rule 7).
+- **Things falling on the head bounce off** without using it up: `Interactions.check` turns a `hurt`/`kill` into
+  `'headbonk'` when the entity comes DOWN onto the head (`Interactions.onHead`: falling, its bottom within the top third
+  of the player — counting where it was one step before, fast droppers skipped the window —, its centre over the player);
+  bosses never (their attacks break it). `run` → `e:onHeadBonk(pa)` or `Entity.headBonk` (up and away, 240 / ≥ 260 px/s)
+  + `pa:helmetBonk()` (sound, the bonk squish); for `BONK_T` (0.5 s) that entity does not touch that player. Types:
+  the falling spike leaves with the enemies' fly-off death motion, spinning (state `bonked`, `Entity.FLING_*`, not a
+  real death) and regrows at home as always (the user: "if it just vanished it would look odd"); ceiling Crabbies
+  dropping spike-first (spike or icicle) bounce sideways and stick in the floor beside the player; the Crabby trampoline
+  asks `pa:headBonked()` before squashing (bounces, no squash / stun / damage). A side hit still breaks the helmet.
+- **Look:** the Gummy's `casco.png` as is, ×4 (scaled with the body), centred on the HEAD of each frame (the first row of
+  the frame with ≥ 5 pixels: above it only the antennae), starting 6 px above it; the ANTENNAE are redrawn over the helmet
+  so they stick out (the user: "it gives it identity"). Follows every pose, squash and flip. Preview:
+  `mechanics SHOT_CASCO=1`. Online: own state `F_HELMET`; others see `PF_HELMET` (`OnlinePlayer` draws it the same way).
+- **Tests:** `mechanics casco_poner`, `casco_golpes`, `casco_cabeza`; `online_helmet` phases D-E.
+- **History:** 2026-12-07 the user designed it and approved the design; asked for the blocked falling spike to fly off
+  like a dead enemy instead of vanishing, and for ceiling Crabbies to bounce off. Claude's calls: the 0.25 s hold (so
+  CROUCH + UP keeps working), boss attacks break it. Not yet played by the user (looks, the hold, the bonk feel).
+
 ## Stomp chain (0.5.220)
 
 `src/world/systems/StompChain.lua` (the user: "like the classic platformers"). Stomping enemies one after another

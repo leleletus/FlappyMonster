@@ -91,6 +91,10 @@ differently override it ([flappy-campaign](../gameplay/flappy-campaign.md)).
 its centre; a type whose body is not at the centre of its box overrides it (the Net-Copter: its gondola).
 
 
+- **Head bonk (2026-12-07):** a player wearing the HELMET turns a `hurt`/`kill` from something coming DOWN on the head
+  into `'headbonk'` (not bosses): `e:onHeadBonk(pa)` if the type has it (falling spike: `bonked` fly-off; ceiling Crabby:
+  sideways, sticks beside) or `Entity:headBonk(pa)` (up and away); `bonkedBy`/`bonkT` keep it from touching that player
+  for 0.5 s ([player](../gameplay/player.md#helmet-2026-12-07)).
 - `Interactions.check` returns kill/hurt/stomp/pickup/checkpoint; `run()` also
   applies the ground-pound impact (`poundZone` kills, radius knockbacks).
   Entities can override interaction completely with `e:interact(pa)` (see boss).

@@ -15,6 +15,9 @@
 --   helmet_ride  rebotando 6 s sobre uno que anda: nunca daño
 --   helmet_gp    ground pound: casco roto y muerto, sin daño al jugador
 --   helmet_side  de lado sí hace daño (como un Gummy normal)
+--   casco_poner  CASCO del jugador: cogido, agachado 0,25 s se lo pone (agachado de antes no; agachado + ARRIBA lo deja)
+--   casco_golpes el casco para un golpe de lo que sea (después del escudo), no una muerte forzada; se pierde al morir
+--   casco_cabeza lo que cae en la cabeza rebota (pincho que cae, Crabbies de techo, bomba, Crabby trampolín)
 --   stomp_fast   Gummy normal: caer rapidísimo encima es pisotón, no muerte
 --   puffer_through el pez globo explora su área (atraviesa bloques) sin salir de ella
 --   puffer_concave área cóncava en L: la recorre entera y nunca sale

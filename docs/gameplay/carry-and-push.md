@@ -30,7 +30,9 @@ concrete type.
   a box up to `NEAR_BOX` px away (it lands fully on top, on a stack too), a Scale pan, a step of terrain. A ground pound while carrying: the PLAYER takes the impact and keeps carrying it (a box does not break, a bomb
   does not light: the user, 0.5.69); only a type with `onCarriedPound` uses it (the Seed is planted). Dying drops it.
 - **A type switches it on** with `carryable = true` (class) and optional hooks `canBeCarried()`, `onPickUp(pa)`,
-  `onThrow(pa, vx, vy)`, `onPutDown(pa)`, `onCarriedPound(pa)`, `whileCarried(dt, level)` (0.5.78: the Rhino Beetle keeps
+  `onThrow(pa, vx, vy)`, `onPutDown(pa)`, `onCarriedPound(pa)`, `onWear(pa)` (trait `wearable`: holding CROUCH
+  `PlayerAdventure.WEAR_HOLD` s with it in the hands, without UP, puts it ON — `pa.wearReq`, only if `pa:canWear()`; the
+  Helmet, [player](player.md#helmet-2026-12-07)), `whileCarried(dt, level)` (0.5.78: the Rhino Beetle keeps
   kicking and counting in the hands and breaks free). While carried: state `'carried'`, `e.carriedBy` (sim),
   `e.carrierIdx` (network), `Entity:update` only follows the carrier, no interactions, the air ignores it. A thrown
   object does not hit its thrower for 0.5 s (`thrownBy` / `thrownT`, checked in `Interactions.check`).
@@ -188,7 +190,8 @@ island has its art in everything above), `viento`,
 `cuerpo_mueve`, `balanza`, `balanza_tope`, `balanza_impacto` (a hard landing on a pan fires the other one),
 `balanza_techo` (fired hard into a low ceiling: a Gummy is stunned, a Rhino Beetle lands on its back, a box just stops; the
 player loses 1 and is dazed; the weakest launch that still reaches the ceiling and a trampoline launch do nothing),
-`escarabajo_lanzado` (the Rhino Beetle on its back is carried and thrown). `cablecar_rules` (riding the Cable car
+`escarabajo_lanzado` (the Rhino Beetle on its back is carried and thrown), `casco_poner` (the Helmet: put on by holding
+crouch; crouch + UP puts it down). `cablecar_rules` (riding the Cable car
 through corners and turnarounds, a box and a Gummy on a deck, `onWeight`). `iceberg_rules` (floating on tile water and
 floods, following a tide, riding, sinking under weight and recovering, never drifting, pushed walking and swimming,
 blown, stopping at walls and other icebergs, a box riding it, online parity).

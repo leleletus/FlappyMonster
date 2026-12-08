@@ -6,7 +6,7 @@ most useful first. Order agreed with the user: **helmet → bubble columns → t
 
 | # | Object | Status |
 |---|---|---|
-| 1 | Helmet for the player | **designed, approved 2026-12-07; planning** |
+| 1 | Helmet for the player | **built 0.5.249**, not played yet ([player](../gameplay/player.md#helmet-2026-12-07)) |
 | 2 | Bubble columns (up / down) | idea |
 | 3 | Timer button | idea |
 | 4 | Gravity zones (low / high) | idea |

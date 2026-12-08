@@ -29,7 +29,7 @@ client extrapolates with `AutoScroll.clientUpdate`. Race-only (hunt rejects
 
 ## Spike rain (orchestrated falling spikes)
 
-`rainspike` = `spikefall` with `autoDetect = false` (only falls when
+`rainspike` = `spikefall` (both bounce off a player's helmet spinning — state `bonked` — and regrow) with `autoDetect = false` (only falls when
 `e:trigger(warn)` is called); painted in the editor by dragging (`def.paint`).
 `spikerain` = invisible director entity (EvilCaibles port): wave cycle
 (min → up → max → down, each wave peaks higher), picks spikes of its `group`

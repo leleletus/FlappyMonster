@@ -76,7 +76,7 @@ up does not count: the hold starts from a fresh press.
 
 ### Task 2: the helmet absorbs one hit of anything
 
-**Files:** Modify `src/player/PlayerHelmet.lua`, `src/player/PlayerAdventure.lua:308-360` (`takeDamage`, `hurt`,
+**Files:** Modify `src/player/PlayerHelmet.lua`, `src/player/PlayerAdventure.lua` (`takeDamage`, `hurt`,
 `die`). Test: `casco_golpes`.
 
 **Interfaces — produces:** `PlayerAdventure:breakHelmet()`: `helmet = false`, invulnerability
@@ -143,7 +143,7 @@ the current frame's antenna rows only (a `Quad` of rows 0..N of the frame; no st
 ### Task 5: online
 
 **Files:** `src/network/Protocol.lua` (`F_HELMET = 512` in own state; `P.PF_HELMET = 1024`; VERSION 130 + history
-line), `server/srv/broadcast.lua:148` area (set `PF_HELMET`), `src/states/online/OnlineAdventureNet.lua:240` area
+line), `server/srv/broadcast.lua` (player flags) (set `PF_HELMET`), `src/states/online/OnlineAdventureNet.lua` (player flags)
 (`helmet = band(d[6], PF_HELMET) ~= 0`), `src/player/OnlinePlayer.lua` (draw it with the same render function as
 Task 4), `version.txt`. Test: extend `tools/tests/online_helmet` (+ its `level.json`) with case "casco del jugador".
 
