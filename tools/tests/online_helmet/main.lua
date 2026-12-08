@@ -225,6 +225,7 @@ function love.update(dt)
             end
         elseif T.phase == 'H' then
             local c = ofType('thunder_crate')
+            T.crabSeen = T.crabSeen or ofType('crabby') ~= nil           -- (que estuviera: si no, "fuera" no dice nada)
             if c and c.state ~= 'blast' and not T.poundAt then
                 -- hasta el bloque, saltar encima y, cayendo sobre él, ground pound
                 local dx = c.x - pa.x
@@ -236,11 +237,11 @@ function love.update(dt)
                 end
                 if T.hopAt and t - T.hopAt > 1.5 then T.hopAt = nil; s.jump = false end      -- (otra vez)
             end
-            T.blastSeen = T.blastSeen or (c and c.state == 'blast') or not c
+            T.blastSeen = T.blastSeen or (c and c.state == 'blast') or false
             if (T.poundAt and t - T.poundAt > 1.5) or t - T.t6 > 14 then
                 s.right, s.left, s.jump = false, false, false
                 local crab = ofType('crabby')
-                check('trueno', T.blastSeen and (heard.thunderBlast or 0) >= 1 and (crab == nil or crab.state == 'dead_fling') and pa.hp == T.hpH and not pa.dying,
+                check('trueno', T.blastSeen and (heard.thunderBlast or 0) >= 1 and T.crabSeen and (crab == nil or crab.state == 'dead_fling') and pa.hp == T.hpH and not pa.dying,
                     ('reventó=%s (thunderBlast oído=%d) · Crabby del túnel %s · vida %d→%d'):format(tostring(T.blastSeen),
                     heard.thunderBlast or 0, crab and crab.state or 'fuera', T.hpH, pa.hp))
                 finish()

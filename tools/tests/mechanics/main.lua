@@ -3419,9 +3419,37 @@ function cases.trueno_cadena()
     local level, es = room(24, 9, {}, { { type = 'thunder_crate', col = 8, row = 8 }, { type = 'thunder_crate', col = 10, row = 8 } })
     settle(level, es)
     es[1]:breakApart()
+    local same = es[2].blasts or 0                     -- (en cadena, un momento DESPUÉS: no en el mismo paso — la revisión:
+                                                       -- dos a la vez cambiaban dos veces el mismo activador ON/OFF)
     sim(level, {}, es, 0.5)
-    check('trueno_cadena', (es[1].blasts or 0) == 1 and (es[2].blasts or 0) == 1,
-        ('el primero %d · el segundo %d (los dos 1)'):format(es[1].blasts or 0, es[2].blasts or 0))
+    check('trueno_cadena', (es[1].blasts or 0) == 1 and same == 0 and (es[2].blasts or 0) == 1,
+        ('el primero %d · el segundo en el mismo paso %d (0), luego %d (1)'):format(es[1].blasts or 0, same, es[2].blasts or 0))
+end
+
+-- Un jefe dormido o invulnerable no recibe el golpe (ni falla nada); quien lo lleva muere: lo suelta sin explotar; al
+-- cogerlo deja de ir "lanzado"
+function cases.trueno_jefe()
+    local Explosions = require 'src/world/systems/Explosions'
+    local level, es = room(24, 10, {}, { { type = 'gianthopper', col = 8, row = 9 }, { type = 'gianthopper', col = 16, row = 9 } })
+    sim(level, {}, es, 0.2)
+    local a, b = es[1], es[2]
+    a.state = 'dormant'
+    b.state, b.inv = 'scared', 2
+    local ha, hb = a.hp, b.hp
+    local ok = pcall(Explosions.blast, level, 8 * T, 8.5 * T, { kill = 4, hurt = 4, push = 5, safe = true, bossHit = true })
+    local ok2 = pcall(Explosions.blast, level, 16 * T, 8.5 * T, { kill = 4, hurt = 4, push = 5, safe = true, bossHit = true })
+    -- cogerlo tras lanzarlo: ya no va lanzado; quien lo lleva muere y lo suelta: no explota
+    local lv, ec, pa = trueno(0)
+    local c = ec[1]
+    c.inFlight = true
+    local carried = c.carriedBy == pa
+    pa.hp = 1
+    pa:die()
+    sim(lv, { pa }, ec, 2)
+    check('trueno_jefe', ok and ok2 and a.hp == ha and b.hp == hb,
+        ('sin errores=%s · dormido %d→%d · invulnerable %d→%d'):format(tostring(ok and ok2), ha, a.hp, hb, b.hp))
+    check('trueno_soltado', carried and (c.blasts or 0) == 0 and c.carriedBy == nil,
+        ('lo llevaba=%s · al morir quien lo lleva: suelto=%s, explotó %d (0)'):format(tostring(carried), tostring(c.carriedBy == nil), c.blasts or 0))
 end
 
 -- Reaparece en su sitio tras `respawn` (8 por defecto); con 0 no vuelve nunca
@@ -6045,7 +6073,7 @@ function love.load()
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto',
                          'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'tapa_base', 'manzana', 'meta',
                          'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'lava', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
-                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_reaparece', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
+                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
                          'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_come', 'planta_bomba',
                          'accesibilidad' }) do   -- (accesibilidad al final: usa el azar y puffer_concave depende del que dejan los de antes)
         if not os.getenv('ONLY') or (',' .. os.getenv('ONLY') .. ','):find(',' .. n .. ',', 1, true) then cases[n]() end

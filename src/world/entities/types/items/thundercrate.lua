@@ -22,6 +22,8 @@ TC.RADII       = { kill = 4, hurt = 4, push = 5, safe = true, bossHit = true }
 local BLAST_T  = 0.45            -- s del estallido (los rayos) antes de irse / esperar a reaparecer
 local HIT_V    = 200             -- px/s: lanzado, a más que esto contra un enemigo o un jefe, revienta
 local CRACKLE  = 0.6             -- s entre chisporroteos llevándolo
+local CHAIN_T  = 0.15            -- s: otra explosión lo alcanza y revienta un momento DESPUÉS (en cascada, como las
+                                 -- bombas; la revisión: dos a la vez cambiaban dos veces el mismo activador ON/OFF)
 
 function TC.sizePx() return 12 * S, 12 * S end
 
@@ -29,6 +31,7 @@ function TC.sizePx() return 12 * S, 12 * S end
 function TC:breakApart(quiet)
     if self.state ~= 'rest' then return end
     self.vx, self.vy, self.inFlight = 0, 0, false
+    self.chainT = nil
     if quiet then self:finishDeath(); return end
     self.blasts = (self.blasts or 0) + 1
     self.state, self.deadTimer = 'blast', 0
@@ -36,12 +39,18 @@ function TC:breakApart(quiet)
     Entity.emitFx('block_break', self.x - self.outerW / 2, self.y - self.outerH / 2)
     if self.levelRef then Explosions.blast(self.levelRef, self.x, self.y, TC.RADII, self) end
 end
-function TC:onBlastHit() self:breakApart() end           -- (otra explosión: en cadena)
+function TC:onBlastHit()                                  -- (otra explosión: en cadena, un momento después)
+    if self.state == 'rest' and not self.chainT then self.chainT = CHAIN_T end
+end
+function TC:onLava() self:breakApart() end               -- (la Caja se iba sin ruido: este revienta)
 
 function TC:onThrow(pa, vx, vy)
     SmallBox.onThrow(self, pa, vx, vy)
     self.inFlight = true
 end
+-- Cogido o dejado: ya no va "lanzado" (si no, soltado al morir quien lo lleva reventaría contra un enemigo)
+function TC:onPickUp() self.crackleT, self.inFlight = 0, false end
+function TC:onPutDown() self.inFlight = false end
 
 -- ¿Lanzado y en el aire contra un enemigo o un jefe?
 local function hitsSomeone(self, level)
@@ -64,6 +73,10 @@ function TC:updateCustom(dt, level)
         if self.deadTimer >= BLAST_T then self.deadTimer = 0; self:finishDeath() end
         return true
     end
+    if self.chainT then
+        self.chainT = self.chainT - dt
+        if self.chainT <= 0 then self.chainT = nil; self:breakApart(); return true end
+    end
     if self.state == 'rest' and self.inFlight then
         if hitsSomeone(self, level) then self:breakApart(); return true end
         if self.onGround then self.inFlight = false end
@@ -71,8 +84,6 @@ function TC:updateCustom(dt, level)
     return SmallBox.updateCustom(self, dt, level)
 end
 
--- Llevándolo: chisporrotea (solo dibujo; Carry no le deja hacer su paso)
-function TC:onPickUp() self.crackleT = 0 end
 
 -- ── Dibujo ────────────────────────────────────────────────────────────────────
 local sheets = {}

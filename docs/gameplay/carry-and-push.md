@@ -73,7 +73,9 @@ bossHit = true }, self)`:
 - bosses within 4 tiles: ONE hit (`Boss:damage(1, 'blast')` — only in their vulnerable window, with their
   invulnerability: the Giant Hopper only while `scared`, the Mega Crabby only `stuck`…);
 - players: **nothing**, no damage, no shove (`safe`; the user), every player online;
-- blocks / switches / bombs / other crates: like a bomb (breakables break, ON/OFF flips, bombs light, crates chain).
+- blocks / switches / bombs / other crates: like a bomb (breakables break, ON/OFF flips, bombs light); another crate
+  in the blast goes off 0.15 s later (`CHAIN_T`, a cascade like bombs: the review found two crates in the same step
+  flipped the same switch twice).
 Out of the level it does not explode: it just respawns. State `blast` (0.45 s: the arcs, drawn from `deadTimer`,
 `bolt-Sheet.png` 128×128 art at ×4 = the radius), then `respawn` s (default 8; **0 = never**, `alive = false`).
 Carried it shows the charged frame and crackles (`thunderCrackle`, render only). `thunderBlast` is a SHARED sound
