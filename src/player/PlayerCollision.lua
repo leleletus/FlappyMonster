@@ -171,7 +171,9 @@ function PlayerAdventure:moveAndCollide(level, dx, dy)
                 if not edge or e < edge then edge = e end
             end
         end
-        if edge then x = edge - hw; self.vx=0 end
+        -- (solo se anula la velocidad que va HACIA la pared: empujado contra ella por algo de fuera — una Cinta
+        -- transportadora, el viento —, la que ya va al otro lado se conserva y se puede ir; la revisión de 0.5.254)
+        if edge then x = edge - hw; if self.vx > 0 then self.vx = 0 end end
     elseif dx < 0 then
         local edge
         for _,py in ipairs(chy) do
@@ -182,7 +184,7 @@ function PlayerAdventure:moveAndCollide(level, dx, dy)
                 if not edge or e > edge then edge = e end
             end
         end
-        if edge then x = edge + hw; self.vx=0 end
+        if edge then x = edge + hw; if self.vx < 0 then self.vx = 0 end end
     end
 
     -- Cuerpos sólidos (p. ej. el jefe espejo): de lado se chocan y se paran,
@@ -221,7 +223,7 @@ function PlayerAdventure:moveAndCollide(level, dx, dy)
                         -- Choque al moverse: se queda pegado a su costado
                         x = (dx > 0) and (ob.x - hw) or (ob.x + ob.w + hw)
                         self.bodyHit = { o = o, face = (dx > 0) and 'left' or 'right', speed = math.abs(self.vx) }
-                        if pushed == 0 then self.vx = 0 end
+                        if pushed == 0 and self.vx * dx > 0 then self.vx = 0 end
                     elseif was and o.solidFull and (y + hh) - ob.y <= 28 and (y + hh) - ob.y < math.min(x + hw - ob.x, ob.x + ob.w - (x - hw)) then
                         -- (un sólido completo — una caja — metido solo un poco por los pies: se sube ENCIMA, no se sale
                         -- de lado: así nunca aparece al otro lado ni se teletransporta; el usuario)
@@ -338,8 +340,14 @@ function PlayerAdventure:moveAndCollide(level, dx, dy)
                 -- (una RAMPA — `topAt(x)`: la escalera de la Cinta transportadora, mechanisms/conveyor.lua —: su cara de
                 -- arriba es el punto MÁS ALTO bajo sus pies — como quien pisa un peldaño —; de un solo sentido, sin cara de
                 -- abajo ni de lado)
+                -- ¿Venía por encima? En la rampa se mira la línea donde ESTABA (la revisión: con la de donde está, al entrar
+                -- andando el pie de delante ya quedaba por debajo y la atravesaba la mitad de las veces)
                 local ramp = o.topAt ~= nil
-                if ramp then ob.y = math.min(o:topAt(x - hw + 2), o:topAt(x + hw - 2)) end
+                local wasTop = ob.y
+                if ramp then
+                    ob.y = math.min(o:topAt(x - hw + 2), o:topAt(x + hw - 2))
+                    wasTop = math.min(o:topAt(self.x - hw + 2), o:topAt(self.x + hw - 2))
+                end
                 if x + hw - 2 > ob.x and x - hw + 2 < ob.x + ob.w then
                     -- (montado en él y sin saltar: aunque suba o baje, sigue encima; un cuerpo que sube
                     -- `stepDy` px se ha metido eso en los pies)
@@ -351,7 +359,7 @@ function PlayerAdventure:moveAndCollide(level, dx, dy)
                     -- (apoyado ya en algo MÁS ALTO — una casilla, otro cuerpo —: manda lo más alto; si no, montado en
                     -- la cabina que queda unos px por debajo de su estación, lo volvía a bajar a ella al subir el escalón)
                     local higher = groundTop and groundTop < ob.y - 0.5
-                    if not passing and not higher and (dy > 0 or riding) and footWas <= ob.y + 2 + up and y + hh >= ob.y - (riding and (ramp and 16 or 8) or 0) then
+                    if not passing and not higher and (dy > 0 or riding) and footWas <= wasTop + 2 + up and y + hh >= ob.y - (riding and (ramp and 16 or 8) or 0) then
                         self.bodyHit = { o = o, face = 'top', speed = self.vy }
                         y = ob.y - hh; self.vy = 0; self.onGround = true; self.jumpsLeft = 2
                         self.groundDef = nil

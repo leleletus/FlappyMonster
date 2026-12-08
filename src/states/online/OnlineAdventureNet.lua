@@ -267,7 +267,13 @@ function OnlineAdventureState:_applyInterpolation()
             -- no vino: está en reposo (ver Entity:netAtRest)… salvo que esté LEJOS de lo que miramos (el servidor solo
             -- manda lo cercano): entonces sigue como estaba (si no, un muro de jefe parpadeaba al cambiar de sitio)
             local cx, cy = (self.camX or 0) + WINDOW_W / 2, (self.camY or 0) + WINDOW_H / 2
-            if math.abs(er.x - cx) < Protocol.NEAR_X - 300 and math.abs(er.y - cy) < Protocol.NEAR_Y - 300 then er:netRest() end
+            -- (lo que ocupa mucho — `netBounds()`: el cable de un Teleférico, una cinta larga —: su punto más cercano)
+            local px, py = er.x, er.y
+            if er.netBounds then
+                local x0, y0, x1, y1 = er:netBounds()
+                px, py = math.max(x0, math.min(x1, cx)), math.max(y0, math.min(y1, cy))
+            end
+            if math.abs(px - cx) < Protocol.NEAR_X - 300 and math.abs(py - cy) < Protocol.NEAR_Y - 300 then er:netRest() end
         else
             local x, y = db[1], db[2]
             if math.abs(db[1]-da[1]) < TELEPORT_DIST and math.abs(db[2]-da[2]) < TELEPORT_DIST then

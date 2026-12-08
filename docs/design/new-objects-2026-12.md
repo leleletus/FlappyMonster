@@ -174,4 +174,6 @@ gears**. **Horizontal and diagonal** (never vertical). Diagonal depends on how s
   hook (player only, the diagonal would need new mini-step tiles, gears hard to draw across tiles).
 - Look: one continuous belt with gears at both ends and plates turning around them (new art files); the diagonal
   one drawn as escalator steps (no rotated pixels).
+- *Built differently (2026-12-08, to confirm with the user):* the escalator is physically a smooth 45° ramp (drawn as
+  steps) instead of 16 px steps: the 39 px player wedged between two 16 px steps going down. Only the belt has it.
 

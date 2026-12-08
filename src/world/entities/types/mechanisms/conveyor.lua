@@ -84,6 +84,11 @@ function Conv:init()
             return yLow - d
         end
         self.parts[1] = part
+        -- la CARA del lado alto (la revisión: el bastidor se ve macizo y por ahí se atravesaba): una pared fina, de
+        -- arriba de la rampa a su base, que sí choca de lado (lo que llega arriba la pisa por su cara: está a ras)
+        local xHigh = xLow + ux * n * T
+        local WALL = 4
+        self.parts[2] = newPart(self, (ux > 0) and (xHigh - WALL) or xHigh, yLow - n * T, WALL, n * T)
     end
     -- (su sitio para el editor y la red: el centro de la primera casilla)
     local t1 = sh.tiles[1]
@@ -182,6 +187,17 @@ function Conv:netApply(a, b)
     for _, p in ipairs(self.parts) do p.surfaceVx = v end
 end
 
+-- La caja de todas sus piezas (la revisión: medida desde su primera casilla, una cinta larga no le llegaba a quien
+-- estaba en la otra punta — server/srv/broadcast.lua y la vuelta al reposo del cliente miran esto —)
+function Conv:netBounds()
+    local x0, y0, x1, y1 = math.huge, math.huge, -math.huge, -math.huge
+    for _, p in ipairs(self.parts) do
+        x0, y0 = math.min(x0, p.bx), math.min(y0, p.by)
+        x1, y1 = math.max(x1, p.bx + p.bw), math.max(y1, p.by + p.bh)
+    end
+    return x0, y0, x1, y1
+end
+
 function Conv:debugBoxes()
     local out = {}
     for _, p in ipairs(self.parts) do out[#out + 1] = { x = p.bx, y = p.by, w = p.bw, h = p.bh, kind = 'area' } end
@@ -229,7 +245,12 @@ function Conv:render(camX, camY)
         return
     end
     -- la escalera: cada casilla de la diagonal y, debajo, el bastidor hasta la fila de abajo del todo
-    local d, fill = strip('diag-Sheet.png', 16), nil
+    local d = strip('diag-Sheet.png', 16)
+    if not flatQ.fill then                           -- (una vez: la revisión, se cargaba del disco cada fotograma)
+        flatQ.fill = love.graphics.newImage('assets/images/mechanisms/conveyor/fill.png')
+        flatQ.fill:setFilter('nearest', 'nearest')
+    end
+    local fill = flatQ.fill
     local lowRow = sh.tiles[1][2]
     local ux = sh.ux
     for _, t in ipairs(sh.tiles) do
@@ -237,8 +258,6 @@ function Conv:render(camX, camY)
         local cx = x + T / 2
         d:draw(f + 1, cx, y + T / 2, 0, S * ux, S)
         for r = t[2] + 1, lowRow do
-            fill = fill or love.graphics.newImage('assets/images/mechanisms/conveyor/fill.png')
-            fill:setFilter('nearest', 'nearest')
             love.graphics.draw(fill, x, math.floor((r - 1) * T - camY), 0, S, S)
         end
     end

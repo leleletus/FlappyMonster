@@ -3577,6 +3577,53 @@ function cases.cinta_escalera()
         tostring(upOk), pa.x, pa.y, tostring(downOk), p2.x, p2.y, tostring(boxOk), box.x, box.y))
 end
 
+-- La revisión: subirse a la escalera desde abajo andando a toda velocidad, desde cualquier sitio (antes, según dónde
+-- caía el pie en el paso de entrar, la mitad de las veces la atravesaba); por el lado alto, la pared la para
+function cases.cinta_subirse()
+    local fails, tried = {}, 0
+    for i = 0, 9 do
+        local level, es = escalera(1)
+        local pa = playerAt(level, 2, 11)
+        pa.x = 1.6 * T + i * 3.3
+        clear(); stub.state.right = true; sim(level, { pa }, es, 0.9); clear()
+        sim(level, { pa }, es, 4)
+        tried = tried + 1
+        if not (pa.onGround and pa.y < 7 * T and pa.x > 8 * T) then fails[#fails + 1] = ('%.0f→(%.0f,%.0f)'):format(1.6 * T + i * 3.3, pa.x, pa.y) end
+    end
+    -- por el suelo hacia el lado alto (sin rellano: la cara de la escalera)
+    local lw, ew = room(20, 12, {}, { { type = 'conveyor', col = 5, row = 11, props = { kind = 'diag', dir = 1, corner = { col = 8, row = 8 } } } })
+    sim(lw, {}, ew, 0.1)
+    local pw = playerAt(lw, 12, 11)
+    clear(); stub.state.left = true; sim(lw, { pw }, ew, 1.5); clear()
+    local wall = pw.x - pw.w / 2 >= 8 * T - 1
+    check('cinta_subirse', #fails == 0 and wall,
+        ('se sube desde %d sitios: fallan %d %s · por el lado alto la pared lo para=%s (x %.0f)'):format(tried, #fails, table.concat(fails, ' '), tostring(wall), pw.x))
+end
+
+-- La revisión: empujado por la cinta contra una pared, andando hacia el otro lado se va (antes se quedaba pegado)
+function cases.cinta_despegarse()
+    local put = {}
+    for r = 5, 8 do put[#put + 1] = { 11, r, 'solid' } end
+    local level, es = cintaRoom(nil, put)
+    local pa = playerAt(level, 10, 8)
+    clear(); sim(level, { pa }, es, 0.6)
+    local x0 = pa.x
+    stub.state.left = true; sim(level, { pa }, es, 1); clear()
+    check('cinta_despegarse', x0 - pa.x > 0.5 * T, ('contra la pared en %.0f; andando a la izquierda 1 s: %.0f px (> 32)'):format(x0, x0 - pa.x))
+end
+
+-- La revisión: la caja de red de una cinta larga cubre todas sus piezas (el servidor la manda a quien está cerca de
+-- cualquier punto de ella)
+function cases.cinta_red()
+    local level, es = room(40, 10, {}, { { type = 'conveyor', col = 2, row = 9, props = { corner = { col = 36, row = 9 } } } })
+    local c = es[1]
+    local ok = c.netBounds ~= nil
+    local x0, y0, x1, y1
+    if ok then x0, y0, x1, y1 = c:netBounds() end
+    check('cinta_red', ok and x0 <= T and x1 >= 36 * T and y0 <= 8 * T and y1 >= 9 * T,
+        ('netBounds=%s (%s, %s, %s, %s)'):format(tostring(ok), tostring(x0), tostring(y0), tostring(x1), tostring(y1)))
+end
+
 -- ── BOTÓN TEMPORIZADOR (2026-12-07, docs/design/new-objects-2026-12.md § 3) ────────────────────────────────────
 local TimerSwitch = require 'src/world/systems/TimerSwitch'
 -- Lo que hacen AdventureState y el servidor en cada paso: la cuenta atrás y coger estrellas
@@ -6205,7 +6252,7 @@ function love.load()
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto',
                          'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'tapa_base', 'manzana', 'meta',
                          'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'lava', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
-                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
+                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'cinta_subirse', 'cinta_despegarse', 'cinta_red', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
                          'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_come', 'planta_bomba',
                          'accesibilidad' }) do   -- (accesibilidad al final: usa el azar y puffer_concave depende del que dejan los de antes)
         if not os.getenv('ONLY') or (',' .. os.getenv('ONLY') .. ','):find(',' .. n .. ',', 1, true) then cases[n]() end

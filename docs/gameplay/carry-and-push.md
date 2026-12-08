@@ -88,15 +88,21 @@ The user's belts (2026-12-08; [design](../design/new-objects-2026-12.md)). File
 `src/world/entities/types/mechanisms/conveyor.lua`. One object placed at one end, the other end dragged (`corner`):
 - **Flat** (`kind = 'flat'`): one solid BODY PART the belt's length × 1 tile. `dir` 1 = right, -1 = left.
 - **Diagonal** (`kind = 'diag'`), 45°, an **escalator** (the game has no slopes; the user): ONE body part that is a
-  **ramp** — `topAt(x)` gives its top surface at x, `oneway`, solid below the line inside its box (the area under the
-  stairs is solid and drawn as a frame). `dir` 1 = up, -1 = down. Only the belt has ramps: `PlayerCollision` rests the
-  player on the HIGHEST point of the line under its feet (like standing on a step; riding tolerance 16 px),
-  `Level:bodyAt` makes it solid only below the line (entities' probes land on it), `StepUp` and `Carry` ignore it.
-  (The first version — a staircase of 16 px blocks — wedged the 39 px wide player between two steps going down.)
+  **ramp** — `topAt(x)` gives its top surface at x, `oneway` (you land on it from above; no side or bottom face) —
+  plus a thin solid WALL part (4 px) on its high end, from its top to its base, so its tall side blocks. The frame drawn
+  under the stairs is NOT solid from below: place escalators on the ground. `dir` 1 = up, -1 = down. Only the belt has
+  ramps: `PlayerCollision` rests the player on the HIGHEST point of the line under its feet (like standing on a step;
+  riding tolerance 16 px) and decides "came from above" with the line where the player WAS (the review: with the new
+  position, walking on at full speed went through it half the time), `Level:bodyAt` makes it solid only below the line
+  (entities' probes land on it), `StepUp` and `Carry` ignore it. (The first version — a staircase of 16 px blocks —
+  wedged the 39 px wide player between two steps going down; the ramp is physically a smooth 45° slope, drawn as steps.)
 - **Carrying:** every part has `surfaceVx` (px/s). Players: `PlayerAdventure._update` adds `standBody.surfaceVx × dt`
   to the ride offset (single player, server and the online prediction alike; 0 corrections in `online_helmet`).
   Entities (not bosses: `Entity:canRideBelt`; nothing carried, flying or the belt itself): the belt moves those whose
-  feet rest on a part (`Conv:carry`, on the ramp along the line). A box carried into a wall stops at it.
+  feet rest on a part (`Conv:carry`, on the ramp along the line). A box carried into a wall stops at it; a player
+  pushed against a wall walks away from it (PlayerCollision only cancels the speed that points INTO a face).
+- **Network:** `netBounds()` = the box of all its parts (the server sends it to whoever is near any part, and the
+  client's return-to-rest check uses it: a long belt used to be measured from its first tile only).
 - **Reversal:** `activatable` (prop `id`, the editor's Connect tool): reversed while `level:signal(id)` differs from
   the level's start. Travels in its netPack (`flip`).
 - Speed `speed` (default 128 px/s = 2 tiles/s, walking is 240: you can walk against it). Look: plates moving with the
