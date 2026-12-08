@@ -10,7 +10,7 @@ most useful first. Order agreed with the user: **helmet → bubble columns → t
 | 2 | Bubble columns (up / down) | **built 0.5.250**, not played ([water-and-floods](../gameplay/water-and-floods.md#bubble-columns-2026-12-07)) |
 | 3 | Timer button | **built 0.5.251**, not played ([tiles-and-blocks](../gameplay/tiles-and-blocks.md#hitting-blocks-breakable-onoff-activators-and-onoff-blocks)) |
 | 4 | Gravity zones (low / high) | **built 0.5.252**, not played ([gravity](../gameplay/gravity.md)) |
-| 5 | Blast block (POW-like, original name and look) | idea |
+| 5 | Blast block → **Thunder Crate** | designed 2026-12-08, being built |
 | 6 | Conveyor belts (horizontal + diagonal) | idea |
 
 ## 1. Helmet (the user's words)
@@ -131,6 +131,26 @@ fallback = pitch + a baked echo / ambience asset.
 **Carryable**; **slammed hard against something or ground-pounded**, it **explodes wildly and kills everything near**,
 using the enemies' **fly-off death** (not the usual one). Needs an **original name and look** (project rule: no
 recreation of another game's objects).
+
+### Approved design (the user, 2026-12-08)
+
+- **Name and look: Bloque Trueno / Thunder Crate** (`thunder_crate`). The user saw previews of the Seismic Drum and the
+  Thunder Crate and picked the crate: a wooden crate with copper bands and a yellow lightning rune; carried, the rune
+  glows and blue sparks jump at its corners; on impact a white flash; the blast is 8 zigzag electric arcs that go out
+  and fade (`tools/art/world/make_thunder_crate.py`; previews in `FlappyMonster_pruebas/bloque_explosivo/`).
+  Rejected: Seismic Drum (preview made), Magma Heart, Burst Crystal, Rumble Cube.
+- **Built as a variant of the small box (approach A, the user):** carried with UP, thrown; it goes off when the small
+  box would break — floor > 650 px/s, wall > 500 px/s, a ground pound on it, spikes, lava — and when THROWN into an
+  enemy or a boss. Falling out of the level: respawns silently. Rejected: on top of the bomb object (fuse, smoke to
+  undo), a data enemy.
+- **Never hurts players** (the user): no damage, no shove, other players online included.
+- **Enemies within ~4 tiles** fly off spinning (the enemies' fly-off death, `dieFling`), in the air too; breakable
+  blocks break and ON/OFF switches flip like a bomb's; other bombs light, other crates chain.
+- **Bosses: one hit** (the user), through `Boss:damage` (its invulnerability and phases apply).
+- **Respawn:** back at its start after `respawn` s (default 8; **0 = never**, so a designer can make it a one-off weapon
+  in a boss arena — Claude's proposal, not objected to).
+- Built on two new generic options of `Explosions.blast`: `safe` (players untouched) and `bossHit` (one hit to bosses).
+- Sounds (new, not listened to): a thunder crack; a crackle while carried.
 
 ## 6. Conveyor belts (the user's words)
 
