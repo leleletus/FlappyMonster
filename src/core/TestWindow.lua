@@ -16,6 +16,14 @@ local function hide(flags)
 end
 
 function TW.conf(t)
+    -- (la batería en paralelo — tools/tests/battery.py — da a cada puesto FM_TEST_SLOT: su propia carpeta de guardado,
+    -- y así dos variantes del mismo arnés pueden ir a la vez sin pisarse la partida)
+    local slot = os.getenv('FM_TEST_SLOT')
+    if slot and slot ~= '' and t.identity then t.identity = t.identity .. '_w' .. slot end
+    if os.getenv('FM_TEST_FAST') == '1' then
+        if t.window then t.window.vsync = 0 end
+        love.run = TW.fastRun
+    end
     -- Un ERROR de Lua en una prueba (run.sh pone FM_TEST): se imprime y la prueba SALE (código 1) en vez de quedarse en
     -- la pantalla de error hasta el límite de tiempo (15 min perdidos por arnés roto). run.sh lo detecta por el texto.
     if os.getenv('FM_TEST') then
@@ -43,6 +51,47 @@ function TW.conf(t)
         if prev then prev(tbl, k, v) else rawset(tbl, k, v) end
     end
     setmetatable(love, mt)
+end
+
+-- MODO RÁPIDO (FM_TEST_FAST=1: tools/tests/battery.py se lo pone a los arneses de tools/tests/fast.txt): el juego
+-- avanza a pasos FIJOS de 1/60 s tan deprisa como pueda la máquina (sin vsync), y el reloj (getTime, getDelta, getFPS)
+-- es el del juego, no el de la pared: para el arnés y el juego todo pasa como a 60 fotogramas por segundo exactos,
+-- solo que en menos tiempo de verdad. NUNCA en los online (el servidor va a su ritmo de verdad) ni en los que miden
+-- tiempos. Mismo bucle que el love.run de LÖVE 11, con dt fijo.
+local DT = 1 / 60
+function TW.fastRun()
+    local frames = 0
+    local timer = love.timer
+    if timer then
+        local t0 = timer.getTime()
+        timer.getTime = function() return t0 + frames * DT end
+        timer.getDelta = function() return DT end
+        timer.getFPS = function() return 60 end
+        timer.getAverageDelta = function() return DT end
+    end
+    if love.load then love.load(love.arg.parseGameArguments(arg), arg) end
+    if timer then timer.step() end
+    return function()
+        if love.event then
+            love.event.pump()
+            for name, a, b, c, d, e, f in love.event.poll() do
+                if name == 'quit' then
+                    if not love.quit or not love.quit() then return a or 0 end
+                end
+                love.handlers[name](a, b, c, d, e, f)
+            end
+        end
+        if timer then timer.step() end
+        frames = frames + 1
+        if love.update then love.update(DT) end
+        if love.graphics and love.graphics.isActive() then
+            if love.window and love.window.getVSync and love.window.getVSync() ~= 0 then love.window.setVSync(0) end
+            love.graphics.origin()
+            love.graphics.clear(love.graphics.getBackgroundColor())
+            if love.draw then love.draw() end
+            love.graphics.present()
+        end
+    end
 end
 
 return TW

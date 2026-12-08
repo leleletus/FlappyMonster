@@ -112,7 +112,8 @@ function love.update(dt)
             local diff = {}
             for i = 1, n do
                 local info = fp:info(i)
-                if not same(info, LevelCatalog.load(info.path, info.file)) then diff[#diff + 1] = info.file end
+                -- (zz_tmp_*: copias de arenas de OTRAS pruebas de la batería en paralelo — run.sh —: van y vienen mientras tanto)
+                if not info.file:match('^zz_tmp_') and not same(info, LevelCatalog.load(info.path, info.file)) then diff[#diff + 1] = info.file end
             end
             check('hilo', #diff == 0 and love.filesystem.getInfo('freeplay_cards.dat') ~= nil,
                 ('fichas del hilo distintas: %s; guardadas en disco: %s'):format(#diff > 0 and table.concat(diff, ' ') or 'ninguna',

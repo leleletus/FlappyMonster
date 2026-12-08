@@ -62,7 +62,7 @@ CAM_LERP       = 6           -- suavidad de seguimiento
 
 -- ── Multijugador Online ───────────────────────────────────────────────────────
 SERVER_HOST = os.getenv("FM_SERVER") or "djvemo.net.pe"  -- servidor (online y actualizaciones); FM_SERVER=localhost para pruebas
-SERVER_PORT = 22122          -- puerto del servidor
+SERVER_PORT = tonumber(os.getenv("FM_PORT")) or 22122   -- puerto del servidor (FM_PORT: las pruebas en paralelo, cada una con el suyo)
 
 -- ── Catálogo de tiles y materiales ────────────────────────────────────────────
 -- Registra los tipos de tile (y sus constantes TILE_*). La física del agua y de

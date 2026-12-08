@@ -2,7 +2,9 @@
 
 Todo se lanza con **un solo comando**, desde la raíz del repo:
 
-    tools/tests/run.sh all                          # la batería (en paralelo, sin ventanas a la vista)
+    tools/tests/run.sh all                          # la batería (tools/tests/battery.txt, en paralelo, con barra)
+    tools/tests/run.sh batch "mechanics" "flyers SEED=3"   # solo esas, repartidas igual y con barra
+    tools/tests/run.sh watch                        # la barra de progreso de la batería en marcha
     tools/tests/run.sh <arnés> [VAR=valor ...] [-- args]
 
 `run.sh` se encarga de todo lo que antes había que hacer a mano: arranca un
@@ -17,10 +19,29 @@ fallos (errores de Lua en el arnés o en el servidor incluidos).
 la CPU — llvmpipe — y la ponía a 100 °C; `FM_TEST_XVFB=1` = xvfb como antes, con `LP_NUM_THREADS=2` hilos por arnés),
 sin gamescope con `xvfb-run` (pantalla virtual), en macOS (y Linux sin xvfb) se abren FUERA DE LA PANTALLA (`src/core/TestWindow.lua`, que cada
 `conf.lua` llama al final) y en macOS además sin robar el foco ni salir en el Dock (`SDL_MAC_BACKGROUND_APP`); dibujan
-y capturan igual. `FM_TEST_SHOW=1` para verlas. La batería `all` va EN PARALELO (`FM_JOBS`, por defecto la cuarta parte de
-los núcleos; `FM_JOBS=1` = uno detrás de otro): cada arnés con sus variantes seguidas (comparten carpeta de guardado),
-los online en un solo grupo seguido (un servidor, un puerto) y los que miden tiempos (`perf`, `gloomy_rules`) al
-final, solos. Cada línea `════` dice lo que tardó; los registros completos quedan en la carpeta que dice al final.
+y capturan igual. `FM_TEST_SHOW=1` para verlas.
+
+**La batería** (`all` y `batch`: `tools/tests/battery.py`; la lista, `tools/tests/battery.txt`) — 2026-12-07: de 12 min a
+~4 (el usuario: «no tengo ni idea de qué está pasando» y «mucho más rápido»):
+- **Puestos** (`FM_JOBS` a la vez; macOS la mitad de los núcleos, Linux la cuarta parte): cada uno con `FM_TEST_SLOT` →
+  su puerto (`FM_PORT` = 22200 + puesto), su carpeta de guardado (`<identidad>_w<puesto>`, `src/core/TestWindow.lua`),
+  su carpeta de actualizaciones publicadas (`FM_PUBLISH_DIR`) y su registro del servidor (`/tmp/fm_test_server_w<n>.log`).
+  Así los ONLINE van a la vez (antes, ~11 min seguidos en un solo puerto). Las variantes de un mismo arnés que no es
+  online no van a la vez (pueden tocar los mismos archivos). Con 7 a la vez `online_boss gummy_trozos` ya no vence al
+  jefe a tiempo: el número por defecto está medido.
+- **Las más largas primero**, con los tiempos de la vez anterior (`~/.cache/flappymonster/test_times.json`).
+- **Modo rápido** (`FM_TEST_FAST=1`, `TestWindow.fastRun`): pasos fijos de 1/60 s sin vsync y el reloj del juego en
+  `getTime`/`getDelta`; el arnés ve 60 fps exactos, pero en menos tiempo de verdad (story_flow 242 s → 63 s). Todos menos
+  los online, `update_boot`, los `solo:` y los de `tools/tests/realtime.txt` (p. ej. `sounds`: suena audio de verdad).
+  `FM_TEST_FAST=0` lo apaga.
+- `solo: ` en battery.txt (los que miden tiempos: `perf`, `gloomy_rules`): al final, sin nada más a la vez.
+- **Progreso**: una línea por prueba acabada (`[n/N %] OK/FALLA prueba (s) · queda ~`) y un archivo de estado
+  (`$TMPDIR/fm_tests_status.json`) que pinta `run.sh watch`: barra, n/N, %, lo que queda, cada puesto con su prueba,
+  su tiempo frente al esperado y su última línea, las que fallan y las últimas acabadas. Si la batería no corre en una
+  terminal (la lanza Claude), abre sola una ventana con esa barra (macOS: Terminal; Linux: la terminal que haya);
+  `FM_WATCH=0` = sin ventana. Al final, el registro de cada fallo, las más largas y `TODO OK` / `HAY FALLOS`.
+- Las copias `zz_tmp_*` de arenas de unas pruebas aparecen y desaparecen mientras corren las otras: un arnés que
+  recorre todos los niveles las tiene que saltar (`free_play hilo`).
 
 Cada arnés es una app de LÖVE con enlaces relativos a `assets src libs
 settings.lua input.lua` del repo. `tools/` no entra en el `.love` ni en las
@@ -117,7 +138,7 @@ tools/levelgen/build.py --all [--show nombre]`) se comprueban con `level_solve`.
 - Un arnés nuevo = carpeta en `tools/tests/` (enlaces + `conf.lua` que termina con
   `require('src/core/TestWindow').conf(t)` +
   `main.lua` con cabecera que diga qué comprueba y cómo se lanza) + una fila
-  en esta tabla (+ en la batería `all` de `run.sh` si es rápido). Que imprima
+  en esta tabla (+ una línea en `tools/tests/battery.txt`; si necesita el reloj de verdad, en `realtime.txt`). Que imprima
   `TODO OK` / `FALLA` y salga con `love.event.quit(0|1)`.
 - Arneses online: el bot entra en la sala cuando ha iniciado sesión
   (`login_success`), no antes; registrar `online_results` / `online_room`

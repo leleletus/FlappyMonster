@@ -48,7 +48,7 @@ function love.update(dt)
         end
         if t < (nextTry or 0) then return end
         nextTry = t + 1
-        u, tries = Updater.new('localhost', 22122), tries + 1
+        u, tries = Updater.new('localhost', (tonumber(os.getenv('FM_PORT')) or 22122)), tries + 1
         return
     end
     local s = u:update(dt)

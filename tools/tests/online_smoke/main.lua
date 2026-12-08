@@ -81,7 +81,7 @@ function love.load()
             NC:send('set_mode', { mode = os.getenv('MODE') or 'race', level = LEVEL, difficulty = os.getenv('DIFF') })
             bot.roomId = d.id end        -- (el bot entra cuando haya iniciado sesión)
     end)
-    NC:connect('localhost', 22122, 'Prueba')     -- (nunca el servidor real)
+    NC:connect('localhost', (tonumber(os.getenv('FM_PORT')) or 22122), 'Prueba')     -- (nunca el servidor real)
     if os.getenv('DROPSTART') then                 -- (el aviso round_start no llega al estado: se pierde por el camino)
         local fire = NC._fire
         NC._fire = function(self, ev, data) if ev == 'round_start' then return end return fire(self, ev, data) end
@@ -104,7 +104,7 @@ function love.load()
             netQ[#netQ + 1] = { at = love.timer.getTime() + lag, fn = function() sendState(self, ev, copy) end }
         end
     end
-    bot.c = sock.newClient('localhost', 22122, P.CHANNELS)
+    bot.c = sock.newClient('localhost', (tonumber(os.getenv('FM_PORT')) or 22122), P.CHANNELS)
     bot.c:setSerialization(bitser.dumps, bitser.loads)
     bot.c:on('game_init', function()
         bot.inGame = true
@@ -116,7 +116,7 @@ function love.load()
     bot.c:on('login_success', function(d) bot.logged = true; bot.id = d.id end)
     bot.c:connect()
     -- un segundo cliente con un nombre NO permitido (disfrazado con números y guiones): el servidor lo rechaza
-    bad = sock.newClient('localhost', 22122, P.CHANNELS)
+    bad = sock.newClient('localhost', (tonumber(os.getenv('FM_PORT')) or 22122), P.CHANNELS)
     bad:setSerialization(bitser.dumps, bitser.loads)
     bad:on('login_error', function(d) BADNAME = d and d.key end)
     bad:on('login_success', function() BADNAME = 'ACEPTADO' end)

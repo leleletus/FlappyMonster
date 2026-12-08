@@ -105,7 +105,8 @@ local function startPublish()
 end
 
 function Updates.init(parentDir, log)
-    root, outDir, logf = parentDir, parentDir .. '/server/published', log
+    -- (FM_PUBLISH_DIR: las pruebas en paralelo publican cada una en su carpeta — tools/tests/battery.py —)
+    root, outDir, logf = parentDir, os.getenv('FM_PUBLISH_DIR') or (parentDir .. '/server/published'), log
     startPublish()
 end
 

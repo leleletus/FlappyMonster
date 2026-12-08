@@ -37,7 +37,7 @@ local round          = Protocol.round
 --  Constantes de red
 -- ─────────────────────────────────────────────────────────────────────────────
 
-local PORT       = 22122
+local PORT       = tonumber(os.getenv("FM_PORT")) or 22122   -- (FM_PORT: las pruebas en paralelo, tools/tests/battery.py)
 local MAX_PEERS  = 64
 local PING_TICK  = 3      -- segundos entre room_update
 local LOG_MAX    = 22

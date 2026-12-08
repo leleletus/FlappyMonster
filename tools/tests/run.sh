@@ -3,7 +3,9 @@
 # Desde la raíz del repo:
 #
 #   tools/tests/run.sh <arnés> [VAR=valor ...] [-- args del arnés]
-#   tools/tests/run.sh all                       # la batería rápida (ver abajo)
+#   tools/tests/run.sh all                       # la batería (tools/tests/battery.txt, en paralelo: battery.py)
+#   tools/tests/run.sh batch "mechanics" "flyers SEED=3"   # solo esas, igual de repartidas y con barra
+#   tools/tests/run.sh watch                     # la barra de progreso de la batería en marcha
 #
 # - Los arneses online (online_smoke, online_boss) arrancan un servidor LOCAL
 #   NUEVO para cada ejecución (uno reutilizado arrastra conexiones viejas),
@@ -56,10 +58,27 @@ screen_runner() {
         runner=(timeout "${TEST_TIMEOUT:-900}" env -u WAYLAND_DISPLAY SDL_VIDEODRIVER=x11 xvfb-run -a -n $((100 + RANDOM % 800)) -s "-screen 0 1920x1080x24" love)
     fi
 }
+# PUESTO de la batería en paralelo (tools/tests/battery.py pone FM_TEST_SLOT): cada puesto con su puerto, su carpeta de
+# guardado (src/core/TestWindow.lua), su carpeta de actualizaciones publicadas y su registro del servidor; así los
+# arneses ONLINE también van a la vez. Sin puesto (a mano), todo como siempre: puerto 22122.
+SLOT=${FM_TEST_SLOT:-}
+if [ -n "$SLOT" ]; then
+    export FM_PORT=${FM_PORT:-$((22200 + SLOT))}
+    export FM_PUBLISH_DIR=${FM_PUBLISH_DIR:-${TMPDIR:-/tmp}/fm_tests_pub_w$SLOT}
+fi
+PORT=${FM_PORT:-22122}
+SRVLOG=/tmp/fm_test_server${SLOT:+_w$SLOT}.log
 # ¿Escucha el servidor local? (ss en Linux; lsof en macOS, donde no hay ss y se esperaban 10 s enteros)
 port_up() {
-    if command -v ss >/dev/null; then ss -lun 2>/dev/null | grep -q ':22122 '
-    else lsof -nP -iUDP:22122 >/dev/null 2>&1; fi
+    if command -v ss >/dev/null; then ss -lun 2>/dev/null | grep -q ":$PORT "
+    else lsof -nP -iUDP:"$PORT" >/dev/null 2>&1; fi
+}
+# Para el servidor que ocupe NUESTRO puerto (solo ese: los de los otros puestos siguen)
+kill_port() {
+    local pids
+    if command -v lsof >/dev/null; then pids=$(lsof -t -nP -iUDP:"$PORT" 2>/dev/null)
+    else pids=$(ss -lunp 2>/dev/null | grep ":$PORT " | grep -o 'pid=[0-9]*' | cut -d= -f2); fi
+    [ -n "$pids" ] && kill ${1:-} $pids 2>/dev/null
 }
 ROOT=$(pwd)
 
@@ -81,7 +100,7 @@ run_one() {
     # "falló" sin culpa). La segunda ESPERA, y lo dice, a que acabe la primera.
     local lockfd
     command -v flock >/dev/null || flock() { :; }    # (macOS no lo trae: sin esta espera)
-    exec {lockfd}>"${TMPDIR:-/tmp}/fm_test_lock.$name"
+    exec {lockfd}>"${TMPDIR:-/tmp}/fm_test_lock.$name${SLOT:+_w$SLOT}"
     if ! flock -n "$lockfd"; then echo "   (ya hay otro $name en marcha: espero a que acabe)"; flock "$lockfd"; fi
     # Arena de prueba fuera de assets/levels → copia temporal
     local i
@@ -89,7 +108,7 @@ run_one() {
         local v=${envs[$i]}
         if [[ ( $v == LEVEL=* || $v == PLAY=* || $v == META=* ) && $v != *=assets/levels/* ]]; then
             local key=${v%%=*} src=${v#*=}
-            tmp="assets/levels/zz_tmp_$(basename "$src")"
+            tmp="assets/levels/zz_tmp_${SLOT:+w${SLOT}_}$(basename "$src")"
             cp "$src" "$tmp" || return 2
             envs[$i]="$key=$tmp"
         fi
@@ -99,16 +118,16 @@ run_one() {
         [ -d server/published ] || had_pub=0
         # (el de la prueba anterior tiene que haber SOLTADO el puerto: si no, el nuevo no arranca y la prueba habla con
         # el viejo, que se está cerrando — con lsof en macOS se veía el puerto "listo" al momento)
-        pkill -f "^love server" 2>/dev/null
+        kill_port
         for _ in $(seq 1 20); do port_up || break; sleep 0.25; done
-        port_up && { pkill -9 -f "^love server" 2>/dev/null; sleep 0.5; }
+        port_up && { kill_port -9; sleep 0.5; }
         export FM_SERVER=localhost      # (los arneses online nunca hablan con el servidor real)
         # (FM_TEST_*: también para el servidor; solo este arnés)
         local srv_env=()
         for i in "${!envs[@]}"; do [[ ${envs[$i]} == FM_TEST_* || ${envs[$i]} == FM_PERF=* ]] && srv_env+=("${envs[$i]}"); done   # (FM_PERF: el rendimiento del servidor, docs/testing/performance.md)
-        env ${srv_env[@]+"${srv_env[@]}"} love server --headless > /tmp/fm_test_server.log 2>&1 &
+        env ${srv_env[@]+"${srv_env[@]}"} love server --headless > "$SRVLOG" 2>&1 &
         server_pid=$!
-        for _ in $(seq 1 40); do port_up && break; sleep 0.25; done
+        for _ in $(seq 1 80); do port_up && break; sleep 0.1; done
     fi
     # (un error de LÖVE deja la pantalla de error abierta: límite de tiempo)
     local runner=(timeout "${TEST_TIMEOUT:-900}" love)
@@ -136,11 +155,11 @@ run_one() {
     rm -f "$out"
     [ "$rc" = 124 ] && echo "!! tiempo agotado (TEST_TIMEOUT=${TEST_TIMEOUT:-900} s)"
     if [ -n "$server_pid" ]; then
-        kill "$server_pid" 2>/dev/null; pkill -f "^love server" 2>/dev/null
-        for _ in $(seq 1 20); do kill -0 "$server_pid" 2>/dev/null || break; sleep 0.25; done
+        kill "$server_pid" 2>/dev/null; kill_port
+        for _ in $(seq 1 40); do kill -0 "$server_pid" 2>/dev/null || break; sleep 0.1; done
         kill -9 "$server_pid" 2>/dev/null
-        if grep -qi "error\|traceback" /tmp/fm_test_server.log; then
-            echo "!! errores en el servidor (/tmp/fm_test_server.log):"; grep -i -A5 "error\|traceback" /tmp/fm_test_server.log | head -20
+        if grep -qi "error\|traceback" "$SRVLOG"; then
+            echo "!! errores en el servidor ($SRVLOG):"; grep -i -A5 "error\|traceback" "$SRVLOG" | head -20
             rc=1
         fi
     fi
@@ -150,93 +169,12 @@ run_one() {
     return $rc
 }
 
-if [ "${1:-}" = all ]; then
-    # Batería. EN PARALELO (FM_JOBS a la vez; por defecto la cuarta parte de los núcleos — antes la mitad: con el dibujo
-    # en la CPU la batería quemaba la máquina, el usuario 2026-11-12 —): cada arnés con sus variantes en un
-    # grupo seguido (comparten carpeta de guardado); los ONLINE (y los que comparten su carpeta) en un solo grupo seguido
-    # (un solo servidor local, un solo puerto); los que miden TIEMPOS (perf, el coste de los lúgubres) al final, solos.
-    # FM_JOBS=1 = como antes, uno detrás de otro.
-    LIST=("project_check" "docs_reference CHECK=1" "enemy_data" "tool_editors" "tool_editors TOOL=enemy" "tool_editors TOOL=enemy KIND=boss" "tool_editors FLOW=runtime" "boss_intro" "startup_intro" "menu_flow" "flappy_flight" "netcopter_rules" "flappy_campaign" "powerup_wheel" "flyers" "flyers SEED=3" "crawler_drop" "crawler_drop SUMMON=1" "mechanics" "snowboss_rules" "giantscorpion_rules" "carnqueen_rules" "tifon_rules" "rhythm_duel" "miniboss1_rules" "megagummy_rules" "metrogolem_rules" "icecrabby_rules" "avalanche_rules" "cablecar_rules" "door_rules" "step_rules" "megagloomy_rules" "giantpuffer_rules" "gianthopper_rules" "giantbeetle_rules" "penguin_rules" "snowball_rules" "groovecrab_rules" "mashup_rules" "mashup_rules GAME=1" "name_filter" "lang_names" "sounds" "boss_sim" "boss_sim LEVEL=assets/levels/ruta_del_espejo.json" "boss_intro SECS=200" "sp_boss SECS=40 RETRY=level" "sp_boss SECS=40 DIFF=xtra" "sp_boss SECS=40 DIFF=xtra PAIR=1" "sp_boss LEVEL=assets/levels/fortaleza_malvada.json SECS=40" "boss_intro LEVEL=assets/levels/ruta_del_espejo.json SECS=40" "subtiles" "touch_layout" "flood_control" "iceberg_rules" "editor_open" "editor_open LINKS=1" "editor_open SAFETY=1" "editor_open PLANE=1 LEVEL=tools/levelgen/arenas/fondo.json" "free_play META=tools/tests/online_menus/meta.json" "story_flow" "collection" "story_film NOSHOTS=1" "difficulty_rules" "bot_nav" "flappy_hud" "hud_layout" "edge_look"
-          "update_boot FM_UPDATE=1"
-          "online_menus META=tools/tests/online_menus/meta.json"
-          "online_update"
-          "online_helmet LEVEL=tools/tests/online_helmet/level.json"
-          "online_smoke LEVEL=assets/levels/jardin_gummies.json MODE=race SECS=16"
-          "online_smoke LEVEL=assets/levels/isla_flotante.json MODE=koth SECS=16"
-          "online_smoke LEVEL=assets/levels/jardin_gummies.json MODE=race SECS=14 LAG=120 LOSS=10"
-          "online_smoke LEVEL=assets/levels/templo_del_eco.json MODE=hunt SECS=14 STALL=4.5"
-          "online_smoke LEVEL=assets/levels/laberinto_submarino.json MODE=race SECS=12 WANTOXY=1"
-          "online_smoke LEVEL=assets/levels/jardin_gummies.json MODE=race SECS=14 DELAYLOAD=4"
-          "online_smoke LEVEL=assets/levels/jardin_gummies.json MODE=race SECS=18 NOLOAD=1"
-          "online_smoke LEVEL=assets/levels/jardin_gummies.json MODE=race SECS=12 QUITLOAD=1"
-          "online_smoke LEVEL=assets/levels/jardin_gummies.json MODE=race SECS=12 LEAVELOAD=1"
-          "online_smoke LEVEL=assets/levels/jardin_gummies.json MODE=race SECS=12 DROPSTART=1"
-          "online_smoke LEVEL=assets/levels/lluvia_pinchos.json MODE=race SECS=14 WATCH=rainspike WANT=armed,falling,stuck"
-          "online_smoke LEVEL=tools/levelgen/arenas/bombas.json MODE=race SECS=12 WATCH=bomb WANT=lit,exploding"
-          "online_smoke LEVEL=tools/levelgen/arenas/hielo.json MODE=race SECS=10 WANTTILES=thin_ice_1,thin_ice_2,thin_ice_3,empty"
-          "online_smoke LEVEL=tools/tests/avalanche_rules/montana.json MODE=race SECS=12 WATCH=avalanche WANT=warn,pour,drain"
-          "online_smoke LEVEL=tools/tests/online_smoke/planta.json MODE=race SECS=12 WATCH=carnivoreplant WANT=hold WANTGULP=1"
-          "online_smoke LEVEL=tools/tests/iceberg_rules/costa.json MODE=race SECS=14 WATCH=iceberg WANT=warn,sunk WANTICE=1"
-          "online_smoke LEVEL=tools/tests/online_smoke/pinguino.json MODE=race SECS=12 WATCH=penguin WANT=walk,slide"
-          "online_smoke LEVEL=tools/tests/online_smoke/puerta.json MODE=race SECS=14 WATCH=door WANT=unlock,opening,open"
-          "online_smoke LEVEL=tools/tests/online_smoke/bola_de_nieve.json MODE=hunt SECS=14 WATCH=snowball WANT=windup,charge WANTSHOVE=1"
-          "online_smoke LEVEL=assets/levels/jardin_gummies.json MODE=race SECS=12 PERF=1"
-          "online_boss LEVEL=tools/levelgen/arenas/jefe_cangrejo.json NOSHOTS=1"
-          "online_boss LEVEL=tools/tests/online_boss/fortaleza_flood.json NOSHOTS=1 SECS=40"
-          "online_boss LEVEL=tools/tests/online_boss/espejo.json NOSHOTS=1 SECS=30"
-          "online_boss LEVEL=tools/tests/online_boss/gummy_trozos.json NOSHOTS=1 SECS=100 HIT=1 WANTPARTS=3 FM_TEST_LIVES=99 FM_TEST_BOSSDMG=0.5"
-          "online_boss LEVEL=assets/levels/mashup_cangrejos.json NOSHOTS=1 SECS=115 MASHUP=full FM_TEST_LIVES=99 FM_TEST_BOSSDMG=0.5")
-    ALONE=("gloomy_rules" "perf N=240 PROFILE=0")
-    JOBS=${FM_JOBS:-$(( $( (sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 2) ) / 4 ))}
-    [ "$JOBS" -ge 1 ] 2>/dev/null || JOBS=1
-    LOGS=$(mktemp -d "${TMPDIR:-/tmp}/fm_tests.XXXXXX")
-    T0=$(date +%s)
-    # grupos: nombre del arnés (online_* y update_boot → "online")
-    GROUPS_=()
-    for t in "${LIST[@]}"; do
-        n=${t%% *}
-        case "$n" in online_*|update_boot) n=online ;; esac
-        found=0
-        for g in "${GROUPS_[@]:-}"; do [ "$g" = "$n" ] && found=1; done
-        [ $found = 0 ] && GROUPS_+=("$n")
-    done
-    # el grupo online (el más largo) primero
-    run_group() {
-        local g=$1 k=0 t n r t1
-        for t in "${LIST[@]}"; do
-            n=${t%% *}
-            case "$n" in online_*|update_boot) n=online ;; esac
-            [ "$n" = "$g" ] || continue
-            k=$((k + 1)); t1=$(date +%s)
-            # shellcheck disable=SC2086
-            run_one $t > "$LOGS/$g.$k.full" 2>&1; r=$?
-            { echo "════ $t   ($(( $(date +%s) - t1 )) s)"; tail -8 "$LOGS/$g.$k.full"
-              [ $r = 0 ] || echo "!! FALLA: $t"; } > "$LOGS/$g.$k.out"
-            [ $r = 0 ] || touch "$LOGS/FAIL"
-        done
-        touch "$LOGS/$g.done"
-    }
-    ORDER=(online)
-    for g in "${GROUPS_[@]}"; do [ "$g" = online ] || ORDER+=("$g"); done
-    for g in "${ORDER[@]}"; do
-        while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do sleep 0.3; done
-        run_group "$g" &
-    done
-    wait
-    for g in "${ORDER[@]}"; do cat "$LOGS/$g".*.out 2>/dev/null; done
-    # los que miden tiempos: solos, al final
-    k=0
-    for t in "${ALONE[@]}"; do
-        k=$((k + 1)); t1=$(date +%s)
-        # shellcheck disable=SC2086
-        run_one $t > "$LOGS/alone.$k.full" 2>&1; r=$?
-        echo "════ $t   ($(( $(date +%s) - t1 )) s, solo)"; tail -8 "$LOGS/alone.$k.full"
-        [ $r = 0 ] || { touch "$LOGS/FAIL"; echo "!! FALLA: $t"; }
-    done
-    echo "════ $(( $(date +%s) - T0 )) s en total, $JOBS a la vez (registros completos: $LOGS)"
-    if [ -e "$LOGS/FAIL" ]; then echo "════ HAY FALLOS"; exit 1; fi
-    echo "════ TODO OK"
-    exit 0
-fi
+# Batería, lotes y la barra de progreso: tools/tests/battery.py (lista en tools/tests/battery.txt). En paralelo, las más
+# largas primero, cada puesto con su puerto y sus carpetas (FM_TEST_SLOT, arriba); FM_JOBS a la vez.
+case "${1:-}" in
+    all)   exec python3 tools/tests/battery.py ;;
+    batch) shift; exec python3 tools/tests/battery.py --batch "$@" ;;
+    watch) exec python3 tools/tests/battery.py --watch ;;
+esac
 [ $# -ge 1 ] || { sed -n '2,20p' "$0"; exit 2; }
 run_one "$@"

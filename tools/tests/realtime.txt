@@ -1,0 +1,5 @@
+# tools/tests/realtime.txt — arneses que la batería (tools/tests/battery.py) corre a TIEMPO REAL, sin el modo rápido
+# (FM_TEST_FAST, src/core/TestWindow.lua: pasos fijos de 1/60 s sin vsync y el reloj del juego). Los online_*,
+# update_boot y los `solo:` de battery.txt van siempre a tiempo real; aquí, los demás que lo necesitan (miden tiempos
+# de verdad, o su resultado depende del reloj de la pared). Un arnés por línea.
+sounds

@@ -5,6 +5,8 @@
 
 ```
 tools/tests/run.sh all                              # the battery (parallel, no visible windows), exit 0 / 1, ends with "TODO OK"
+tools/tests/run.sh batch "mechanics" "flyers SEED=3"  # just those, scheduled the same way, with progress
+tools/tests/run.sh watch                            # live progress bar of the running battery
 tools/tests/run.sh <harness> [VAR=val ...] [-- args]
 ```
 
@@ -35,12 +37,27 @@ tracebacks) in the harness or the server log.
 and the battery took 20+ min):** Linux with `gamescope` → every harness on a headless gamescope display drawing with the GPU (2026-11-12: under xvfb Mesa draws on the CPU with `llvmpipe`, all cores per harness, and the battery ran the CPU at 100 °C; `FM_TEST_XVFB=1` forces xvfb, with `LP_NUM_THREADS=2`); Linux with `xvfb-run` only → every harness on a virtual display; macOS (and Linux without
 xvfb) → windows open OFF-SCREEN and borderless (`src/core/TestWindow.lua`, called at the end of every harness
 `conf.lua`; it also wraps later `setMode` calls); drawing and screenshots are unchanged (verified on macOS). On macOS
-`SDL_MAC_BACKGROUND_APP=1` stops them stealing focus and showing in the Dock. `FM_TEST_SHOW=1` shows them. `all`
-runs groups in parallel (`FM_JOBS`, default a quarter of the cores): a harness and its variants in one sequential group (they
-share a save folder), every online harness (+ `update_boot`, same save folder) in one sequential group (one local
-server and port), and the timing-sensitive ones (`perf`, `gloomy_rules`) alone at the end. The online wait for the
-port uses `ss` on Linux and `lsof` on macOS (before, macOS always waited the full 10 s). Each `════` line prints how
-long it took. The list of harnesses is `tools/tests/README.md` (not repeated here).
+`SDL_MAC_BACKGROUND_APP=1` stops them stealing focus and showing in the Dock. `FM_TEST_SHOW=1` shows them.
+
+**The battery runner** (`tools/tests/battery.py`, list in `tools/tests/battery.txt`; 2026-12-07, the user: "I have no
+idea what is going on" + "make it much faster": 706 s → ~230 s on the Mac, same coverage):
+- **Slots** (`FM_JOBS` at once; macOS half the cores, Linux a quarter): each gets `FM_TEST_SLOT` → its own port
+  (`FM_PORT`, read by `settings.lua` and `server/main.lua`), save folder (identity suffix `_w<slot>`, `TestWindow.conf`;
+  the server's in `server/conf.lua`), update-publish folder (`FM_PUBLISH_DIR`, `server/updates.lua`) and server log. So
+  ONLINE harnesses run in parallel (before: one port, ~11 min in a row). Variants of the same non-online harness never
+  overlap (they may touch the same repo files). 7 slots made `online_boss gummy_trozos` miss its deadline: the default
+  is measured.
+- **Longest first**, from the previous run's times (`~/.cache/flappymonster/test_times.json`).
+- **Fast mode** (`FM_TEST_FAST=1`, `TestWindow.fastRun`): fixed 1/60 s steps without vsync and the game clock behind
+  `love.timer.getTime/getDelta/getFPS` — the harness sees exactly 60 fps, in less wall time (story_flow 242 → 63 s).
+  Everything except online, `update_boot`, `solo:` and `tools/tests/realtime.txt` (e.g. `sounds`, real audio).
+- **Progress**: one line per finished test, plus a status file (`$TMPDIR/fm_tests_status.json`) drawn by `run.sh watch`
+  (bar, n/N, %, ETA, each slot's test with elapsed vs expected and its last output line, failures). When not run from a
+  terminal (Claude), it opens that view in a terminal window by itself; `FM_WATCH=0` = no window.
+- Arena copies `zz_tmp_*` of other tests come and go meanwhile: a harness that walks every level must skip them.
+- Found with the clean per-slot save folders (2026-12-07): `online_menus records` had passed only thanks to a record
+  left in the real `server` save folder on 2026-11-03; the race in that test has not finished since. Open.
+The list of harnesses is `tools/tests/README.md` (not repeated here).
 While working through a long list of fixes, run the targeted harnesses per change and the full battery once per large
 group, right before releasing it (the user's preference, 2026-10-20). `tools/` is not shipped (.love / updates).
 

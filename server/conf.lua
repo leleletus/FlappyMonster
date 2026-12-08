@@ -1,4 +1,6 @@
 function love.conf(t)
+    -- (pruebas en paralelo — tools/tests/battery.py —: cada servidor con su carpeta de guardado)
+    if os.getenv("FM_TEST_SLOT") then t.identity = "fm_test_server_w" .. os.getenv("FM_TEST_SLOT") end
     -- Detectar si se pide modo headless (solo consola, sin ventana).
     -- Uso:  love --console server --headless
     -- Sin --headless se abre la ventana gráfica de monitoreo.
