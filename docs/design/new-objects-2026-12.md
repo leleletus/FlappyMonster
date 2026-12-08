@@ -11,7 +11,7 @@ most useful first. Order agreed with the user: **helmet → bubble columns → t
 | 3 | Timer button | **built 0.5.251**, not played ([tiles-and-blocks](../gameplay/tiles-and-blocks.md#hitting-blocks-breakable-onoff-activators-and-onoff-blocks)) |
 | 4 | Gravity zones (low / high) | **built 0.5.252**, not played ([gravity](../gameplay/gravity.md)) |
 | 5 | Blast block → **Thunder Crate** | **built 0.5.253**, not played ([carry-and-push](../gameplay/carry-and-push.md#the-thunder-crate-thunder_crate-05253)) |
-| 6 | Conveyor belts (horizontal + diagonal) | idea |
+| 6 | Conveyor belts (horizontal + diagonal escalator) | designed 2026-12-08, being built |
 
 ## 1. Helmet (the user's words)
 
@@ -156,3 +156,22 @@ recreation of another game's objects).
 
 Mechanical belts that move side to side and **carry any entity**. The sprite shows the **plates turning around the
 gears**. **Horizontal and diagonal** (never vertical). Diagonal depends on how slopes work for the player: to check.
+
+### Approved design (the user, 2026-12-08)
+
+- **The game has no slopes**, so the diagonal belt works like an **escalator** (the user): it carries whatever stands on
+  it up or down in small 16 px steps (the existing low-step rule climbs them), not a smooth ramp. Rejected: a real
+  slope system for the whole game.
+- **One editor object "Cinta transportadora"** (`conveyor`), placed and dragged to its length: **horizontal**, or
+  **diagonal at 45°** (up to the right or up to the left). Props: direction, speed (default 2 tiles/s = 128 px/s, a
+  bit slower than walking: you can walk against it). Solid: you stand on it; what reaches the end drops off.
+- **Carries** players, enemies and objects (boxes, bombs, Thunder Crates, the helmet…); **not bosses** (like the
+  gravity zones; Claude's proposal, not objected to).
+- **ON/OFF switches REVERSE it** (the user), through the editor's usual "Conectar" links (`activatable`, prop `id`).
+- **Approach A (the user):** an object with solid BODY PARTS (like the Scale's pans) — horizontal = one part, diagonal
+  = a staircase of 16 px parts — and a generic "surface speed" on solid bodies: whatever stands on a part moves with
+  it (players through `standBody`, entities through the belt). Rejected: B, tiles with the old material `conveyor`
+  hook (player only, the diagonal would need new mini-step tiles, gears hard to draw across tiles).
+- Look: one continuous belt with gears at both ends and plates turning around them (new art files); the diagonal
+  one drawn as escalator steps (no rotated pixels).
+
