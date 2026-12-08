@@ -252,7 +252,7 @@ function PlayerAdventure:moveAndCollide(level, dx, dy)
     -- arregla el apoyo de abajo)
     if bodies and dx ~= 0 then
         for _, o in ipairs(bodies) do
-            if o.topAt and o.bottomAt and o.alive ~= false and o ~= self then
+            if o.topAt and o.bottomAt and o.alive ~= false and o ~= self and o ~= self.rideBody then   -- (montado en ella, no)
                 local ob = o:getOuterBounds(OB_B)
                 local a, b = math.max(x - hw, ob.x), math.min(x + hw, ob.x + ob.w)
                 if a < b then
@@ -384,7 +384,10 @@ function PlayerAdventure:moveAndCollide(level, dx, dy)
                     -- (apoyado ya en algo MÁS ALTO — una casilla, otro cuerpo —: manda lo más alto; si no, montado en
                     -- la cabina que queda unos px por debajo de su estación, lo volvía a bajar a ella al subir el escalón)
                     local higher = groundTop and groundTop < ob.y - 0.5
-                    if not passing and not higher and (dy > 0 or riding) and footWas <= wasTop + 2 + up and y + hh >= ob.y - (riding and (ramp and 16 or 8) or 0) then
+                    if not passing and not higher and (dy > 0 or riding) and (footWas <= wasTop + 2 + up or (ramp and self.vy >= 0 and y + hh <= ob.y + 20))
+                       and y + hh >= ob.y - (riding and (ramp and 16 or 8) or 0) then
+                        -- (en la BANDA, bajando con los pies metidos como mucho lo que sube un escalón también se apoya:
+                        -- la revisión — un saltito subiendo la escalera dejaba los pies bajo la línea y la atravesaba —)
                         self.bodyHit = { o = o, face = 'top', speed = self.vy }
                         y = ob.y - hh; self.vy = 0; self.onGround = true; self.jumpsLeft = 2
                         self.groundDef = nil

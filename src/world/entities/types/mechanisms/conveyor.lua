@@ -171,7 +171,7 @@ end
 function Conv:readSignal(level)
     if level.links and level.links[1] then
         local sig = level:signal(self.props.id or 1)
-        if self.sig0 == nil then self.sig0 = (self.netSig0 ~= nil) and self.netSig0 or sig end
+        if self.sig0 == nil then self.sig0 = sig end
         self.flip = sig ~= self.sig0
     end
     local v = self:surfaceSpeed()
@@ -185,21 +185,37 @@ function Conv:updateCustom(dt, level)
     return true
 end
 
--- En el cliente online, cada fotograma (OnlineAdventureState): el sentido por sus propios bloques (el usuario: al
--- invertirse, la corrección era de ~40 px; ahora la del retraso del evento, no la de la instantánea)
-function Conv:clientStep(level) self:readSignal(level) end
+-- En el cliente online, cada fotograma (OnlineAdventureState): el sentido lo dice el SERVIDOR (netApply / netRest) y el
+-- cliente solo se ADELANTA a los cambios de sus bloques (el evento del Activador llega antes que la instantánea: al
+-- invertirse, la corrección era de ~40 px; el usuario). Solo los cambios: quien vuelve a entrar tiene los bloques del
+-- principio y lo de antes ya se lo dice el servidor (la revisión). Tras adelantarse, CLIENT_HOLD s sin hacer caso a
+-- las instantáneas que aún no lo saben
+local CLIENT_HOLD = 0.5
+function Conv:clientStep(level)
+    if level.links and level.links[1] then
+        local sig = level:signal(self.props.id or 1)
+        if self.cSig == nil then self.cSig = sig end
+        if sig ~= self.cSig then
+            self.cSig, self.flip = sig, not self.flip
+            self.cHoldUntil = love.timer.getTime() + CLIENT_HOLD
+        end
+    end
+    local v = self:surfaceSpeed()
+    for _, p in ipairs(self.parts) do p.surfaceVx = v end
+end
+local function clientHolds(self) return self.cHoldUntil and love.timer.getTime() < self.cHoldUntil end
 
 -- ── Red: el sentido (invertida o no) ────────────────────────────────────────────
 function Conv:netAtRest() return not self.flip end
 function Conv:netRest()
+    if clientHolds(self) then return end
     self.flip = false
     local v = self:surfaceSpeed()
     for _, p in ipairs(self.parts) do p.surfaceVx = v end
 end
-function Conv:netPack() return { self.flip and 1 or 0, self.sig0 and 1 or 0 } end
+function Conv:netPack() return { self.flip and 1 or 0 } end
 function Conv:netApply(a, b)
-    self.flip = (b[1] or 0) == 1
-    if b[2] ~= nil then self.netSig0 = b[2] == 1 end          -- (la señal del principio: para quien entró a medias)
+    if not clientHolds(self) then self.flip = (b[1] or 0) == 1 end
     local v = self:surfaceSpeed()
     for _, p in ipairs(self.parts) do p.surfaceVx = v end
 end

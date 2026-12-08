@@ -3719,6 +3719,84 @@ function cases.cinta_colgado()
     check('cinta_colgado', #hung == 0, ('16 salidas: colgados %d %s'):format(#hung, table.concat(hung, ' ')))
 end
 
+-- La revisión de 0.5.255 (antes de publicar): la banda no se atraviesa nunca
+--   a) subiendo la escalera, un saltito corto no se mete en la banda (antes se hundía y caía por ella)
+--   b) por debajo, la cabeza no se mete en ella (antes ~38 px) y un doble salto no la atraviesa
+--   c) a 20 fotogramas por segundo la cinta lo sube igual (antes la comprobación de lado lo frenaba)
+--   d) un Crabby que anda hacia el pie de una escalera se sube y sigue (antes se daba la vuelta)
+function cases.cinta_banda_firme()
+    -- a) saltito subiendo
+    local la, ea = escalera(1)
+    local pa = playerAt(la, 3, 11)
+    clear(); stub.state.right = true
+    local band = ea[1].parts[1]
+    local worst, n = 0, 0
+    local hw = pa.w / 2
+    sim(la, { pa }, ea, 2.2, function()
+        n = n + 1
+        if n == 50 then stub.state.jump_pressed, stub.state.jump = true, true end
+        if n == 52 then stub.state.jump = false end
+        local ob = pa:getOuterBounds()
+        local feet = ob.y + ob.h
+        if pa.x > band.bx + hw and pa.x < band.bx + band.bw - hw then
+            local top = math.min(band:topAt(pa.x - hw + 2), band:topAt(pa.x + hw - 2))
+            worst = math.max(worst, feet - top)
+        end
+    end)
+    clear()
+    local aOk = worst <= 21 and pa.y < 9 * T
+    -- b) por debajo: la cabeza no entra; doble salto: sigue debajo
+    local lb, eb = room(20, 12, {}, { { type = 'conveyor', col = 5, row = 11, props = { kind = 'diag', dir = 1, corner = { col = 8, row = 8 } } } })
+    sim(lb, {}, eb, 0.1)
+    local pb = playerAt(lb, 12, 11)
+    clear(); stub.state.left = true; sim(lb, { pb }, eb, 1.5)
+    local bb = eb[1].parts[1]
+    local lead = pb.x - pb.w / 2
+    local ob = pb:getOuterBounds()
+    local into = bb:bottomAt(lead) - ob.y
+    stub.state.jump_pressed, stub.state.jump = true, true; sim(lb, { pb }, eb, 0.3)
+    stub.state.jump_pressed = true; sim(lb, { pb }, eb, 1.2); clear()
+    local ob2 = pb:getOuterBounds()
+    local below = ob2.y >= bb:bottomAt(pb.x) - 40          -- (sigue debajo, no encima)
+    local bOk = into <= 4 and below
+    -- c) a 20 fotogramas por segundo, quieto en la escalera: llega arriba
+    local lc, ec = escalera(1)
+    local pc = playerAt(lc, 3, 11)
+    clear(); stub.state.right = true; sim(lc, { pc }, ec, 0.45); clear()
+    for _ = 1, 100 do
+        lc.solidBodies = Entities.solidBodies(ec)
+        pc:update(0.05, lc)
+        lc.liveEntities = ec
+        for _, e in ipairs(ec) do if e.alive then e:update(0.05, lc) end end
+    end
+    local cOk = pc.y < 7 * T and pc.x > 8 * T
+    -- d) un Crabby anda hacia el pie de la escalera y sube
+    local ld, ed = escalera(1, { { type = 'crabby', col = 3, row = 11 } })
+    local crab = ed[2]
+    crab.facing = 1
+    local y0 = crab.y
+    sim(ld, {}, ed, 6)
+    local dOk = crab.y < y0 - 1.5 * T
+    check('cinta_banda_firme', aOk and bOk and cOk and dOk,
+        ('a) saltito subiendo: lo más que se mete %.0f px (≤ 20), arriba=%s · b) por debajo la cabeza entra %.0f px (≤ 4), tras el doble salto sigue debajo=%s · c) a 20 fps llega arriba=%s (%.0f, %.0f) · d) el Crabby sube %.1f casillas (≥ 1,5)'):format(
+        worst, tostring(pa.y < 9 * T), into, tostring(below), tostring(cOk), pc.x, pc.y, (y0 - crab.y) / T))
+end
+
+-- La revisión de 0.5.255: el cliente parte del sentido que le dice el servidor y solo se adelanta a los CAMBIOS de sus
+-- bloques (quien vuelve a entrar con los bloques del principio no la predice al revés)
+function cases.cinta_cliente_base()
+    local level, es = cintaRoom(nil, { { 3, 5, 'switch_on' } })
+    level.links = { { col = 3, row = 5, to = 1 } }
+    local c = es[1]
+    c:netApply({}, { 1 })                     -- (el servidor: invertida)
+    c:clientStep(level)
+    local kept = c.parts[1].surfaceVx < 0
+    level:hitTile(3, 5, 'pound')              -- (llega el cambio del bloque: se adelanta)
+    c:clientStep(level)
+    local back = c.parts[1].surfaceVx > 0
+    check('cinta_cliente_base', kept and back, ('bloques como al principio y el servidor dice invertida: sigue invertida=%s · cambia el bloque: vuelve=%s'):format(tostring(kept), tostring(back)))
+end
+
 -- ── BOTÓN TEMPORIZADOR (2026-12-07, docs/design/new-objects-2026-12.md § 3) ────────────────────────────────────
 local TimerSwitch = require 'src/world/systems/TimerSwitch'
 -- Lo que hacen AdventureState y el servidor en cada paso: la cuenta atrás y coger estrellas
@@ -6392,7 +6470,7 @@ function love.load()
                          'bomba_activa', 'bomba_pisada', 'bomba_radios', 'bomba_mundo', 'bomba_objeto',
                          'hielo_solido', 'hielo_desgaste', 'hielo_nivel', 'hielo_vuelve', 'mirar', 'salto_variable', 'esquina', 'hitstop', 'poses', 'caida_fuerte', 'tramp_atasco', 'empujables', 'bola_esquina', 'saltarin_ruta', 'causa_muerte', 'polvo_correr', 'tutorial', 'hielo_gp', 'hielo_bomba', 'encerrado', 'trepador_canto', 'hielo_resbala', 'filo_propio', 'saltarin', 'saltarin_cueva', 'persecucion', 'persecucion_cuerpo', 'inofensivos', 'tapa_base', 'manzana', 'meta',
                          'cryo_jugador', 'cryo_enemigo', 'cryo_activador', 'cryo_corte', 'lava', 'pocos_fps', 'ahogo_ganado', 'techo_pinchos',
-                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'cinta_subirse', 'cinta_despegarse', 'cinta_red', 'cinta_colgado', 'cinta_banda', 'cinta_editor', 'cinta_jefe_cuerpo', 'cinta_cliente', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
+                         'caja_empuje', 'caja_rota', 'caja_borde', 'cargar', 'casco_poner', 'casco_golpes', 'casco_cabeza', 'burbujas_sube', 'burbujas_baja', 'burbujas_seco', 'boton_timer', 'gravedad_base', 'gravedad_salto', 'gravedad_entidades', 'gravedad_borde', 'gravedad_agua', 'trueno_explosion', 'trueno_golpes', 'trueno_lanzado', 'trueno_cadena', 'trueno_jefe', 'trueno_reaparece', 'cinta_jugador', 'cinta_cosas', 'cinta_invertir', 'cinta_pared', 'cinta_escalera', 'cinta_subirse', 'cinta_despegarse', 'cinta_red', 'cinta_colgado', 'cinta_banda', 'cinta_editor', 'cinta_jefe_cuerpo', 'cinta_cliente', 'cinta_banda_firme', 'cinta_cliente_base', 'bomba_reaparece', 'islas', 'islas_arte', 'viento', 'cuerpo_mueve', 'cajas_golpes', 'balanza', 'soplon', 'semilla', 'ventisca', 'geiser', 'balanza_tope', 'caja_choques', 'cargar_gp', 'gp_radio', 'gp_techo', 'gp_catalogo', 'salida_pared', 'dejar_encima', 'jump_buffer', 'jefe_puntos', 'persecucion_toque', 'secreto_reina', 'secreto_tifon', 'paredes_falsas', 'aire_caja', 'geiser_peso', 'bomba_cajas', 'cajas_fila', 'balanza_impacto', 'balanza_salto', 'balanza_techo', 'escarabajo', 'escarabajo_lanzado', 'escarabajo_ruta', 'escarabajo_manos', 'escarabajo_arrolla',
                          'topo', 'topo_culetazo', 'topo_suelo', 'topo_borde', 'pirana', 'pirana_pisar', 'pirana_rebota', 'pirana_nada', 'planta', 'planta_pisar', 'planta_traga', 'planta_colgada', 'planta_come', 'planta_bomba',
                          'accesibilidad' }) do   -- (accesibilidad al final: usa el azar y puffer_concave depende del que dejan los de antes)
         if not os.getenv('ONLY') or (',' .. os.getenv('ONLY') .. ','):find(',' .. n .. ',', 1, true) then cases[n]() end

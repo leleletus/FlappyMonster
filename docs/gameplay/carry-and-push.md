@@ -93,8 +93,9 @@ The user's belts (2026-12-08; [design](../design/new-objects-2026-12.md)). File
   hit your head on the underside, and walking into it from the side stops you (more than a step deep). `dir` 1 = up,
   -1 = down. Only the belt has bands: `PlayerCollision` rests the player on the HIGHEST point of the top line under
   its feet (like standing on a step; riding tolerance 16 px), decides "came from above" with the line where the player
-  WAS (walking on at full speed went through it half the time), head-bumps on the underside and blocks sideways
-  entry; `Level:bodyAt` makes it solid between its two lines and returns the touching point as the side face (an
+  WAS (walking on at full speed went through it half the time) — or, falling, with the feet up to 20 px inside it (a
+  short hop while climbing left the feet under the line and went through the band) —, head-bumps on the underside
+  and blocks sideways entry (not while riding it: at low frame rates it braked the ride); `Level:bodyAt` makes it solid between its two lines and returns the touching point as the side face (an
   entity stops where it touched); `StepUp` and `Carry` ignore it. Drawn natively at 45° (`diag-Sheet.png` 16×32 per
   tile, same stripes as the flat belt) with a gear at each end (`gear-Sheet.png`). History: a staircase of 16 px
   blocks wedged the 39 px player between two steps; then a solid triangle (the frame was walkable from below); then
@@ -112,9 +113,10 @@ The user's belts (2026-12-08; [design](../design/new-objects-2026-12.md)). File
 - **Network:** `netBounds()` = the box of all its parts (the server sends it to whoever is near any part, and the
   client's return-to-rest check uses it: a long belt used to be measured from its first tile only).
 - **Reversal:** `activatable` (prop `id`, the editor's Connect tool): reversed while `level:signal(id)` differs from
-  the level's start (`readSignal`). Travels in its netPack (`flip`, and the start signal for late joiners); the online
-  client also reads it from its OWN blocks every frame (`clientStep`, called by OnlineAdventureState for any
-  entity that has it): the tile event arrives before the snapshot, so reversing while riding corrects less.
+  the level's start (`readSignal`). Travels in its netPack (`flip`). The online client takes the direction from the
+  SERVER and only anticipates CHANGES of its own blocks (`clientStep`, called by OnlineAdventureState for any entity
+  that has it): a tile event arrives before the snapshot, so reversing while riding corrects less; for 0.5 s after
+  anticipating it ignores snapshots that don't know yet. Only changes: a rejoining player has the start blocks.
 - Speed `speed` (default 128 px/s = 2 tiles/s, walking is 240: you can walk against it). Look: plates moving with the
   speed (reversed when it runs backwards), gears turning at the ends; the escalator band with its steps and the
   frame (`tools/art/world/make_conveyor.py`).
