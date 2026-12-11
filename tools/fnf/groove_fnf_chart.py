@@ -8,8 +8,7 @@
 #   · eventos: la cámara mira a quien canta (FocusCamera); en el dúo, al centro; y el pulso de la cámara crece con la canción
 #   ~/.venvs/fm-music/bin/python tools/fnf/groove_fnf_chart.py            → ~/FlappyMonster_pruebas/fnf_groove/chart/
 #   INSTALL=1 → ~/Descargas/funkin-vslice/mods/flappymonster/data/songs/groove/ (+ el esqueleto del mod: _polymod_meta.json y la semana)
-#   TEST=1    → con personajes y escenario del juego base (bf-pixel contra senpai, school) para probar el chart antes de que existan
-#               los nuestros (las voces siguen siendo las nuestras: van por playerVocals / opponentVocals)
+#   TEST=1    → en el escenario del juego base (school), para probar antes de que exista el nuestro
 import collections, json, os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -92,7 +91,7 @@ def main():
         'version': '2.2.4', 'songName': 'Groove', 'artist': 'FlappyMonster', 'charter': 'FlappyMonster', 'offsets': {},
         'playData': {
             'songVariations': [], 'difficulties': list(DIFFS),
-            'characters': {'player': 'bf-pixel' if TEST else MONSTER, 'girlfriend': '', 'opponent': 'senpai' if TEST else CRAB,
+            'characters': {'player': MONSTER, 'girlfriend': '', 'opponent': CRAB,
                            'playerVocals': [MONSTER], 'opponentVocals': [CRAB]},
             'stage': 'school' if TEST else 'groove-stage', 'noteStyle': 'pixel', 'ratings': RATING, 'album': '',
         },

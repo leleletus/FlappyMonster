@@ -11,7 +11,8 @@
 #   ~/.venvs/fm-music/bin/python tools/fnf/groove_fnf_music.py            → previas en ~/FlappyMonster_pruebas/fnf_groove/
 #   AUDITION=1 → una frase de la voz con cada instrumento candidato (para elegir de oído)
 #   INSTALL=1  → ~/Descargas/funkin-vslice/mods/flappymonster/songs/groove/
-#   Las voces son instrumentos FM de Sonic 1: CRAB="Labyrinth Zone:0" MONSTER="Title Screen:0" para cambiarlos.
+#   Las voces son instrumentos GM (CRAB_GM=65 saxo alto, MONSTER_GM=80 square lead: programas 0-127 para cambiarlos).
+#   VOICES=fm → instrumentos FM de Sonic 1 (CRAB="Labyrinth Zone:0" MONSTER="Title Screen:0"; peor, el usuario)
 #   VOICES=clip → con las escalas de voz de groove_fnf_scales.py (DESCARTADAS por el usuario: desafinadas; se quedan por si acaso)
 # Depende de dos cosas FUERA del repo (no se suben): el emulador de Mega Drive de ~/FlappyMonster_pruebas/mirror_chase_md y
 # los instrumentos de Sonic 1 que lee (~/Escritorio/Sonic/out/furnace/Sonic 1).
@@ -182,6 +183,31 @@ def voices(notes, NB, v_crab=V_CRAB, v_mon=V_MON):
     return out
 
 
+GM_VOICE = {'crab': int(os.environ.get('CRAB_GM', 65)),               # saxo alto: la "llamada" funky del cangrejo
+            'monster': int(os.environ.get('MONSTER_GM', 80))}         # square lead: pequeño y de píxel
+
+
+def voices_gm(notes, NB):
+    """las voces con instrumentos GM (el banco GeneralUser GS de las capas GM del tema), uno por personaje y de familias distintas
+    (el usuario: cualquier instrumento sirve; los de Mega Drive no pegaban). Cada voz, adelantada lo que tarda en atacar"""
+    import montana_nes as MN
+    L = int((NB * BAR + TAIL) * SR)
+    out = {}
+    for who in ('crab', 'monster'):
+        r, cnt = MN.Rec(GM_VOICE[who]), 0
+        for b, st, lane, n, d, vl in notes:
+            if PARTS.get(b) not in (who, 'duo'): continue
+            gate = 0.97 if b in HOOK_BARS else 0.85
+            r.add(tv(b, st), tv(b, st) + max(1, d) * S16 * gate, n + OCT[who], 112 if vl >= 120 else 92)
+            cnt += 1
+        adv = MN.attack_smp(r, 0.5)
+        y = r.render(L + adv)
+        y = np.concatenate([y[adv:], np.zeros(adv)])[:L]
+        pan = -0.25 if who == 'crab' else 0.25                       # (como en FNF: el rival a la izquierda, el jugador a la derecha)
+        out[who] = (np.stack([y * (1 - pan), y * (1 + pan)], 1), cnt)
+    return out
+
+
 SCALES = os.path.expanduser('~/FlappyMonster_pruebas/fnf_groove/escalas')   # (groove_fnf_scales.py)
 
 
@@ -225,8 +251,8 @@ def write_ogg(path, y):
     print('  ' + path)
 
 
-VOICE_DB = 0.0                                                        # cada voz respecto al INSTRUMENTAL entero (RMS mientras suena):
-                                                                      # en FNF la voz va delante (a -2 dB del bajo casi no se oía, el usuario)
+VOICE_DB = -6.0                                                       # cada voz respecto al INSTRUMENTAL entero (RMS mientras suena).
+# (el usuario: a -2 dB del bajo casi no se oían; a 0 dB del instrumental, en el juego "brutalmente fuertes", la inst casi no se notaba)
 TARGET_LUFS, CEIL = -10.0, 0.85                                  # (techo bajo: el OGG sube los picos)
 
 
@@ -276,7 +302,8 @@ def main():
     notes = voice_notes()
     y, chip_bass, NB, starts = inst()
     L = len(y)
-    V = voices_clip(notes, NB) if os.environ.get('VOICES') == 'clip' else voices(notes, NB)
+    VO = os.environ.get('VOICES', 'gm')
+    V = voices_clip(notes, NB) if VO == 'clip' else voices(notes, NB) if VO == 'fm' else voices_gm(notes, NB)
     ref = GN.rms_on(y.mean(1))
     vo = {}
     for who, (s, cnt) in V.items():
@@ -286,7 +313,7 @@ def main():
     # suma, cuya ganancia se aplica igual a las tres (así la suma limitada es exactamente la mezcla limitada)
     full = y + vo['crab'] + vo['monster']
     # (y cualquier combinación que FNF puede sonar: fallando, una voz se calla)
-    lim = lambda y, vo: np.minimum.reduce([limiter(y), limiter(y + vo['crab']), limiter(y + vo['monster']), limiter(y + vo['crab'] + vo['monster'])])
+    lim = lambda y, vo: np.minimum.reduce([limiter(y), limiter(vo['crab']), limiter(vo['monster']), limiter(y + vo['crab']), limiter(y + vo['monster']), limiter(y + vo['crab'] + vo['monster'])])
     for _ in range(3):
         gain = 10 ** ((TARGET_LUFS - F.loudness(full * lim(y, vo))) / 20)
         y, vo = y * gain, {k: v * gain for k, v in vo.items()}
@@ -295,7 +322,7 @@ def main():
     y, vo = y * env, {k: v * env for k, v in vo.items()}
     full = y + vo['crab'] + vo['monster']
     print(f'── groove (mod FNF): {NB} compases + golpe final, {L / SR:.1f} s, mezcla {F.loudness(full):.1f} LUFS, pico {np.abs(full).max():.2f}')
-    vn = ('escala de voz', 'escala de voz') if os.environ.get('VOICES') == 'clip' else (CRAB_NAME, MON_NAME)
+    vn = ('escala de voz',) * 2 if VO == 'clip' else (CRAB_NAME, MON_NAME) if VO == 'fm' else tuple(f'GM {GM_VOICE[w]}' for w in ('crab', 'monster'))
     print(f'  voces: cangrejo {V["crab"][1]} notas ({vn[0]}, +{OCT["crab"]}), monstruo {V["monster"][1]} notas ({vn[1]}, +{OCT["monster"]}); '
           f'línea de voz {len(notes)} notas (gancho en D)')
     on = lambda z: 100 * np.mean(np.abs(z.mean(1)) > 0.01)

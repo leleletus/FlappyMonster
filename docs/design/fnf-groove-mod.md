@@ -61,8 +61,9 @@ song ends). Voices = the 845 notes of the `full` chart with the bass's pitch: cr
 envelope computed over every combination FNF can play (inst alone, + each voice, + both) and applied to the three stems:
 -10.1 LUFS, every file below 0.94 after OGG. `AUDITION=1` renders the A voice with 10 Sonic 1 instruments to choose from.
 
-**Voices are FM instruments** (crab: Labyrinth Zone voice 0, monster: Title Screen voice 0; the first pair, Spring Yard 0 /
-Green Hill 2, is in History). In **D "la pista"** — the new section, with long notes in the instrumental — the voices sing
+**Voices are General MIDI instruments** (GeneralUser GS, the soundfont of the song's GM layers): crab = alto sax (65), monster =
+square lead (80), from different families; at **-6 dB from the instrumental** (RMS while sounding; measured -5.7 / -5.3).
+Mega Drive voices were not a request and sounded off (the user); they stay behind `VOICES=fm`. In **D "la pista"** — the new section, with long notes in the instrumental — the voices sing
 its HOOK with its long notes instead of the 16th-note disco bass (`voice_notes()`; the game's chart already follows the hook
 there, so the arrows stay). Only there: the user does not want every section to end on a long note.
 
@@ -76,6 +77,21 @@ the camera until the stage gives a centre point, `DUO_CAM`), SetCameraBop growin
 Character ids `fm-groovecrab` and `fm-monster` (FNF already has a `monster`); the voice files are `Voices-<id>.ogg`.
 `INSTALL=1` also writes the mod skeleton (`_polymod_meta.json`, a week); `TEST=1` uses bf-pixel vs senpai on the school
 stage, so the chart can be played before our characters exist (installed that way on 2026-12-11).
+
+## Step 3 status: characters and icons (built, not seen in FNF)
+
+`tools/fnf/export/` is a LÖVE program (symlinks to the game, like the capture harnesses) that draws every frame with the
+GAME'S OWN CODE at 6 screen px per art pixel: the crab through `GC:pose()` + `GC:drawBody()` (song clock and sung note
+faked), facing right toward the player (its left / right poses keep pointing to their side of the screen); the monster
+from its `duel_*` frames with RhythmDuel's squash and stretch. Squash is baked into the frames. Animations: `danceLeft` /
+`danceRight` (one beat each, alternating like Spooky Kids), `sing<DIR>` (crab 8 frames = SING_HOLD 0.32 s; monster 9 =
+0.34 s), monster `sing<DIR>miss` (0.45 s), `firstDeath` / `deathLoop` / `deathConfirm` (the game's `dead` frame + DeadEyes).
+`tools/fnf/groove_fnf_chars.py` runs it, trims each frame (frameX/frameY keep one logical size so the feet never move),
+dedupes, packs Sparrow atlases (`images/characters/fm-*.png/.xml`) and writes the V-Slice character JSON (`isPixel`,
+`scale` 1 because the frames are already ×6, `singTime` 3.2 / 3.4 steps). Icons `images/icons/icon-fm-*.png` (64×32, pixel):
+the crab dancing / knocked out at 1×, the monster dancing / missing at 2×, with a 1 px outline (light for the monster,
+which is almost black). The crab is wider than 32 px: its claws are cut by the icon's edge. FNF parses both characters
+(checked in its log). `groove_fnf_chart.py TEST=1` now uses our characters on the base `school` stage until ours exists.
 
 ## Dependencies outside the repo
 
