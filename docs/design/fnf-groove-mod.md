@@ -93,6 +93,23 @@ the crab dancing / knocked out at 1×, the monster dancing / missing at 2×, wit
 which is almost black). The crab is wider than 32 px: its claws are cut by the icon's edge. FNF parses both characters
 (checked in its log). `groove_fnf_chart.py TEST=1` now uses our characters on the base `school` stage until ours exists.
 
+## Step 4 status: the stage (built; parses in FNF, not played)
+
+`tools/fnf/groove_fnf_stage.py`. The arena of `isla_del_groove` (boss zone + 6 tiles each side, 2304×1152 from world
+(2688, -192)) at the game's screen scale. STATIC layers drawn by the game (`tools/fnf/export MODE=stage`, the real level and
+boss in its fight): `sky` (Sky.render, night coast), `backplane`, `tiles` (+ back foliage), `floor` (dance floor, unlit),
+`front` (front foliage, over the characters); plus `ref_0..3.png`, the whole scene as the game draws it on 4 beats, to compare.
+MOVING parts: the stage script `scripts/stages/groove-stage.hxc`, generated from `tools/fnf/groove-stage.hxc.in` with the
+constants of the export, repeats the formulas of `groovecrab_stage.lua` on the song clock (`Conductor.songPosition`):
+equalizer (26 bars), 4 lasers, 14 motes, chain + disco ball, fireworks from the game's chart (easy left, normal right; 951,
+`data/groove/fireworks.json`), the two crowd rows (crab species with their claws raising glowsticks, Gummies; no
+cheer / boo mood), speakers with kick frame, rings and floating notes, and the two spotlight cones aimed at the crab. It
+uses the game's sprite files copied as they are; what the game draws with primitives became images (a white pixel,
+`ring-Sheet` with one frame per radius, `flash`, `cone0/1`). Lua's floored `%` is reproduced (`pmod`). Characters: crab
+x 845, monster x 1490, feet on the arena floor (y 960; their frames carry the feet 10 / 6 px above the bottom). Camera zoom
+0.72; duets focus between them (`DUO_CAM`). Not ported: the attack effects of the fight (floor columns, decks, notes and
+golden note, waves), the intro rise of the stage, the crowd's cheer / boo.
+
 ## Dependencies outside the repo
 
 The Mega Drive renderer (`~/FlappyMonster_pruebas/mirror_chase_md/`) and the Sonic 1 FM instrument dumps

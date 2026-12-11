@@ -2,7 +2,10 @@
 -- DEL JUEGO: el cangrejo con su pose() y drawBody() de groovecrab_stage.lua (el reloj de la canción y la nota que canta,
 -- simulados), el monstruo con sus cuadros duel_* y el estirar y aplastar de src/ui/RhythmDuel.lua. Así se ven 1:1, con el
 -- estirar y aplastar ya dentro de cada cuadro (en FNF no hay código que lo haga).
--- A 6 px de pantalla por píxel de arte (la semana pixel de FNF: escala 6), los dos igual (una sola densidad de píxel).
+-- A LA ESCALA DE LA ARENA: el monstruo a 6 px de pantalla por píxel de arte (el jugador en el mundo, PLAYER_SCALE) y el cangrejo a
+-- 10 (el jefe en el mundo, GC.MS), porque el escenario de FNF es la arena del juego dibujada a su tamaño (MODE=stage).
+-- MODE=stage → el ESCENARIO: lo quieto (cielo, plano de fondo, casillas y pista apagada) dibujado por el juego, y los datos que
+-- el script del escenario necesita para animar lo demás como el juego (stage.json).
 -- Guarda <save>/frames/<personaje>/<animación>/<n>.png y <save>/frames/manifest.json; tools/fnf/groove_fnf_chars.py los
 -- junta en atlas Sparrow. Lo lanza ese script:  love tools/fnf/export
 io.stdout:setvbuf('no')
@@ -47,7 +50,7 @@ local function crab()
     local GC = def.class
     GC.loadAssets()
     local BEAT, BAR = GC.BEAT or 0.4, GC.BAR or 1.6
-    local k = PX / GC.MS                       -- (drawBody dibuja a GC.MS por píxel de arte)
+    local k = 1                                -- (drawBody dibuja a GC.MS por píxel de arte: su tamaño en la arena)
     local o = setmetatable({ state = 'groove', songT = 0, inv = 0, facing = 1 }, { __index = GC })
     local sing
     o.singNow = function() if sing then return sing[1], sing[2] end end
@@ -63,7 +66,7 @@ local function crab()
         o:drawBody(0, 0, p, f, 1, o.state, simT)
         love.graphics.pop()
     end
-    local W, H, FX, FY = 360, 300, 180, 290
+    local W, H, FX, FY = 520, 420, 260, 410
     -- el baile: un tiempo cada uno (tiempo par / impar), como danceLeft / danceRight de FNF
     local beatN = math.ceil(BEAT * FPS)
     for j, name in ipairs({ 'danceLeft', 'danceRight' }) do
@@ -155,8 +158,86 @@ local function monster()
     end)
 end
 
+-- ══ EL ESCENARIO ══════════════════════════════════════════════════════════════════════════════════════════════════════
+local function stage()
+    local Level = require 'src/world/level/Level'
+    local Entities = require 'src/world/entities/Entities'
+    local BossZones = require 'src/world/systems/BossZones'
+    local PlayerAdventure = require 'src/player/PlayerAdventure'
+    local Sky = require 'src/fx/Sky'
+    local level = Level.fromData(json.decode(love.filesystem.read('assets/levels/isla_del_groove.json')))
+    local ents = {}
+    for _, pl in ipairs(level.entities) do ents[#ents + 1] = Entities.create(pl) end
+    level.liveEntities = ents
+    local ctrl = BossZones.newController(level, ents)
+    local boss
+    for _, e in ipairs(ents) do if e.def.name == 'groovecrab' then boss = e end end
+    local z = boss.zone
+    local pa = PlayerAdventure:new(z.x0 + 3 * TILE_PX, z.y1 - 60)
+    level.players = { pa }
+    -- hasta que pelea (el escenario entero, bailando)
+    local dt, t = 1 / 60, 0
+    while t < 30 and not (z.state == 'fight' and boss.state == 'groove') do
+        t = t + dt; simT = t
+        pa:update(dt, level); pa.invT = 9
+        level.solidBodies = Entities.solidBodies(ents)
+        ctrl:update(dt)
+        for _, e in ipairs(ents) do if e.alive then e:update(dt, level) end end
+    end
+    local T = TILE_PX
+    local zx0, zx1, zy0 = boss:zoneBounds()
+    local fy = boss.floorY
+    -- lo que se ve: la zona y 6 casillas a cada lado (el público y los bafles se salen de ella), del techo de la zona menos 5
+    -- casillas (la bola cuelga por encima) al suelo más 3
+    local vx, vy = math.floor(zx0 - 6 * T), math.floor(zy0 - 5 * T)
+    local vw, vh = math.floor(zx1 + 6 * T) - vx, math.floor(fy + 3 * T) - vy
+    local ww, wh = WINDOW_W, WINDOW_H
+    WINDOW_W, WINDOW_H = vw, vh
+    local cv = love.graphics.newCanvas(vw, vh)
+    local function layer(name, draw)
+        love.graphics.setCanvas(cv); love.graphics.clear(0, 0, 0, 0); love.graphics.setColor(1, 1, 1, 1)
+        draw()
+        love.graphics.setCanvas()
+        love.filesystem.createDirectory('stage')
+        cv:newImageData():encode('png', 'stage/' .. name .. '.png')
+    end
+    simT = 0
+    layer('sky', function() Sky.render(level, vx, vy) end)
+    layer('backplane', function() level:renderBackPlane(vx, vy) end)
+    layer('tiles', function() level:render(vx, vy, true); level:renderFoliageBack(vx, vy) end)
+    layer('front', function() level:renderFoliage(vx, vy) end)
+    layer('floor', function() boss.floorNow = function() return nil end; boss:drawFloor(vx, vy) end)
+    -- referencias: la escena entera del juego en 4 momentos de un compás (para comparar con FNF)
+    for i = 0, 3 do
+        boss.songT = 8 * 1.6 + i * 0.4 + 0.05; simT = boss.songT
+        layer('ref_' .. i, function()
+            Sky.render(level, vx, vy); level:renderBackPlane(vx, vy); boss:renderBack(vx, vy); level:render(vx, vy, true)
+            boss:drawFloor(vx, vy); boss:drawSpotlights(vx, vy); level:renderFoliage(vx, vy)
+        end)
+    end
+    WINDOW_W, WINDOW_H = ww, wh
+    local n, px0 = boss:panels()
+    -- las pinzas de los cangrejos del público (Crabby.SKINS[..].claw)
+    local Crabby = require('src/world/entities/base/EntityTypes').get('crabby')
+    local claws = {}
+    for _, sp in ipairs({ 'crabby', 'crabby_river', 'crabby_cave', 'crabby_fortress', 'crabby_ice', 'crabby_lava' }) do
+        local skin = sp:match('^crabby_(%a+)$')
+        local c = skin and Crabby.class.SKINS[skin] and Crabby.class.SKINS[skin].claw
+        claws[#claws + 1] = c and { file = c.file, w = c.w, x = c.x, y = c.y, inset = c.inset } or false
+    end
+    manifest.stage = { view = { vx, vy, vw, vh }, zone = { zx0, zx1, zy0 }, floorY = fy, T = T, bossX = boss.x,
+                       panels = { n, px0 }, claws = claws, playerScale = PLAYER_SCALE, ms = boss.MS or 10 }
+end
+
 function love.load()
     love.graphics.setDefaultFilter('nearest', 'nearest')
+    if os.getenv('MODE') == 'stage' then
+        stage()
+        love.filesystem.write('stage/stage.json', json.encode(manifest.stage))
+        print('escenario en ' .. love.filesystem.getSaveDirectory() .. '/stage')
+        love.event.quit(0)
+        return
+    end
     crab()
     monster()
     love.filesystem.write('frames/manifest.json', json.encode(manifest))

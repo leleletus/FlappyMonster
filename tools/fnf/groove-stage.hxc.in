@@ -1,0 +1,359 @@
+import funkin.play.stage.Stage;
+import funkin.graphics.FunkinSprite;
+import funkin.Conductor;
+import funkin.Paths;
+import funkin.Assets;
+import haxe.Json;
+
+/**
+ * El escenario del Cangrejo Groove (FlappyMonster), 1:1 con la arena del juego.
+ * GENERADO por tools/fnf/groove_fnf_stage.py desde tools/fnf/groove-stage.hxc.in: no se edita aquí.
+ * Lo quieto (cielo, plano de fondo, casillas, pista, decoraciones) son imágenes dibujadas por el juego; lo que se mueve repite LAS
+ * MISMAS CUENTAS que src/world/entities/types/bosses/groovecrab_stage.lua (GC:renderBack, drawCrowd, drawFireworks,
+ * drawSpotlights) con las imágenes del juego, del reloj de la canción. Coordenadas: las del mundo del juego menos VIEW_X / VIEW_Y.
+ */
+class GrooveStage extends Stage
+{
+  var C:Dynamic = null;
+  var VX:Float = 0; var VY:Float = 0; var ZX0:Float = 0; var ZX1:Float = 0; var ZY0:Float = 0; var FY:Float = 0; var T:Float = 64;
+  var BEAT:Float = 0.4;
+  var S16:Float = 0.1;
+  var BEAT_COLS:Array<Array<Float>> = [[1, 0.31, 0.64], [0.25, 0.85, 1], [1, 0.82, 0.25], [0.36, 0.94, 0.48]];
+  var FW_COLS:Array<Array<Float>> = [[0.93, 0.28, 0.6], [0.22, 0.78, 0.91], [0.36, 0.84, 0.36], [0.98, 0.8, 0.18]];
+  var CROWD_DARK:Array<Float> = [0.16, 0.10, 0.24];
+  var SPECIES:Array<String> = ['crabby', 'crabby_river', 'crabby_cave', 'crabby_fortress', 'crabby_ice', 'crabby_lava'];
+
+  var eq:Array<FunkinSprite> = [];
+  var lasers:Array<FunkinSprite> = [];
+  var motes:Array<FunkinSprite> = [];
+  var chain:FunkinSprite = null;
+  var ball:FunkinSprite = null;
+  var rockets:Array<FunkinSprite> = [];
+  var flashes:Array<FunkinSprite> = [];
+  var fw:Array<Dynamic> = [];
+  var fwFirst:Int = 0;
+  var crowd:Array<Dynamic> = [];
+  var speakers:Array<FunkinSprite> = [];
+  var rings:Array<FunkinSprite> = [];
+  var notes:Array<FunkinSprite> = [];
+  var cones:Array<FunkinSprite> = [];
+
+  public function new()
+  {
+    super('groove-stage');
+  }
+
+  function pmod(a:Int, b:Int):Int { var m = a % b; return m < 0 ? m + b : m; }
+  function frac(x:Float):Float { return x - Math.floor(x); }
+  function rgb(r:Float, g:Float, b:Float):Int
+  {
+    var f = function(v:Float):Int { var i = Std.int(v * 255 + 0.5); return i < 0 ? 0 : (i > 255 ? 255 : i); };
+    return 0xFF000000 | (f(r) << 16) | (f(g) << 8) | f(b);
+  }
+
+  function spr(path:String, z:Int, fw:Int, fh:Int):FunkinSprite
+  {
+    var s:FunkinSprite = new FunkinSprite(0, 0);
+    if (fw > 0) s.loadGraphic(Paths.image(path), true, fw, fh); else s.loadGraphic(Paths.image(path));
+    s.antialiasing = false;
+    s.zIndex = z;
+    add(s);
+    s.scrollFactor.set(1, 1);
+    return s;
+  }
+
+  /** como love.graphics.draw(img, x, y, r, sx, sy, ox, oy) */
+  function place(s:FunkinSprite, x:Float, y:Float, r:Float, sx:Float, sy:Float, ox:Float, oy:Float)
+  {
+    s.origin.set(ox, oy);
+    s.scale.set(Math.abs(sx), Math.abs(sy));
+    s.flipX = sx < 0;
+    s.flipY = sy < 0;
+    s.angle = r * 180 / Math.PI;
+    s.x = x - ox;
+    s.y = y - oy;
+  }
+
+  function tint(s:FunkinSprite, c:Array<Float>, a:Float)
+  {
+    s.color = rgb(c[0], c[1], c[2]);
+    s.alpha = a;
+  }
+
+  override function buildStage()
+  {
+    super.buildStage();
+    C = Json.parse('/*CONSTS*/');
+    VX = C.VIEW_X; VY = C.VIEW_Y; ZX0 = C.ZX0; ZX1 = C.ZX1; ZY0 = C.ZY0; FY = C.FLOOR_Y; T = C.T;
+
+    // lo quieto, dibujado por el juego (las capas de SceneLayers: cielo, plano de fondo · escenario · casillas · pista · delante)
+    spr('groove/sky', 10, 0, 0);
+    spr('groove/backplane', 20, 0, 0);
+    spr('groove/tiles', 700, 0, 0);
+    spr('groove/floor', 710, 0, 0);
+    spr('groove/front', 1500, 0, 0);
+
+    // ecualizador: 26 barras de hasta 4 segmentos
+    for (i in 0...26 * 4) { var s = spr('groove/px', 30, 0, 0); s.visible = false; eq.push(s); }
+    for (k in 0...4) { var s = spr('groove/px', 31, 0, 0); s.blend = 0; lasers.push(s); }
+    for (k in 0...14) { var s = spr('groove/px', 32, 0, 0); s.blend = 0; motes.push(s); }
+    chain = spr('groove/px', 33, 0, 0);
+    ball = spr('groove/discoball-Sheet', 34, 12, 12);
+    for (k in 0...48) { var s = spr('groove/firework-Sheet', 40, 15, 15); s.blend = 0; s.visible = false; rockets.push(s); }
+    for (k in 0...48) { var s = spr('groove/flash', 41, 0, 0); s.blend = 0; s.visible = false; flashes.push(s); }
+    fw = Json.parse(Assets.getText(Paths.json('groove/fireworks')));
+
+    // el público: dos filas (la de atrás más pequeña, oscura y alta), como GC:renderBack
+    buildRow({n: 34, scale: 3, dark: 0.62, lift: 0.55 * T, seed: 17.3, gap: 0.9}, 100);
+    buildRow({n: 30, scale: 4, dark: 1.0, lift: 0, seed: 3.1, gap: 0.6}, 300);
+
+    for (i in 0...2)
+    {
+      for (j in 0...3) notes.push(spr('groove/note-Sheet', 600, 9, 10));
+      speakers.push(spr('groove/speaker-Sheet', 610, 18, 26));
+      var r = spr('groove/ring-Sheet', 620, 288, 288);
+      r.visible = false;
+      rings.push(r);
+    }
+    for (i in 0...2)
+    {
+      var s = spr('groove/cone' + i, 1400, 0, 0);
+      s.blend = 0;
+      s.x = C.CONES[i][0]; s.y = C.CONES[i][1];
+      cones.push(s);
+    }
+    refresh();
+    tick();
+  }
+
+  function buildRow(row:Dynamic, z:Int)
+  {
+    var S:Int = row.scale;
+    for (i in 0...row.n)
+    {
+      var seed = Math.sin(i * 91.7 + row.seed) * 43758.5453;
+      var r = frac(seed);
+      var x = ZX0 - 3 * T + (i + 0.5) * ((ZX1 - ZX0) + 6 * T) / row.n + (r - 0.5) * T * row.gap;
+      var off = pmod(i + (S == 3 ? 1 : 0), 2);
+      var m:Dynamic = {i: i, x: x, off: off, row: row, S: S, gummy: r < 0.2, sp: Std.int(Math.floor(r * 97)) % 6, key: ''};
+      m.body = spr('groove/px', z + i * 4, 0, 0);
+      var cl:Dynamic = m.gummy ? null : C.CLAWS[m.sp];
+      m.claw = cl;
+      if (cl != null)
+      {
+        m.claws = [spr('groove/crowd/' + SPECIES[m.sp] + '_claw', z + i * 4 + 1, cl.w, cl.h),
+                   spr('groove/crowd/' + SPECIES[m.sp] + '_claw', z + i * 4 + 1, cl.w, cl.h)];
+      }
+      m.stick = spr('groove/glowstick-Sheet', z + i * 4 + 2, 3, 8);
+      crowd.push(m);
+    }
+  }
+
+  override function onUpdate(event:UpdateScriptEvent)
+  {
+    super.onUpdate(event);
+    tick();
+  }
+
+  function tick()
+  {
+    if (C == null) return;
+    var t:Float = Conductor.instance.songPosition / 1000;
+    var nb:Int = Std.int(Math.floor(t / BEAT));
+    var beat:Float = t / BEAT - nb;
+    var now:Float = t;
+
+    // ── ecualizador gigante (barras de colores que siguen el compás) ──
+    var nbar = 26;
+    var span = (ZX1 - ZX0) + 8 * T;
+    var bw = Math.floor(span / nbar);
+    for (i in 0...nbar)
+    {
+      var r = frac(Math.sin((nb + 1) * 12.9898 + i * 78.233) * 43758.5453);
+      var segs = Math.floor((1.2 + r * 3.2) * (1 - 0.45 * beat));
+      var x = Math.floor(ZX0 - 4 * T + i * bw - VX);
+      for (seg in 0...4)
+      {
+        var s = eq[i * 4 + seg];
+        s.visible = seg < segs;
+        if (!s.visible) continue;
+        tint(s, BEAT_COLS[Std.int(Math.min(3, Math.floor(seg / 2)))], 0.28);
+        place(s, x + 4, Math.floor(FY - VY - (seg + 1) * (T / 2) + 4), 0, bw - 8, T / 2 - 6, 0, 0);
+      }
+    }
+    // ── láseres desde la bola, motas, cadena y bola ──
+    var bx = (ZX0 + ZX1) / 2;
+    var by = ZY0 - 0.4 * T;
+    for (k in 0...4)
+    {
+      var a = Math.sin(now * 1.3 + k * 1.6) * 1.0;
+      var x0 = Math.floor(bx - VX); var y0 = Math.floor(by - VY);
+      var x1 = Math.floor(bx + Math.tan(a) * (FY - by) - VX); var y1 = Math.floor(FY - VY);
+      var dx = x1 - x0; var dy = y1 - y0;
+      var s = lasers[k];
+      tint(s, BEAT_COLS[pmod(nb + k, 4)], 0.22);
+      place(s, x0, y0, -Math.atan2(dx, dy), 4, Math.sqrt(dx * dx + dy * dy), 0.5, 0);
+    }
+    for (k in 0...14)
+    {
+      var a = now * 0.9 + k * 0.45;
+      var s = motes[k];
+      tint(s, [1, 1, 1], 0.35);
+      place(s, Math.floor(bx + Math.cos(a) * (ZX1 - ZX0) * 0.5 - VX), Math.floor(by + 2 * T + Math.abs(Math.sin(a * 1.3)) * 6 * T - VY), 0, 6, 6, 0, 0);
+    }
+    tint(chain, [0.5, 0.5, 0.55], 1);
+    place(chain, Math.floor(bx - VX) - 2, Math.floor(by - VY) - 4 * T, 0, 4, 4 * T - 30, 0, 0);
+    ball.animation.frameIndex = pmod(Std.int(Math.floor(now * 8)), 4);
+    place(ball, Math.floor(bx - VX), Math.floor(by - VY), 0, 6, 6, 6, 6);
+
+    fireworks(t);
+    for (m in crowd) member(m, nb, beat);
+    speakersTick(nb, beat);
+    for (i in 0...2) tint(cones[i], BEAT_COLS[pmod(nb + i * 2, 4)], 0.10);
+  }
+
+  // ── los FUEGOS ARTIFICIALES del chart (GC:drawFireworks): suben 10 semicorcheas y revientan en su tiempo (7) ──
+  function fireworks(t:Float)
+  {
+    var now16:Int = Std.int(Math.floor(t / S16));
+    while (fwFirst < fw.length && fw[fwFirst][0] - now16 < -7) fwFirst++;
+    var w = ZX1 - ZX0;
+    var y0 = FY - 1.3 * T;
+    var used = 0;
+    var k = fwFirst;
+    while (k < fw.length && used < rockets.length)
+    {
+      var n:Array<Int> = fw[k];
+      var d = n[0] - now16;
+      if (d > 10) break;
+      k++;
+      var side = n[2];
+      var h = frac(Math.sin(n[0] * 12.9898 + side * 78.233) * 43758.5453);
+      var x = ZX0 + w * ((side == 1) ? 0.08 : 0.56) + (n[1] - 0.5) * w * 0.09 + (h - 0.5) * 0.5 * T;
+      var top = ZY0 + 1.0 * T + h * 1.8 * T;
+      var c = FW_COLS[n[1] - 1];
+      var s = rockets[used];
+      var f = flashes[used];
+      used++;
+      s.visible = true;
+      f.visible = false;
+      if (d > 0)
+      {
+        var u = 1 - d / 10;
+        var y = y0 + (top - y0) * (1 - (1 - u) * (1 - u));
+        s.animation.frameIndex = 0;
+        tint(s, c, 1);
+        place(s, Math.floor(x - VX), Math.floor(y - VY), 0, 5, 5, 7.5, 7.5);
+      }
+      else
+      {
+        var u = -d / 7;
+        s.animation.frameIndex = Std.int(Math.min(5, 2 + Math.floor(u * 4))) - 1;
+        tint(s, c, 1 - u * u);
+        place(s, Math.floor(x - VX), Math.floor(top - VY), 0, 7, 7, 7.5, 7.5);
+        if (u < 0.25)
+        {
+          f.visible = true;
+          tint(f, c, (0.25 - u) * 1.2);
+          place(f, Math.floor(x - VX), Math.floor(top - VY), 0, 1, 1, 70, 70);
+        }
+      }
+    }
+    for (j in used...rockets.length) { rockets[j].visible = false; flashes[j].visible = false; }
+  }
+
+  // ── una persona del público (GC:drawCrowd, sin ánimo: ni vítores ni abucheos) ──
+  function member(m:Dynamic, nb:Int, beat:Float)
+  {
+    var S:Int = m.S;
+    var i:Int = m.i;
+    var off:Int = m.off;
+    var row:Dynamic = m.row;
+    var dk = [CROWD_DARK[0] * row.dark, CROWD_DARK[1] * row.dark, CROWD_DARK[2] * row.dark];
+    var up = (pmod(nb + off, 2) == 0 && beat < 0.3) ? Math.floor(10 * S / 4) : 0;
+    up = up + Math.floor(row.lift);
+    var key = m.gummy ? ('gummy' + (pmod(nb + off, 2) + 1)) : (SPECIES[m.sp] + '_crab' + (pmod(nb + off, 3) + 1));
+    if (m.key != key)
+    {
+      m.body.loadGraphic(Paths.image('groove/crowd/' + key));
+      m.body.antialiasing = false;
+      m.key = key;
+    }
+    var sz:Array<Int> = Reflect.field(C.SIZES, key);
+    var w = sz[0] * S; var h = sz[1] * S;
+    var cxs = Math.floor(m.x - VX);
+    var feet = Math.floor(FY - 0.15 * T - up - VY);
+    var sx = cxs - Math.floor(w / 2); var sy = feet - h;
+    var lean = (pmod(nb + i, 2) == 0) ? -1 : 1;
+    var stick:FunkinSprite = m.stick;
+    stick.animation.frameIndex = pmod(i + nb, 4);
+    tint(m.body, dk, 0.92);
+    place(m.body, sx, sy, 0, S, S, 0, 0);
+    var cl:Dynamic = m.claw;
+    if (cl != null)
+    {
+      var fw:Int = cl.w; var fh:Int = cl.h;
+      var sides = [-1, 1];
+      for (q in 0...2)
+      {
+        var side = sides[q];
+        var raised = side == lean;
+        var dy = raised ? (-6 - ((beat < 0.3) ? 1 : 0)) : 0;
+        var px = cxs + side * Math.floor(cl.x * S + fw * S / 2 - cl.inset * S + (raised ? S : 0));
+        var top = feet + Math.floor(cl.y * S - fh * S + dy * S);
+        var c:FunkinSprite = m.claws[q];
+        c.animation.frameIndex = raised ? 1 : 0;
+        tint(c, [dk[0] * 1.6 + 0.04, dk[1] * 1.6 + 0.04, dk[2] * 1.6 + 0.06], 0.95);
+        place(c, px, top + Math.floor(fh * S / 2), 0, -side * S, S, fw / 2, fh / 2);
+        if (raised)
+        {
+          tint(stick, [1, 1, 1], 0.95);
+          place(stick, px, top + 2, lean * 0.25, S, S, 1.5, 8);
+        }
+      }
+    }
+    else
+    {
+      tint(stick, [1, 1, 1], 0.95);
+      place(stick, sx + w / 2 + lean * (w / 2 - 10 * S / 4), sy + 2 * S, lean * 0.3, S, S, 1.5, 8);
+    }
+  }
+
+  // ── los BAFLES: la membrana sale en cada bombo (tiempos 1 y 3), aros de sonido y notas que salen flotando ──
+  function speakersTick(nb:Int, beat:Float)
+  {
+    var kick = beat < 0.2 && pmod(nb, 2) == 0;
+    var spk = [ZX0 + 0.9 * T, ZX1 - 0.9 * T];
+    for (i in 0...2)
+    {
+      var sx0 = spk[i];
+      for (j in 0...3)
+      {
+        var born = nb - j;
+        var age = j + beat;
+        var c = pmod(born + i + 1, 4);
+        var wob = Math.floor(Math.sin((born + i + 1) * 1.7 + age * 2.2) * 14);
+        var nx = Math.floor(sx0 - VX) + wob + ((pmod(born, 2) == 0) ? -18 : 18);
+        var ny = Math.floor(FY - 26 * 6 - VY - age * 46);
+        var s = notes[i * 3 + j];
+        s.animation.frameIndex = c * 2 + pmod(born, 2);
+        tint(s, [1, 1, 1], 0.55 * (1 - age / 3) * Math.min(1, age * 3));
+        place(s, nx, ny, 0, 4, 4, 4.5, 5);
+      }
+      var sp = speakers[i];
+      sp.animation.frameIndex = kick ? 1 : 0;
+      place(sp, Math.floor(sx0 - VX), Math.floor(FY - VY), 0, 6, 6, 9, 26);
+      var rg = rings[i];
+      rg.visible = beat < 0.5;
+      if (rg.visible)
+      {
+        var rr = 60 + beat * 160;
+        var radii:Array<Int> = C.RADII;
+        var fi = Std.int(Math.max(0, Math.min(radii.length - 1, Math.round((rr - 60) / 4))));
+        rg.animation.frameIndex = fi;
+        tint(rg, BEAT_COLS[pmod(nb, 4)], 0.6 * (1 - beat * 2));
+        place(rg, Math.floor(sx0 - VX), Math.floor(FY - 8.5 * 6 - VY), 0, 1, 1, 144, 144);
+      }
+    }
+  }
+}

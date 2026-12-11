@@ -22,8 +22,8 @@ DIFFS = {'easy': 'easy', 'normal': 'normal', 'hard': 'full'}
 SPEED = {'easy': 1.6, 'normal': 1.9, 'hard': 2.3}
 RATING = {'easy': 2, 'normal': 4, 'hard': 7}
 CRAB, MONSTER = 'fm-groovecrab', 'fm-monster'
-# dónde mira la cámara en un dúo (FocusCamera char -1: un punto del escenario). None hasta que exista el escenario: se queda donde estaba
-DUO_CAM = None
+# dónde mira la cámara en un dúo (FocusCamera char -1: un punto del escenario)
+DUO_CAM = (1167, 780)                                                 # (entre los dos: groove_fnf_stage.py los pone en x 845 y 1490, suelo 960)
 # el pulso de la cámara por secciones: (compás desde 1, cada cuántos tiempos, fuerza)
 BOP = [(1, 4, 1.0), (25, 2, 1.0), (41, 4, 1.0), (49, 2, 1.2), (53, 1, 1.2), (57, 1, 1.5), (73, 1, 1.3), (89, 4, 1.0)]
 MOD = os.path.expanduser('~/Descargas/funkin-vslice/mods/flappymonster')
