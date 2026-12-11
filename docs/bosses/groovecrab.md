@@ -278,3 +278,14 @@ Simulated players do not get tired or lost at 10 notes per second, so real resul
 ## The song's section D (2026-11-01)
 
 The improved theme adds D, 16 disco bars after the climax (loop 84 bars): he hops on odd bars, throws notes on even bars with the pops (steps 6, 14; enraged also 2), golden note on bars 8 and 16, dance floor from bar 9. Timings not played yet.
+
+## Fixes from the FNF port (2026-12-11, 0.5.257)
+
+- **Glasses glint while singing:** the 2nd frame of `sing-Sheet.png` moved the glint two pixels (a deliberate "brillo
+  corrido" since 0.5.149). The user: it "changes position all the time, looks bad and weird". Removed in
+  `tools/art/bosses/make_groove_crab.py`: the glint stays where the body frames have it.
+- **Disco ball:** it hung at `zy0 - 0.4·T`, inside the rock and spikes of the closed fight ceiling. Now `GC.BALL_DY` =
+  1.7 tiles below the zone's top (lasers and motes follow it); the FNF stage reads the same constant.
+- **Crash with the golden note:** when the returned golden note knocked him out, `knockOut()` removed the flying notes
+  while `updateNotes` was still iterating them → `n` nil (found by the boss_frames capture of the real level). The loop now
+  skips missing entries and removes a finished note by identity.

@@ -110,6 +110,30 @@ x 845, monster x 1490, feet on the arena floor (y 960; their frames carry the fe
 0.72; duets focus between them (`DUO_CAM`). Not ported: the attack effects of the fight (floor columns, decks, notes and
 golden note, waves), the intro rise of the stage, the crowd's cheer / boo.
 
+## Polish round 1 (2026-12-11, after the user's first play)
+
+The user's report: script errors (`Reflect` does not exist in V-Slice scripts; `camZoom` and `camera` clash with `Stage`'s
+own fields), everything out of size and place, the camera wrong, boss walls missing, the spotlight cones solid white
+(the script stopped before tinting them), no night, no effects. Fixed:
+- **Night:** the game's `Darkness` light map for this arena is one colour (0.46, 0.52, 0.78), so the static layers are
+  multiplied in the generator and every moving sprite and both characters are tinted with it in the script (exactly
+  what the game's multiply does).
+- **Walls:** the `bosswall` entities (closed 8 s into the fight) are drawn into the tiles layer. This level has no rock
+  ceiling, only the spike row, which was already there.
+- **Camera:** the stage script drives it (no FocusCamera events): crab, monster or, in duets, the middle with a wider
+  zoom (the Sonic.exe port's "middle camera"), nudged toward the arrow being sung; zooms 1.12 / 1.35 / 0.92
+  (`CAM` in `groove_fnf_stage.py`). Who sings each bar: `data/groove/parts.json`, written by the chart tool.
+- **Fight events that do no harm in FNF:** the dance-floor attack (its 24 bars sampled from `GC:floorNow`: warning,
+  ghost, arrow, light columns), the phase-2 platforms with the DJ decks rising and spinning (bars 57-64 and 73-80, left
+  deck on the 2nd bar, right on the 4th, LED countdown), the crowd's mood with its sounds (on the crab's side, as in the
+  game: your misses get a CHEER, every 50-note streak a BOO).
+- **Note style `flappymonster`:** the duel's strums / pressed / notes / splash textures (×4), new hold pieces in each
+  arrow's colours (FNF pixel layout), splash at the game's speed; countdown and ratings fall back to `pixel`
+  (`tools/fnf/groove_fnf_notes.py`).
+- **Game fixes asked for by the user** (in the game too, 0.5.257): the crab's glasses glint no longer jumps while
+  singing; the disco ball hangs below the fight ceiling (`GC.BALL_DY`). Plus a crash found on the way (golden note).
+Still not ported: the crab's attacks with projectiles (notes, golden note, waves), the bass drop, the stage's intro rise.
+
 ## Dependencies outside the repo
 
 The Mega Drive renderer (`~/FlappyMonster_pruebas/mirror_chase_md/`) and the Sonic 1 FM instrument dumps

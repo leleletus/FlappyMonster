@@ -24,7 +24,9 @@ S16 = 0.1
 # derecha; sus pies en el suelo de la arena. Sus cuadros (groove_fnf_chars.py) llevan los pies a 10 / 6 px del borde de abajo
 CRAB_AT, MONSTER_AT = 0.30, 0.72
 CRAB_FEET_PAD, MONSTER_FEET_PAD = 10, 6
-CAMERA_ZOOM = 0.72
+CAMERA_ZOOM = 1.0
+# la CÁMARA (la lleva el script): a quién mira (punto respecto a sus pies) y con qué zoom; en los dúos, al centro y más abierta
+CAM = {'crab': [110, -170, 1.12], 'monster': [-90, -120, 1.35], 'duo': [0, -150, 0.92], 'nudge': 26, 'lerp': 3.0}
 
 
 def export():
@@ -37,19 +39,40 @@ def copy(src, name):
     shutil.copy(src, f'{IMG}/{name}')
 
 
+def night_bake(src, dst, night):
+    """la NOCHE del juego (src/fx/Darkness.lua, ánimo 'night'): un mapa de luz que se MULTIPLICA sobre la escena; en esta arena
+    es un solo color (no hay luces), así que lo quieto se multiplica aquí y lo que se mueve lo tiñe el script con el mismo color"""
+    im = Image.open(src).convert('RGBA')
+    r, g, b, a = im.split()
+    r, g, b = (ch.point(lambda v, k=k: round(v * k)) for ch, k in zip((r, g, b), night))
+    Image.merge('RGBA', (r, g, b, a)).save(dst)
+
+
 def images(st, crab_xy):
     os.makedirs(f'{IMG}/crowd', exist_ok=True)
-    for n in ('sky', 'backplane', 'tiles', 'floor', 'front'): copy(f'{SAVE}/{n}.png', f'{n}.png')
-    for n in ('discoball-Sheet', 'speaker-Sheet', 'note-Sheet', 'firework-Sheet', 'glowstick-Sheet'):
+    for n in ('sky', 'backplane', 'tiles', 'floor', 'front', 'platforms'): night_bake(f'{SAVE}/{n}.png', f'{IMG}/{n}.png', st['night'])
+    for n in ('discoball-Sheet', 'speaker-Sheet', 'note-Sheet', 'firework-Sheet', 'glowstick-Sheet', 'panel-Sheet', 'deck-Sheet',
+              'led-Sheet', 'arrow'):
         copy(f'{GC_DIR}/{n}.png', f'{n}.png')
-    sizes = {}
+    # el triángulo de "¡ojo!" que sube desde una baldosa (GC:drawFloor: polígono 28x18)
+    tri = Image.new('RGBA', (28, 18), (0, 0, 0, 0))
+    ImageDraw.Draw(tri).polygon([(0, 18), (28, 18), (14, 0)], fill=(255, 255, 255, 255))
+    tri.save(f'{IMG}/warn.png')
+    # los sonidos del público (assets/sounds/bosses/groove: vítores y abucheos), en OGG para FNF
+    os.makedirs(f'{OUT}/sounds/groove', exist_ok=True)
+    for n in ('cheer', 'boo'):
+        subprocess.run(['ffmpeg', '-v', 'quiet', '-y', '-i', f'{ROOT}/assets/sounds/bosses/groove/{n}.wav', '-c:a', 'libvorbis',
+                        '-q:a', '5', f'{OUT}/sounds/groove/{n}.ogg'], check=True)
+    sizes = {'crab': [], 'gummy': []}                                 # (listas: el script no tiene Reflect)
     for sp in SPECIES:
+        row = []
         for f in (1, 2, 3):
             src = f'{ROOT}/assets/images/enemies/{sp}/crab{f}.png'
-            copy(src, f'crowd/{sp}_crab{f}.png'); sizes[f'{sp}_crab{f}'] = Image.open(src).size
+            copy(src, f'crowd/{sp}_crab{f}.png'); row.append(list(Image.open(src).size))
+        sizes['crab'].append(row)
     for f in (1, 2):
         src = f'{ROOT}/assets/images/enemies/gummy/gummy{f}.png'
-        copy(src, f'crowd/gummy{f}.png'); sizes[f'gummy{f}'] = Image.open(src).size
+        copy(src, f'crowd/gummy{f}.png'); sizes['gummy'].append(list(Image.open(src).size))
     claws = []
     for sp, c in zip(SPECIES, st['claws']):
         if c:
@@ -126,7 +149,10 @@ def main():
     json.dump(stage, open(f'{OUT}/data/stages/groove-stage.json', 'w'), indent=1)
     consts = {
         'VIEW_X': vx, 'VIEW_Y': vy, 'ZX0': zx0, 'ZX1': zx1, 'ZY0': zy0, 'FLOOR_Y': fy, 'T': st['T'],
-        'SIZES': {k: list(v) for k, v in sizes.items()}, 'CLAWS': claws, 'RADII': radii, 'CONES': cones,
+        'SIZES_CRAB': sizes['crab'], 'SIZES_GUMMY': sizes['gummy'], 'CLAWS': claws, 'RADII': radii, 'CONES': cones,
+        'NIGHT': st['night'], 'BALL_DY': st['ballDy'], 'PANELS': st['panels'], 'FLOOR': st['floor'],
+        'PLATFORMS': st['platforms'], 'DECKS': st['decks'],
+        'CRAB_X': crab_x, 'MON_X': mon_x, 'FEET': feet, 'CAM': CAM,
     }
     tpl = open(f'{ROOT}/tools/fnf/groove-stage.hxc.in').read()
     os.makedirs(f'{OUT}/scripts/stages', exist_ok=True)
@@ -134,7 +160,7 @@ def main():
     # la referencia del juego, para comparar
     for i in range(4): shutil.copy(f'{SAVE}/ref_{i}.png', f'{OUT}/data/groove/ref_{i}.png') if not os.environ.get('INSTALL') else None
     print(f'  vista {vw}x{vh} (desde {vx},{vy}); suelo y = {feet}; cangrejo x = {crab_x}, monstruo x = {mon_x}; '
-          f'{len(fw)} fuegos; {len(sizes)} sprites de público → {OUT}')
+          f'{len(fw)} fuegos; pista en {len(st["floor"])} compases; {len(st["decks"])} platos → {OUT}')
     return crab_x, mon_x, feet
 
 

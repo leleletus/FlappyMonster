@@ -95,6 +95,9 @@ local function dancing(self) return live(self) or self:isDying() end
 -- ya pasó): { d, lane }. Por compases de la canción (GC:whereAt: también con la música del evento, a su tempo); se
 -- guarda por fotograma. Solo dibujo
 local RD
+-- (la BOLA DE DISCOTECA cuelga BALL_DY casillas por debajo del techo de la zona: con el techo de la pelea — la roca y sus
+-- pinchos — cerrado, a -0,4 quedaba metida en ellos y no se veía; el usuario, 2026-12-11)
+GC.BALL_DY = 1.7
 function GC:chartAround(name, from, to)
     local now = self.songT or 0
     local c = self._chart
@@ -309,7 +312,7 @@ function GC:renderBack(camX, camY)
         end
     end
     -- láseres desde la bola de discoteca (se mueven solos y cambian de color en cada tiempo)
-    local bx, by = (zx0 + zx1) / 2, zy0 - 0.4 * T
+    local bx, by = (zx0 + zx1) / 2, zy0 + GC.BALL_DY * T
     love.graphics.setBlendMode('add')
     for k = 0, 3 do
         local a = math.sin(now * 1.3 + k * 1.6) * 1.0

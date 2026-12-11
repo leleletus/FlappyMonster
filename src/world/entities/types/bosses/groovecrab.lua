@@ -669,6 +669,9 @@ function GC:updateNotes(level, dt)
     local zx0, zx1, zy0, zy1 = self:zoneBounds()
     for i = #self.notes, 1, -1 do
         local n = self.notes[i]
+        -- (la dorada devuelta lo NOQUEA y knockOut quita las notas en vuelo DURANTE este bucle: lo que quedaba por mirar
+        -- puede no existir ya — reventaba con n = nil — y al quitar la que se fue hay que buscarla, no fiarse del índice)
+        if not n then goto continue end
         n.t = n.t + dt
         if n.c == 5 then                                                -- (devuelta: va derecha a su trampolín)
             local tx, ty = self.x, self:feetY() - 11 * MS
@@ -706,7 +709,12 @@ function GC:updateNotes(level, dt)
                 end
             end
         end
-        if gone then table.remove(self.notes, i) end
+        if gone then
+            for j = math.min(i, #self.notes), 1, -1 do
+                if self.notes[j] == n then table.remove(self.notes, j); break end
+            end
+        end
+        ::continue::
     end
 end
 

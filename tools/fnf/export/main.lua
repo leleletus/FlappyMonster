@@ -184,6 +184,15 @@ local function stage()
         ctrl:update(dt)
         for _, e in ipairs(ents) do if e.alive then e:update(dt, level) end end
     end
+    -- (y 8 s más de pelea: los muros y el techo de la zona se cierran al poco de empezar)
+    local t1 = t + 8
+    while t < t1 do
+        t = t + dt; simT = t
+        pa:update(dt, level); pa.invT = 9; pa.x = boss.x + 5 * TILE_PX
+        level.solidBodies = Entities.solidBodies(ents)
+        ctrl:update(dt)
+        for _, e in ipairs(ents) do if e.alive then e:update(dt, level) end end
+    end
     local T = TILE_PX
     local zx0, zx1, zy0 = boss:zoneBounds()
     local fy = boss.floorY
@@ -204,17 +213,65 @@ local function stage()
     simT = 0
     layer('sky', function() Sky.render(level, vx, vy) end)
     layer('backplane', function() level:renderBackPlane(vx, vy) end)
-    layer('tiles', function() level:render(vx, vy, true); level:renderFoliageBack(vx, vy) end)
+    -- (las casillas y, encima, los MUROS de la zona — entidades bosswall, cerrados en la pelea —)
+    layer('tiles', function()
+        level:render(vx, vy, true); level:renderFoliageBack(vx, vy)
+        for _, e in ipairs(ents) do if e.alive and e.def.name == 'bosswall' then e:render(vx, vy) end end
+    end)
     layer('front', function() level:renderFoliage(vx, vy) end)
-    layer('floor', function() boss.floorNow = function() return nil end; boss:drawFloor(vx, vy) end)
+    layer('floor', function() local fn = boss.floorNow; boss.floorNow = function() return nil end; boss:drawFloor(vx, vy); boss.floorNow = fn end)
+    -- LA NOCHE: el mapa de luz que el juego MULTIPLICA sobre la escena (src/fx/Darkness.lua: ánimo 'night' y las luces que haya)
+    local Darkness = require 'src/fx/Darkness'
+    if Darkness.build(level, vx, vy, {}, ents) then
+        local lc = Darkness.lightCanvas(level)
+        layer('night', function() love.graphics.setColor(1, 1, 1, 1); love.graphics.draw(lc, 0, 0, 0, 4, 4) end)
+    end
     -- referencias: la escena entera del juego en 4 momentos de un compás (para comparar con FNF)
     for i = 0, 3 do
         boss.songT = 8 * 1.6 + i * 0.4 + 0.05; simT = boss.songT
         layer('ref_' .. i, function()
             Sky.render(level, vx, vy); level:renderBackPlane(vx, vy); boss:renderBack(vx, vy); level:render(vx, vy, true)
+            for _, e in ipairs(ents) do if e.alive and e.def.name == 'bosswall' then e:render(vx, vy) end end
             boss:drawFloor(vx, vy); boss:drawSpotlights(vx, vy); level:renderFoliage(vx, vy)
+            if Darkness.lightCanvas(level) then
+                love.graphics.setBlendMode('multiply', 'premultiplied'); love.graphics.setColor(1, 1, 1, 1)
+                love.graphics.draw(Darkness.lightCanvas(level), 0, 0, 0, 4, 4); love.graphics.setBlendMode('alpha')
+            end
         end)
     end
+    -- la PISTA de cada compás de la canción (GC:floorNow: el ataque de las baldosas — en FNF no hace daño —): { compás, {encendidas} }
+    local floorT = {}
+    for b = 1, 92 do
+        boss.songT = (b - 1) * 1.6 + 0.05
+        local f = boss:floorNow()
+        if f then
+            local lit = {}
+            for i, on in pairs(f.lit) do if on then lit[#lit + 1] = i end end
+            table.sort(lit)
+            floorT[#floorT + 1] = { b, lit }
+        end
+    end
+    -- la 2ª FASE: las plataformas (bloques de fase) y los platos de DJ encima
+    boss.phase = 2
+    for _, e in ipairs(ents) do if e.def.name == 'phaseblock' and e.props then e.props.phase = 2 end end
+    -- (sus casillas puestas a mano, sin PhaseBlocks.update: sin el saltito ni las chispas de cuando aparecen)
+    local rects = {}
+    for _, pb in ipairs(level.phaseBlocks or {}) do
+        local c0, r0, c1, r1 = 1e9, 1e9, -1e9, -1e9
+        for _, cell in ipairs(pb.cells) do
+            c0, r0, c1, r1 = math.min(c0, cell.c), math.min(r0, cell.r), math.max(c1, cell.c), math.max(r1, cell.r)
+            level.tiles[cell.r][cell.c] = cell.raw
+        end
+        rects[#rects + 1] = { (c0 - 1) * T - vx, (r0 - 1) * T - vy, (c1 - c0 + 1) * T, (r1 - r0 + 1) * T }
+    end
+    layer('platforms', function()
+        for _, r in ipairs(rects) do
+            love.graphics.setScissor(r[1], r[2], r[3], r[4]); level:render(vx, vy, true); love.graphics.setScissor()
+        end
+    end)
+    local decks = boss:findDecks(level) or {}
+    local deckXY = {}
+    for _, d in ipairs(decks) do deckXY[#deckXY + 1] = { d.x - vx, d.y - vy } end
     WINDOW_W, WINDOW_H = ww, wh
     local n, px0 = boss:panels()
     -- las pinzas de los cangrejos del público (Crabby.SKINS[..].claw)
@@ -226,7 +283,9 @@ local function stage()
         claws[#claws + 1] = c and { file = c.file, w = c.w, x = c.x, y = c.y, inset = c.inset } or false
     end
     manifest.stage = { view = { vx, vy, vw, vh }, zone = { zx0, zx1, zy0 }, floorY = fy, T = T, bossX = boss.x,
-                       panels = { n, px0 }, claws = claws, playerScale = PLAYER_SCALE, ms = boss.MS or 10 }
+                       panels = { n, px0 }, claws = claws, playerScale = PLAYER_SCALE, ms = boss.MS or 10,
+                       ballDy = boss.BALL_DY, floor = floorT, platforms = rects, decks = deckXY,
+                       night = require('src/fx/Darkness').MOODS.night.amb }
 end
 
 function love.load()

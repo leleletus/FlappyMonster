@@ -22,8 +22,6 @@ DIFFS = {'easy': 'easy', 'normal': 'normal', 'hard': 'full'}
 SPEED = {'easy': 1.6, 'normal': 1.9, 'hard': 2.3}
 RATING = {'easy': 2, 'normal': 4, 'hard': 7}
 CRAB, MONSTER = 'fm-groovecrab', 'fm-monster'
-# dónde mira la cámara en un dúo (FocusCamera char -1: un punto del escenario)
-DUO_CAM = (1167, 780)                                                 # (entre los dos: groove_fnf_stage.py los pone en x 845 y 1490, suelo 960)
 # el pulso de la cámara por secciones: (compás desde 1, cada cuántos tiempos, fuerza)
 BOP = [(1, 4, 1.0), (25, 2, 1.0), (41, 4, 1.0), (49, 2, 1.2), (53, 1, 1.2), (57, 1, 1.5), (73, 1, 1.3), (89, 4, 1.0)]
 MOD = os.path.expanduser('~/Descargas/funkin-vslice/mods/flappymonster')
@@ -55,14 +53,16 @@ def notes(diff):
 
 
 def events():
+    # (la CÁMARA no va en eventos: la lleva el script del escenario — groove-stage.hxc —, que sabe quién canta en cada compás por
+    # data/groove/parts.json: al cangrejo, al monstruo o, en los dúos, al centro y más abierta, como la "middle camera" del port
+    # de Sonic.exe; y se asoma hacia la flecha que canta. Con TEST=1 (escenario del juego base) sí van FocusCamera)
     ev, last = [], None
     for b in range(1, 93):
         who = M.PARTS[b]
-        if who == last: continue
+        if not TEST or who == last: continue
         last = who
         if who == 'crab': ev.append({'t': MS(b, 0), 'e': 'FocusCamera', 'v': {'char': 1}})
         elif who == 'monster': ev.append({'t': MS(b, 0), 'e': 'FocusCamera', 'v': {'char': 0}})
-        elif DUO_CAM: ev.append({'t': MS(b, 0), 'e': 'FocusCamera', 'v': {'char': -1, 'x': DUO_CAM[0], 'y': DUO_CAM[1]}})
     for b, rate, k in BOP:
         ev.append({'t': MS(b, 0), 'e': 'SetCameraBop', 'v': {'rate': rate, 'intensity': k}})
     return sorted(ev, key=lambda e: e['t'])
@@ -93,7 +93,7 @@ def main():
             'songVariations': [], 'difficulties': list(DIFFS),
             'characters': {'player': MONSTER, 'girlfriend': '', 'opponent': CRAB,
                            'playerVocals': [MONSTER], 'opponentVocals': [CRAB]},
-            'stage': 'school' if TEST else 'groove-stage', 'noteStyle': 'pixel', 'ratings': RATING, 'album': '',
+            'stage': 'school' if TEST else 'groove-stage', 'noteStyle': 'flappymonster', 'ratings': RATING, 'album': '',
         },
         'generatedBy': 'tools/fnf/groove_fnf_chart.py',
         'timeChanges': [{'t': 0, 'b': 0, 'bpm': M.BPM, 'bt': [4, 4, 4, 4]}],
@@ -101,6 +101,9 @@ def main():
     json.dump(chart, open(os.path.join(OUT, f'{SONG}-chart.json'), 'w'), indent=1)
     json.dump(meta, open(os.path.join(OUT, f'{SONG}-metadata.json'), 'w'), indent=1)
     if os.environ.get('INSTALL'): skeleton()
+    os.makedirs(os.path.join(MOD if os.environ.get('INSTALL') else OUT, 'data/groove'), exist_ok=True)
+    json.dump([{'crab': 'c', 'monster': 'm', 'duo': 'd'}[M.PARTS[b]] for b in range(1, 93)],
+              open(os.path.join(MOD if os.environ.get('INSTALL') else OUT, 'data/groove/parts.json'), 'w'))
     cams = sum(1 for e in chart['events'] if e['e'] == 'FocusCamera')
     print(f'  eventos: {cams} de cámara, {len(BOP)} de pulso; {M.BPM} BPM → {OUT}')
 

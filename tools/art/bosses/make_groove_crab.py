@@ -269,7 +269,8 @@ def ko_body(f):
 
 # ── CANTANDO (0.5.149, el baile del DUELO DE RITMO, estilo Friday Night Funkin': "canta" cada flecha del chart con una
 # pose): la boca ABIERTA de par en par con la lengua (le baja por debajo del caparazón) y, en el 2º cuadro, menos
-# abierta y con el brillo de las gafas corrido
+# abierta. (Hasta 2026-12-11 el 2º cuadro corría el brillo de las gafas dos píxeles: el usuario, "cambia de posición a
+# cada rato, se ve mal y raro" — el brillo queda donde está en el cuerpo)
 def sing_body(f):
     legs = crabby_legs()[0 if f == 0 else 2]
     rows = [list(r) for r in SHELL + legs]
@@ -280,8 +281,6 @@ def sing_body(f):
     else:
         for i, c in zip(range(7, 11), 'wnnw'): rows[5][i] = c
         for i, c in zip(range(7, 11), 'ommo'): rows[6][i] = c
-        rows[3][4], rows[3][11] = 'k', 'k'
-        rows[3][6], rows[3][13] = 'g', 'g'
     rows = [''.join(r) for r in rows]
     assert all(len(r) == 18 for r in rows), [len(r) for r in rows]
     return grid(rows, PAL)
