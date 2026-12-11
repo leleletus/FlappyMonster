@@ -12,6 +12,7 @@ and describe the real thing in the system's page.
 
 | What | Page |
 |---|---|
+| **FNF mod of the Groove duel (2026-12-11):** a V-Slice pixel week: MD bass + drums remix, crab / monster voices split from the bass with duets, per-side chart, 1:1 sprites, stage and icons; mod-only (the game is not touched). Being built | [fnf-groove-mod](fnf-groove-mod.md) |
 | **Six new objects (2026-12-07):** helmet, bubble columns, timer button, gravity zones, blast block, conveyors; one at a time in that order (helmet **built 0.5.249**, bubble columns **built 0.5.250**, timer button **built 0.5.251**, not played; gravity zones **built 0.5.252**, not played, [plan](new-objects-gravity-plan.md); blast block = **Thunder Crate** **built 0.5.253**, not played, conveyors **built 0.5.254**, not played, [plan](new-objects-conveyor-plan.md) — **the six are built**; [plan](new-objects-thunder-crate-plan.md); [helmet plan](new-objects-helmet-plan.md)) | [new-objects-2026-12](new-objects-2026-12.md) |
 | **Secret moves (2026-11-24):** belly slide, wall bounce, hover (the user picked 3 of 10); being designed | [secret-moves](secret-moves.md) |
 | **Starway, second wave (2026-11-15):** the faster level Pulsar (140 BPM), the bonus Star Stage, the boss level Sanctuary of the Beat (**built 0.5.230**, not played); ceiling / wall clap spikes and the orbiting stars (built); the double-jump rule for beep formations; **five boss ideas for the user to pick** (not built) | [estelar-levels-2](estelar-levels-2.md) |

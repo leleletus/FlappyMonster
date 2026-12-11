@@ -1,0 +1,99 @@
+# FNF mod: the Groove Crab duel in Friday Night Funkin' V-Slice (2026-12-11)
+
+The user's idea: a real mod for FNF V-Slice (`~/Descargas/funkin-vslice/`, 0.8.x, Polymod, no recompiling) that brings the
+Groove Crab's rhythm duel (`src/ui/RhythmDuel.lua`, [groovecrab](../bosses/groovecrab.md)) to FNF with the game's own look,
+so it looks and feels the same in both games.
+
+## Decisions (the user)
+
+- **Nothing in the game changes.** The remix, the voices and the per-side chart exist only in the mod. `groove_intro/loop.ogg`
+  and `assets/charts/groove.json` stay as they are.
+- **Music: a LIGHT remix** of the installed theme (`tools/music/groove_mejora.py`, variant B "la_pista"): its bass and drums
+  are swapped for the Mega Drive version (`~/FlappyMonster_pruebas/groove_md/groove_md.py`, `ONLY=bass,drums,noise`). The
+  bass stays in the instrumental, exactly as it is, together with everything else.
+- **Voices:** derived FROM THE BASS and split in two. The crab and the monster each get a different instrument and each
+  "sings" their own part: clear call and response (Sonic style), plus duet sections where both sing. In FNF, missing a note
+  mutes your voice stem, so the split has to be audible.
+- **Chart:** the existing chart (`full` / `normal` / `easy` → FNF hard / normal / easy) re-charted per section: opponent
+  notes when the crab sings, player notes when the monster sings, both in duets.
+- **Week type: pixel** (like week 6), with the game's sprites scaled up. Note: the base game's pixel week is drawn WITHOUT
+  antialiasing (nearest-neighbour ×6); the mod does the same.
+- **Characters:** the in-game duel sprites and animations ported 1:1. Squash and stretch is baked into the exported frames
+  (Sparrow atlases), not recreated in a script.
+- **No girlfriend** in the speaker spot.
+- **Icons:** new pixel icons for the crab and the monster (normal + losing).
+- **Stage:** the Groove fight stage ported 1:1 (layers + atlases, beat sync in a stage script).
+- **Camera / events:** V-Slice's own events (FocusCamera, ZoomCamera, SetCameraBop, PlayAnimation); scripts from the local
+  Sonic.exe port only where needed, credited.
+- **Location:** generators in `tools/fnf/`, output to `~/Descargas/funkin-vslice/mods/flappymonster/`.
+
+## Song form (variant B, 92 bars at 150 BPM) and the proposed split
+
+| Bars | Section | Who sings |
+|---|---|---|
+| 1-8 | I intro | crab 1-4, monster 5-8 |
+| 9-24 | A riff | 2-bar trades, crab first; bar 24 (fill) duet |
+| 25-40 | B high bass | 4-bar trades, crab first; bar 40 duet |
+| 41-48 | K solo (stops) | 1-bar trades: crab odd, monster even |
+| 49-56 | S build | crab 49-50, monster 51-52, duet 53-56 |
+| 57-72 | C climax | duet |
+| 73-88 | D "la pista" | crab 73-80, monster 81-88; 87-88 duet |
+| 89-92 | O out | duet, then a final hit (the FNF song ends instead of looping) |
+
+Voices: the crab one octave above the bass, the monster two octaves above, so a duet is an octave. Only the notes that are
+in the chart are sung (ghost notes stay in the bass).
+
+## Build order
+
+1. Music: Inst + `Voices-groovecrab` + `Voices-monster` (previews to `~/FlappyMonster_pruebas/fnf_groove/`).
+2. Chart + metadata + events (camera follows who sings).
+3. Characters (atlases with baked squash and stretch, offsets).
+4. Stage.
+5. Icons, week, freeplay, polish.
+
+## Step 1 status: music (previews, not listened to)
+
+`tools/fnf/groove_fnf_music.py` (its header lists the options). Inst = the chip + GM layers of `groove_mejora.build('B')`
+without its bass and kit (and congas: the MD drums play them on the timpani) + the MD bass / drums / noise of
+`groove_md.arrange()`, the MD bass matched to the RMS of the slap it replaces, + a final hit at bar 93; no loop fold (the
+song ends). Voices = the 845 notes of the `full` chart with the bass's pitch: crab 565 notes (Spring Yard Zone voice 0,
++1 octave), monster 543 (Green Hill Zone voice 2, +2 octaves), -2 dB from the bass. Mastering: one gain and ONE limiter
+envelope computed over every combination FNF can play (inst alone, + each voice, + both) and applied to the three stems:
+-10.1 LUFS, every file below 0.94 after OGG. `AUDITION=1` renders the A voice with 10 Sonic 1 instruments to choose from.
+
+**Voices are FM instruments** (crab: Labyrinth Zone voice 0, monster: Title Screen voice 0; the first pair, Spring Yard 0 /
+Green Hill 2, is in History). In **D "la pista"** — the new section, with long notes in the instrumental — the voices sing
+its HOOK with its long notes instead of the 16th-note disco bass (`voice_notes()`; the game's chart already follows the hook
+there, so the arrows stay). Only there: the user does not want every section to end on a long note.
+
+## Step 2 status: chart (built, not played)
+
+`tools/fnf/groove_fnf_chart.py` writes `groove-chart.json` + `groove-metadata.json`. Each difficulty is the game's chart
+(easy / normal / full → easy / normal / hard) with its arrows; each bar goes to the crab (lanes 4-7), the monster (0-3) or
+both (duet), from the same `PARTS` table that splits the voices. Holds only in D (hook notes of 2+ sixteenths). Hard 1108
+notes (crab 565, monster 543), normal 867, easy 368; 96 holds (51 on easy). Events: FocusCamera on whoever sings (duets keep
+the camera until the stage gives a centre point, `DUO_CAM`), SetCameraBop growing with the song. Speeds 1.6 / 1.9 / 2.3.
+Character ids `fm-groovecrab` and `fm-monster` (FNF already has a `monster`); the voice files are `Voices-<id>.ogg`.
+`INSTALL=1` also writes the mod skeleton (`_polymod_meta.json`, a week); `TEST=1` uses bf-pixel vs senpai on the school
+stage, so the chart can be played before our characters exist (installed that way on 2026-12-11).
+
+## Dependencies outside the repo
+
+The Mega Drive renderer (`~/FlappyMonster_pruebas/mirror_chase_md/`) and the Sonic 1 FM instrument dumps
+(`~/Escritorio/Sonic/out/furnace/Sonic 1/`) are not in the repo and must not be committed. `tools/fnf/` imports them from
+those paths.
+
+## Not verifiable without a person
+
+How it sounds (music is checked by numbers only), how it feels to play, how the sprites and stage look in FNF.
+
+## History
+
+- 2026-12-11: proposal accepted; the user's answers are in Decisions above.
+- 2026-12-11: first voices = FM (Spring Yard 0 / Green Hill 2). The user then asked for real voices: chromatic scales cut
+  from clips they recorded (`tools/fnf/groove_fnf_scales.py`, kept behind `VOICES=clip`). Their rules for a good FNF
+  chromatic, from experience: several clips, all levelled to one base pitch first, no silence before the sound (or notes
+  land late), long held vowels for long notes, vocals loud. Community practice found: syllables cycle across the keys,
+  pitch flattened per key with formants kept. Even with all that, the vowels sounded **out of tune and out of place**, and
+  "every section ending on a long note" was a misreading (legato holds everywhere; the user meant only D). **Rejected:**
+  back to FM instruments, new ones.
